@@ -21,7 +21,8 @@
             --purple-light: #eee9ff;
             --lavender: #f0ebff;
             --text: #27233a;
-            --muted: #77728b;
+            --muted: #5f5a74;
+            --focus-ring: 0 0 0 3px #ffffff, 0 0 0 5px #6044c2;
             --border: #e5e0f3;
             --green: #35a36d;
             --orange: #e39b3f;
@@ -44,6 +45,30 @@
 
         button {
             cursor: pointer;
+        }
+
+        button:focus-visible,
+        a:focus-visible {
+            outline: none;
+            box-shadow: var(--focus-ring);
+        }
+
+        .sr-only {
+            position: absolute;
+            width: 1px;
+            height: 1px;
+            padding: 0;
+            margin: -1px;
+            overflow: hidden;
+            clip: rect(0, 0, 0, 0);
+            white-space: nowrap;
+            border: 0;
+        }
+
+        .icon {
+            width: 1em;
+            height: 1em;
+            flex-shrink: 0;
         }
 
         /* ================= NAVBAR ================= */
@@ -138,6 +163,7 @@
             line-height: 1.05;
             letter-spacing: -2.5px;
             margin-bottom: 18px;
+            text-wrap: balance;
         }
 
         .hero h1 span {
@@ -174,6 +200,7 @@
         }
 
         .section-label {
+            display: block;
             font-size: 12px;
             font-weight: 800;
             text-transform: uppercase;
@@ -201,10 +228,32 @@
 
         .question-input:focus {
             border-color: var(--purple);
-            box-shadow: 0 0 0 4px rgba(118, 87, 217, 0.1);
+            box-shadow: 0 0 0 4px rgba(118, 87, 217, 0.25);
+        }
+
+        .question-input[aria-invalid="true"] {
+            border-color: var(--red);
+        }
+
+        .field-error {
+            display: none;
+            align-items: center;
+            gap: 6px;
+            margin-top: 8px;
+            color: #a33d4a;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .field-error.show {
+            display: flex;
         }
 
         .generate-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
             min-width: 150px;
             border: none;
             border-radius: 15px;
@@ -242,7 +291,8 @@
             color: #625b78;
             border-radius: 20px;
             padding: 8px 13px;
-            font-size: 12px;
+            min-height: 36px;
+            font-size: 13px;
             transition: 0.2s;
         }
 
@@ -282,8 +332,9 @@
             background: white;
             color: var(--muted);
             padding: 8px 12px;
+            min-height: 36px;
             border-radius: 12px;
-            font-size: 12px;
+            font-size: 13px;
             transition: 0.2s;
         }
 
@@ -308,6 +359,9 @@
         }
 
         .dna-title {
+            display: flex;
+            align-items: center;
+            gap: 6px;
             font-size: 12px;
             font-weight: 800;
             color: var(--purple-dark);
@@ -315,7 +369,7 @@
         }
 
         .dna-text {
-            font-size: 12px;
+            font-size: 13px;
             color: var(--muted);
             line-height: 1.6;
         }
@@ -328,6 +382,7 @@
         }
 
         .pipeline-title {
+            font-size: 16px;
             font-weight: 800;
             margin-bottom: 20px;
         }
@@ -362,8 +417,12 @@
             font-weight: 800;
         }
 
+        .steps {
+            list-style: none;
+        }
+
         .step-title {
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
             color: var(--muted);
         }
@@ -444,6 +503,10 @@
             margin-bottom: 13px;
         }
 
+        .result-header h2:focus {
+            outline: none;
+        }
+
         .result-meta {
             display: flex;
             gap: 8px;
@@ -455,7 +518,7 @@
             color: var(--purple-dark);
             border-radius: 20px;
             padding: 7px 11px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 700;
         }
 
@@ -573,10 +636,20 @@
             margin-top: 15px;
             padding: 7px 11px;
             border-radius: 10px;
-            font-size: 11px;
+            font-size: 12px;
             font-weight: 800;
             background: #eaf8f0;
-            color: #288858;
+            color: #1f7347;
+        }
+
+        .risk.risk-medium {
+            background: #fff2d9;
+            color: #84560f;
+        }
+
+        .risk.risk-high {
+            background: #fde9eb;
+            color: #a33d4a;
         }
 
         .trust-stats {
@@ -599,7 +672,7 @@
         }
 
         .stat-label {
-            font-size: 10px;
+            font-size: 12px;
             color: var(--muted);
             margin-top: 3px;
         }
@@ -616,10 +689,10 @@
         .issue-item {
             background: #fff7f7;
             border: 1px solid #f0d5d8;
-            color: #9d5058;
+            color: #9a3f4b;
             padding: 10px;
             border-radius: 10px;
-            font-size: 11px;
+            font-size: 12px;
             margin-top: 7px;
         }
 
@@ -665,14 +738,14 @@
 
         .claim-description {
             color: var(--muted);
-            font-size: 11px;
+            font-size: 13px;
             line-height: 1.5;
         }
 
         .claim-badge {
             padding: 7px 11px;
             border-radius: 10px;
-            font-size: 10px;
+            font-size: 12px;
             font-weight: 800;
             white-space: nowrap;
         }
@@ -684,12 +757,12 @@
 
         .claim-low .claim-icon {
             background: #eaf8f0;
-            color: #288858;
+            color: #1f7347;
         }
 
         .claim-low .claim-badge {
             background: #eaf8f0;
-            color: #288858;
+            color: #1f7347;
         }
 
         .claim-card.claim-medium {
@@ -699,12 +772,12 @@
 
         .claim-medium .claim-icon {
             background: #fff2d9;
-            color: #a86d18;
+            color: #84560f;
         }
 
         .claim-medium .claim-badge {
             background: #fff2d9;
-            color: #a86d18;
+            color: #84560f;
         }
 
         .claim-card.claim-high {
@@ -737,7 +810,7 @@
             display: flex;
             justify-content: space-between;
             align-items: center;
-            font-size: 11px;
+            font-size: 12px;
             color: var(--muted);
             margin-bottom: 7px;
         }
@@ -769,7 +842,7 @@
         .claim-score-caption {
             text-align: right;
             color: var(--muted);
-            font-size: 9px;
+            font-size: 12px;
             margin-top: 5px;
         }
 
@@ -783,10 +856,10 @@
             gap: 8px;
             background: rgba(255,255,255,0.65);
             border: 1px solid rgba(220, 200, 160, 0.45);
-            color: #75664b;
+            color: #66573c;
             padding: 9px 10px;
             border-radius: 10px;
-            font-size: 11px;
+            font-size: 13px;
             line-height: 1.5;
             margin-top: 7px;
         }
@@ -797,8 +870,11 @@
         }
 
         .claim-clean {
-            color: #47715a;
-            font-size: 11px;
+            display: flex;
+            align-items: flex-start;
+            gap: 6px;
+            color: #2f6247;
+            font-size: 13px;
             line-height: 1.5;
         }
 
@@ -815,20 +891,30 @@
 
         .adapt-card p {
             color: var(--muted);
-            font-size: 12px;
+            font-size: 13px;
             line-height: 1.6;
             margin-bottom: 15px;
         }
 
         .adapt-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            min-height: 44px;
             width: 100%;
             border: 1px solid #d5caf3;
             background: var(--purple-light);
             color: var(--purple-dark);
             border-radius: 12px;
             padding: 10px;
-            font-size: 12px;
+            font-size: 13px;
             font-weight: 700;
+        }
+
+        .adapt-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
         }
 
         /* ================= ERROR ================= */
@@ -881,6 +967,10 @@
                 flex-direction: column;
             }
 
+            .question-input {
+                flex: none;
+            }
+
             .generate-btn {
                 height: 55px;
             }
@@ -902,10 +992,53 @@
                 text-align: left;
             }
         }
+
+        /* Larger tap targets on touch screens */
+        @media (pointer: coarse) {
+            .quick-btn,
+            .option {
+                min-height: 44px;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *,
+            *::before,
+            *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                scroll-behavior: auto !important;
+            }
+
+            .generate-btn:hover {
+                transform: none;
+            }
+
+            .loader {
+                animation: spin 1.6s linear infinite !important;
+            }
+        }
     </style>
 </head>
 
 <body>
+
+<!-- ================= ICONS ================= -->
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
+        <path d="M19 15v4M17 17h4"/>
+    </symbol>
+    <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M20 6L9 17l-5-5"/>
+    </symbol>
+    <symbol id="i-alert" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/>
+        <path d="M12 9v4M12 17h.01"/>
+    </symbol>
+</svg>
 
 <!-- ================= NAVBAR ================= -->
 
@@ -931,7 +1064,8 @@
 <section class="hero">
 
     <div class="hero-badge">
-        ✦ AI-Powered Personalized Learning
+        <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
+        AI-Powered Personalized Learning
     </div>
 
     <h1>
@@ -955,9 +1089,9 @@
 
     <section class="card question-card">
 
-        <div class="section-label">
+        <label class="section-label" for="topic">
             What do you want to learn?
-        </div>
+        </label>
 
         <div class="question-row">
 
@@ -967,6 +1101,7 @@
                 type="text"
                 placeholder="Ask something like: What is recursion in Java?"
                 autocomplete="off"
+                aria-describedby="topicError"
             >
 
             <button
@@ -974,13 +1109,19 @@
                 class="generate-btn"
                 type="button"
             >
-                Generate ✦
+                Generate
+                <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
             </button>
 
         </div>
 
+        <p id="topicError" class="field-error">
+            <svg class="icon" aria-hidden="true"><use href="#i-alert"></use></svg>
+            <span id="topicErrorText"></span>
+        </p>
 
-        <div class="quick-prompts">
+
+        <div class="quick-prompts" role="group" aria-label="Example questions">
 
             <button class="quick-btn" data-question="What is recursion in Java?">
                 Java Recursion
@@ -1021,11 +1162,11 @@
 
         <div class="card pref-card">
 
-            <div class="pref-title">
+            <div id="levelLabel" class="pref-title">
                 Learning Level
             </div>
 
-            <div class="options">
+            <div class="options" role="group" aria-labelledby="levelLabel">
 
                 <button
                     class="option active"
@@ -1058,11 +1199,11 @@
 
         <div class="card pref-card">
 
-            <div class="pref-title">
+            <div id="styleLabel" class="pref-title">
                 Explanation Style
             </div>
 
-            <div class="options">
+            <div class="options" role="group" aria-labelledby="styleLabel">
 
                 <button
                     class="option active"
@@ -1103,11 +1244,11 @@
 
         <div class="card pref-card">
 
-            <div class="pref-title">
-                Your Interests
+            <div id="interestLabel" class="pref-title">
+                Your Interests <span class="sr-only">(choose any)</span>
             </div>
 
-            <div class="options">
+            <div class="options" role="group" aria-labelledby="interestLabel">
 
                 <button
                     class="option active"
@@ -1169,7 +1310,8 @@
     <div class="dna-box">
 
         <div class="dna-title">
-            ✦ Personalization DNA
+            <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
+            Personalization DNA
         </div>
 
         <div
@@ -1186,48 +1328,48 @@
 
     <section class="card pipeline">
 
-        <div class="pipeline-title">
+        <h2 id="pipelineLabel" class="pipeline-title">
             NEXORA Intelligence Pipeline
-        </div>
+        </h2>
 
-        <div class="steps">
+        <ol class="steps" aria-labelledby="pipelineLabel">
 
-            <div class="step" id="step1">
-                <div class="step-number">1</div>
+            <li class="step" id="step1">
+                <div class="step-number" aria-hidden="true">1</div>
                 <div class="step-title">
                     Question Understanding
                 </div>
-            </div>
+            </li>
 
-            <div class="step" id="step2">
-                <div class="step-number">2</div>
+            <li class="step" id="step2">
+                <div class="step-number" aria-hidden="true">2</div>
                 <div class="step-title">
                     Personalization
                 </div>
-            </div>
+            </li>
 
-            <div class="step" id="step3">
-                <div class="step-number">3</div>
+            <li class="step" id="step3">
+                <div class="step-number" aria-hidden="true">3</div>
                 <div class="step-title">
                     Content Generation
                 </div>
-            </div>
+            </li>
 
-            <div class="step" id="step4">
-                <div class="step-number">4</div>
+            <li class="step" id="step4">
+                <div class="step-number" aria-hidden="true">4</div>
                 <div class="step-title">
                     Hallucination Detection
                 </div>
-            </div>
+            </li>
 
-            <div class="step" id="step5">
-                <div class="step-number">5</div>
+            <li class="step" id="step5">
+                <div class="step-number" aria-hidden="true">5</div>
                 <div class="step-title">
                     Reliability Score
                 </div>
-            </div>
+            </li>
 
-        </div>
+        </ol>
 
     </section>
 
@@ -1237,9 +1379,11 @@
     <div
         id="loading"
         class="card loading"
+        role="status"
+        aria-live="polite"
     >
 
-        <div class="loader"></div>
+        <div class="loader" aria-hidden="true"></div>
 
         <div
             id="loadingText"
@@ -1256,6 +1400,7 @@
     <div
         id="errorBox"
         class="error-box"
+        role="alert"
     ></div>
 
 
@@ -1270,7 +1415,7 @@
 
         <div class="card result-header">
 
-            <h2 id="resultTopic">
+            <h2 id="resultTopic" tabindex="-1">
                 Personalized Learning
             </h2>
 
@@ -1317,8 +1462,9 @@
                             <div
                                 id="claimIcon"
                                 class="claim-icon"
+                                aria-hidden="true"
                             >
-                                ✓
+                                <svg class="icon"><use href="#i-check"></use></svg>
                             </div>
 
                             <div>
@@ -1638,7 +1784,8 @@ No code example available.
                         class="adapt-btn"
                         type="button"
                     >
-                        Adapt Content ✦
+                        <span id="adaptBtnLabel">Adapt Content</span>
+                        <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
                     </button>
 
                 </div>
@@ -1696,6 +1843,21 @@ No code example available.
     const results =
         document.getElementById("results");
 
+    const topicError =
+        document.getElementById("topicError");
+
+    const prefersReducedMotion =
+        window.matchMedia("(prefers-reduced-motion: reduce)");
+
+
+    /* ================= ICONS ================= */
+
+    function iconSvg(name) {
+
+        return `<svg class="icon" aria-hidden="true"><use href="#i-${name}"></use></svg>`;
+
+    }
+
 
     /* ================= PERSONALIZATION ================= */
 
@@ -1725,7 +1887,23 @@ No code example available.
 
     /* ================= OPTIONS ================= */
 
+    function syncPressedState() {
+
+        document.querySelectorAll(".option").forEach(btn => {
+
+            btn.setAttribute(
+                "aria-pressed",
+                btn.classList.contains("active") ? "true" : "false"
+            );
+
+        });
+
+    }
+
+
     document.querySelectorAll(".option").forEach(button => {
+
+        button.type = "button";
 
         button.addEventListener("click", () => {
 
@@ -1779,6 +1957,8 @@ No code example available.
             }
 
 
+            syncPressedState();
+
             updateDNA();
 
         });
@@ -1790,10 +1970,14 @@ No code example available.
 
     document.querySelectorAll(".quick-btn").forEach(button => {
 
+        button.type = "button";
+
         button.addEventListener("click", () => {
 
             topicInput.value =
                 button.dataset.question;
+
+            hideFieldError();
 
             topicInput.focus();
 
@@ -1817,6 +2001,17 @@ No code example available.
     });
 
 
+    topicInput.addEventListener("input", () => {
+
+        if (topicInput.value.trim()) {
+
+            hideFieldError();
+
+        }
+
+    });
+
+
     /* ================= PIPELINE ================= */
 
     function resetPipeline() {
@@ -1828,6 +2023,7 @@ No code example available.
 
             step.classList.remove("active");
             step.classList.remove("done");
+            step.removeAttribute("aria-current");
 
         }
 
@@ -1846,6 +2042,10 @@ No code example available.
                 .getElementById(`step${i}`)
                 .classList.add("done");
 
+            document
+                .getElementById(`step${i}`)
+                .removeAttribute("aria-current");
+
         }
 
 
@@ -1853,6 +2053,8 @@ No code example available.
             document.getElementById(`step${number}`);
 
         current.classList.add("active");
+
+        current.setAttribute("aria-current", "step");
 
     }
 
@@ -1866,6 +2068,7 @@ No code example available.
 
             step.classList.remove("active");
             step.classList.add("done");
+            step.removeAttribute("aria-current");
 
         }
 
@@ -1910,6 +2113,27 @@ No code example available.
         errorBox.textContent = "";
 
         errorBox.classList.remove("show");
+
+    }
+
+
+    function showFieldError(message) {
+
+        document.getElementById("topicErrorText").textContent =
+            message;
+
+        topicError.classList.add("show");
+
+        topicInput.setAttribute("aria-invalid", "true");
+
+    }
+
+
+    function hideFieldError() {
+
+        topicError.classList.remove("show");
+
+        topicInput.removeAttribute("aria-invalid");
 
     }
 
@@ -2626,7 +2850,7 @@ No code example available.
                 "claim-low"
             );
 
-            icon.textContent = "✓";
+            icon.innerHTML = iconSvg("check");
 
             badge.textContent =
                 "LOW RISK";
@@ -2649,7 +2873,7 @@ No code example available.
                 "claim-medium"
             );
 
-            icon.textContent = "⚠";
+            icon.innerHTML = iconSvg("alert");
 
             badge.textContent =
                 "MEDIUM RISK";
@@ -2670,7 +2894,7 @@ No code example available.
                 "claim-high"
             );
 
-            icon.textContent = "⚠";
+            icon.innerHTML = iconSvg("alert");
 
             badge.textContent =
                 `${risk} RISK`;
@@ -2729,8 +2953,9 @@ No code example available.
 
             issuesBox.innerHTML = `
                 <div class="claim-clean">
-                    ✓ No strong-certainty or absolute-performance
-                    warning signals were found in your input.
+                    ${iconSvg("check")}
+                    <span>No strong-certainty or absolute-performance
+                    warning signals were found in your input.</span>
                 </div>
             `;
 
@@ -3067,10 +3292,33 @@ No code example available.
             reliabilityScore;
 
 
-        document.getElementById(
-            "riskLevel"
-        ).textContent =
-            `${String(risk).toUpperCase()} RISK`;
+        const riskElement =
+            document.getElementById(
+                "riskLevel"
+            );
+
+        const riskUpper =
+            String(risk).toUpperCase();
+
+        riskElement.textContent =
+            `${riskUpper} RISK`;
+
+        riskElement.classList.remove(
+            "risk-medium",
+            "risk-high"
+        );
+
+        if (riskUpper === "MEDIUM") {
+
+            riskElement.classList.add("risk-medium");
+
+        }
+
+        else if (riskUpper !== "LOW") {
+
+            riskElement.classList.add("risk-high");
+
+        }
 
 
         document.getElementById(
@@ -3160,9 +3408,15 @@ No code example available.
         setTimeout(() => {
 
             results.scrollIntoView({
-                behavior: "smooth",
+                behavior: prefersReducedMotion.matches
+                    ? "auto"
+                    : "smooth",
                 block: "start"
             });
+
+            document
+                .getElementById("resultTopic")
+                .focus({ preventScroll: true });
 
         }, 100);
 
@@ -3204,7 +3458,7 @@ No code example available.
 
         if (!question) {
 
-            showError(
+            showFieldError(
                 "Please enter a question first."
             );
 
@@ -3214,6 +3468,8 @@ No code example available.
 
         }
 
+
+        hideFieldError();
 
         hideError();
 
@@ -3418,9 +3674,15 @@ No code example available.
             );
 
 
+        const buttonLabel =
+            document.getElementById(
+                "adaptBtnLabel"
+            );
+
+
         button.disabled = true;
 
-        button.textContent =
+        buttonLabel.textContent =
             "Adapting...";
 
 
@@ -3571,8 +3833,8 @@ No code example available.
             button.disabled =
                 false;
 
-            button.textContent =
-                "Adapt Content ✦";
+            buttonLabel.textContent =
+                "Adapt Content";
 
         }
 
@@ -3607,6 +3869,8 @@ No code example available.
 
 
     /* ================= INITIALIZE ================= */
+
+    syncPressedState();
 
     updateDNA();
 
