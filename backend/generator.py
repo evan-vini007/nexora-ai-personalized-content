@@ -29,10 +29,25 @@ def format_interests(interests):
 # QUESTION TYPE DETECTION
 # ============================================================
 
+def contains_phrase(text, phrases):
+    """
+    Whole-word phrase matching, so "vs" does not match
+    "canvas" and "cons" does not match "constructor".
+    """
+
+    return any(
+        re.search(
+            r"\b" + re.escape(phrase) + r"\b",
+            text
+        )
+        for phrase in phrases
+    )
+
+
 def detect_question_type(question):
     q = question.lower().strip()
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "write code",
         "give code",
         "program for",
@@ -43,7 +58,7 @@ def detect_question_type(question):
     ]):
         return "code"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "difference between",
         "differences between",
         "compare",
@@ -55,7 +70,7 @@ def detect_question_type(question):
     ]):
         return "comparison"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "what is",
         "define",
         "definition of",
@@ -64,7 +79,7 @@ def detect_question_type(question):
     ]):
         return "definition"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "how does",
         "how do",
         "how can",
@@ -74,7 +89,7 @@ def detect_question_type(question):
     ]):
         return "how"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "why is",
         "why are",
         "why do",
@@ -84,14 +99,14 @@ def detect_question_type(question):
     ]):
         return "why"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "advantages",
         "benefits",
         "pros"
     ]):
         return "advantages"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "disadvantages",
         "limitations",
         "drawbacks",
@@ -99,7 +114,7 @@ def detect_question_type(question):
     ]):
         return "disadvantages"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "example",
         "examples",
         "give an example",
@@ -107,7 +122,7 @@ def detect_question_type(question):
     ]):
         return "example"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "explain",
         "explanation",
         "describe"
@@ -210,7 +225,7 @@ KNOWLEDGE = {
 
     static int factorial(int n) {
 
-        if (n == 1) {
+        if (n <= 1) {
             return 1;
         }
 
@@ -522,11 +537,17 @@ class Car extends Vehicle {
         "code":
 '''from sklearn.linear_model import LinearRegression
 
+# Hours studied -> exam score
+X_train = [[1], [2], [3], [4], [5]]
+y_train = [52, 58, 65, 70, 77]
+
 model = LinearRegression()
 
 model.fit(X_train, y_train)
 
-prediction = model.predict(X_test)''',
+prediction = model.predict([[6]])
+
+print(prediction)''',
 
         "visual":
             "Data → Training → Model → Prediction",
@@ -687,6 +708,15 @@ prediction = model.predict(X_test)''',
             "Security starts with protecting important resources, monitoring for suspicious activity, detecting incidents, responding to them, and recovering affected systems."
     }
 }
+
+
+def code_language(code):
+    """Best-effort fence language for a knowledge-base code example."""
+
+    if re.search(r"\b(class|void|System\.out)\b", code) and "{" in code:
+        return "java"
+
+    return "python"
 
 
 # ============================================================
@@ -1128,7 +1158,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1174,7 +1204,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1281,7 +1311,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1308,7 +1338,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1364,7 +1394,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1492,6 +1522,7 @@ def generate_content(question, preferences=None):
 
             return {
                 "success": True,
+                "knowledge_available": True,
                 "content": content,
                 "topic": (
                     KNOWLEDGE[first_key]["title"]
@@ -1530,6 +1561,7 @@ def generate_content(question, preferences=None):
 
         return {
             "success": True,
+            "knowledge_available": False,
             "content": unknown_topic_response(
                 subject,
                 question_type,
@@ -1559,6 +1591,7 @@ def generate_content(question, preferences=None):
 
     return {
         "success": True,
+        "knowledge_available": True,
         "content": content,
         "topic": KNOWLEDGE[
             knowledge_key

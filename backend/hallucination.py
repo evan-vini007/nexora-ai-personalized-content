@@ -206,12 +206,20 @@ def _normalize_topic(topic):
         "cybersecurity": "cyber security"
     }
 
+    # Whole-word matching: a plain substring test made "ai"
+    # match "explain" and "ml" match "html".
+    def mentions(phrase):
+        return re.search(
+            r"\b" + re.escape(phrase) + r"\b",
+            topic_lower
+        )
+
     for alias, normalized in aliases.items():
-        if alias in topic_lower:
+        if mentions(alias):
             return normalized
 
     for key in KNOWLEDGE_BASE:
-        if key in topic_lower:
+        if mentions(key):
             return key
 
     return None

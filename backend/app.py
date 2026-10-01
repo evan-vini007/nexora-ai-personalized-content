@@ -33,6 +33,10 @@ from hallucination import (
     analyze_input_claim
 )
 from reliability import calculate_reliability
+from personalization import (
+    personalize_preferences,
+    apply_adaptation
+)
 
 
 # ============================================================
@@ -239,6 +243,13 @@ def process_generation(topic, preferences):
         "issues": combined_issues,
         "claims_checked": combined_claims_checked,
 
+        # False when the generator had no knowledge for the
+        # topic, so there was nothing to verify against.
+        "verifiable": generated_content.get(
+            "knowledge_available",
+            True
+        ),
+
         # Keep the two signals separately visible
         # for debugging/demo purposes.
         "input_claim_analysis": input_claim_result,
@@ -263,8 +274,8 @@ def process_generation(topic, preferences):
         )
 
         reliability_result = {
-            "reliability_score": 50,
-            "risk_level": "HIGH",
+            "reliability_score": None,
+            "risk_level": "UNVERIFIED",
             "issues_count": len(
                 combined_issues
             ),
@@ -307,16 +318,61 @@ def process_generation(topic, preferences):
 
         "reliability_score":
             reliability_result.get(
-                "reliability_score",
-                0
+                "reliability_score"
             ),
 
         "risk_level":
             reliability_result.get(
                 "risk_level",
-                "HIGH"
+                "UNVERIFIED"
             )
     }
+
+
+# ============================================================
+# REQUEST HELPERS
+# ============================================================
+
+class RequestError(ValueError):
+    pass
+
+
+def read_request():
+    """
+    Returns (topic, raw_preferences, data) from the JSON body.
+
+    The frontend sends preferences under "preferences";
+    "user_preferences" is still accepted for older clients.
+    """
+
+    data = request.get_json(silent=True)
+
+    if not isinstance(data, dict):
+        raise RequestError("No JSON data received.")
+
+    topic = str(
+        data.get("topic", "")
+    ).strip()
+
+    if not topic:
+        raise RequestError(
+            "Please enter a question or topic."
+        )
+
+    preferences = data.get("preferences")
+
+    if preferences is None:
+        preferences = data.get("user_preferences", {})
+
+    return topic, preferences, data
+
+
+def error_response(message, status):
+
+    return jsonify({
+        "status": "error",
+        "message": message
+    }), status
 
 
 # ============================================================
@@ -331,211 +387,33 @@ def generate():
 
     try:
 
-        data = request.get_json()
+        topic, raw_preferences, _ = read_request()
 
-        if not data:
-
-            return jsonify({
-                "status": "error",
-                "message": "No JSON data received."
-            }), 400
-
-        topic = str(
-            data.get(
-                "topic",
-                ""
-            )
-        ).strip()
-
-        if not topic:
-
-            return jsonify({
-                "status": "error",
-                "message":
-                    "Please enter a question or topic."
-            }), 400
-
-        preferences = data.get(
-            "user_preferences",
-            {}
+        preferences = personalize_preferences(
+            raw_preferences
         )
-
-        if not isinstance(
-            preferences,
-            dict
-        ):
-
-            preferences = {}
-
-        # ----------------------------------------------------
-        # LEVEL
-        # ----------------------------------------------------
-
-        level = str(
-            preferences.get(
-                "level",
-                "beginner"
-            )
-        ).strip().lower()
-
-        if level not in [
-            "beginner",
-            "intermediate",
-            "advanced"
-        ]:
-
-            level = "beginner"
-
-        # ----------------------------------------------------
-        # STYLE
-        # ----------------------------------------------------
-
-        style = str(
-            preferences.get(
-                "style",
-                "story-based"
-            )
-        ).strip().lower()
-
-        style_aliases = {
-
-            "story":
-                "story-based",
-
-            "story based":
-                "story-based",
-
-            "story_based":
-                "story-based",
-
-            "story-based":
-                "story-based",
-
-            "simple":
-                "simple",
-
-            "practical":
-                "practical",
-
-            "visual":
-                "visual"
-        }
-
-        style = style_aliases.get(
-            style,
-            "story-based"
-        )
-
-        # ----------------------------------------------------
-        # INTERESTS
-        # ----------------------------------------------------
-
-        interests = preferences.get(
-            "interests",
-            []
-        )
-
-        if isinstance(
-            interests,
-            str
-        ):
-
-            interests = [
-                item.strip()
-                for item in interests.split(",")
-                if item.strip()
-            ]
-
-        elif isinstance(
-            interests,
-            list
-        ):
-
-            interests = [
-                str(item).strip()
-                for item in interests
-                if str(item).strip()
-            ]
-
-        else:
-
-            interests = []
-
-        # ----------------------------------------------------
-        # FINAL PREFERENCES
-        # ----------------------------------------------------
-
-        user_preferences = {
-
-            "level":
-                level,
-
-            "learning_level":
-                level,
-
-            "style":
-                style,
-
-            "learning_style":
-                style,
-
-            "interests":
-                interests
-        }
-
-        # ----------------------------------------------------
-        # PROCESS
-        # ----------------------------------------------------
 
         result = process_generation(
             topic,
-            user_preferences
+            preferences
         )
 
-        # ----------------------------------------------------
-        # RESPONSE
-        # ----------------------------------------------------
-
         return jsonify({
-
-            "status":
-                "success",
-
-            "topic":
-                topic,
-
-            "preferences": {
-
-                "level":
-                    level,
-
-                "style":
-                    style,
-
-                "interests":
-                    interests
-            },
-
+            "status": "success",
+            "topic": topic,
+            "preferences": preferences,
             **result
-
         })
+
+    except RequestError as e:
+
+        return error_response(str(e), 400)
 
     except Exception as e:
 
-        print(
-            "ERROR:",
-            str(e)
-        )
+        print("ERROR:", str(e))
 
-        return jsonify({
-
-            "status":
-                "error",
-
-            "message":
-                str(e)
-
-        }), 500
+        return error_response(str(e), 500)
 
 
 # ============================================================
@@ -550,217 +428,43 @@ def adapt():
 
     try:
 
-        data = request.get_json()
+        topic, raw_preferences, data = read_request()
 
-        if not data:
+        adaptation = data.get("adaptation", "")
 
-            return jsonify({
-                "status": "error",
-                "message":
-                    "No JSON data received."
-            }), 400
+        try:
 
-        topic = str(
-            data.get(
-                "topic",
-                ""
+            preferences = apply_adaptation(
+                personalize_preferences(raw_preferences),
+                adaptation
             )
-        ).strip()
 
-        if not topic:
+        except ValueError as e:
 
-            return jsonify({
-                "status": "error",
-                "message":
-                    "Topic is required."
-            }), 400
-
-        adaptation = str(
-            data.get(
-                "adaptation",
-                ""
-            )
-        ).strip().lower()
-
-        preferences = data.get(
-            "user_preferences",
-            {}
-        )
-
-        if not isinstance(
-            preferences,
-            dict
-        ):
-
-            preferences = {}
-
-        # ----------------------------------------------------
-        # CURRENT PREFERENCES
-        # ----------------------------------------------------
-
-        level = str(
-            preferences.get(
-                "level",
-                "beginner"
-            )
-        ).strip().lower()
-
-        if level not in [
-            "beginner",
-            "intermediate",
-            "advanced"
-        ]:
-
-            level = "beginner"
-
-        interests = preferences.get(
-            "interests",
-            []
-        )
-
-        if isinstance(
-            interests,
-            str
-        ):
-
-            interests = [
-                item.strip()
-                for item in interests.split(",")
-                if item.strip()
-            ]
-
-        elif isinstance(
-            interests,
-            list
-        ):
-
-            interests = [
-                str(item).strip()
-                for item in interests
-                if str(item).strip()
-            ]
-
-        else:
-
-            interests = []
-
-        # ----------------------------------------------------
-        # STYLE
-        # ----------------------------------------------------
-
-        style = str(
-            preferences.get(
-                "style",
-                "story-based"
-            )
-        ).strip().lower()
-
-        # ----------------------------------------------------
-        # ADAPTATION LOGIC
-        # ----------------------------------------------------
-
-        if adaptation == "simpler":
-
-            level = "beginner"
-            style = "simple"
-
-        elif adaptation == "practical":
-
-            style = "practical"
-
-        elif adaptation == "story":
-
-            style = "story-based"
-
-        elif adaptation == "visual":
-
-            style = "visual"
-
-        elif adaptation == "interests":
-
-            pass
-
-        else:
-
-            return jsonify({
-
-                "status":
-                    "error",
-
-                "message":
-                    "Unknown adaptation option."
-
-            }), 400
-
-        # ----------------------------------------------------
-        # UPDATED PREFERENCES
-        # ----------------------------------------------------
-
-        adapted_preferences = {
-
-            "level":
-                level,
-
-            "learning_level":
-                level,
-
-            "style":
-                style,
-
-            "learning_style":
-                style,
-
-            "interests":
-                interests
-        }
-
-        # ----------------------------------------------------
-        # GENERATE ADAPTED CONTENT
-        # ----------------------------------------------------
+            return error_response(str(e), 400)
 
         result = process_generation(
             topic,
-            adapted_preferences
+            preferences
         )
 
-        # ----------------------------------------------------
-        # RESPONSE
-        # ----------------------------------------------------
-
         return jsonify({
-
-            "status":
-                "success",
-
-            "topic":
-                topic,
-
-            "adaptation":
-                adaptation,
-
-            "preferences":
-                adapted_preferences,
-
+            "status": "success",
+            "topic": topic,
+            "adaptation": adaptation,
+            "preferences": preferences,
             **result
-
         })
+
+    except RequestError as e:
+
+        return error_response(str(e), 400)
 
     except Exception as e:
 
-        print(
-            "ADAPT ERROR:",
-            str(e)
-        )
+        print("ADAPT ERROR:", str(e))
 
-        return jsonify({
-
-            "status":
-                "error",
-
-            "message":
-                str(e)
-
-        }), 500
+        return error_response(str(e), 500)
 
 
 # ============================================================

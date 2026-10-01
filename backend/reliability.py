@@ -12,6 +12,18 @@ def calculate_reliability(hallucination_result):
     issues = hallucination_result.get("issues", [])
     claims_checked = hallucination_result.get("claims_checked", 0)
 
+    # Content with no knowledge behind it cannot be scored.
+    # Reporting a number here would claim a verification
+    # that never happened.
+    if hallucination_result.get("verifiable") is False:
+
+        return {
+            "reliability_score": None,
+            "risk_level": "UNVERIFIED",
+            "issues_count": len(issues),
+            "claims_checked": claims_checked
+        }
+
     # Convert detector score to percentage
     base_score = detector_score * 100
 
