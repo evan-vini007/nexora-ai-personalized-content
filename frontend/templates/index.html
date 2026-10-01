@@ -1,0 +1,3621 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>NEXORA — Personalized Learning</title>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --bg: #f7f5ff;
+            --white: #ffffff;
+            --purple: #7657d9;
+            --purple-dark: #6044c2;
+            --purple-light: #eee9ff;
+            --lavender: #f0ebff;
+            --text: #27233a;
+            --muted: #77728b;
+            --border: #e5e0f3;
+            --green: #35a36d;
+            --orange: #e39b3f;
+            --red: #d85d69;
+            --shadow: 0 12px 35px rgba(94, 68, 150, 0.08);
+        }
+
+        body {
+            font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
+                Roboto, Arial, sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            min-height: 100vh;
+        }
+
+        button,
+        input {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        /* ================= NAVBAR ================= */
+
+        .navbar {
+            height: 72px;
+            background: rgba(255, 255, 255, 0.95);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 6%;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(12px);
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .logo-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            background: linear-gradient(135deg, #8465e5, #674bc6);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 800;
+            box-shadow: 0 6px 16px rgba(103, 75, 198, 0.25);
+        }
+
+        .logo-text {
+            font-size: 20px;
+            font-weight: 800;
+            letter-spacing: 0.5px;
+        }
+
+        .logo-sub {
+            color: var(--muted);
+            font-size: 11px;
+            letter-spacing: 1.3px;
+            margin-left: 8px;
+        }
+
+        .nav-status {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: var(--green);
+            box-shadow: 0 0 0 4px rgba(53, 163, 109, 0.12);
+        }
+
+        /* ================= HERO ================= */
+
+        .hero {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 70px 24px 30px;
+            text-align: center;
+        }
+
+        .hero-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            padding: 8px 15px;
+            border-radius: 30px;
+            font-size: 12px;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 20px;
+        }
+
+        .hero h1 {
+            font-size: clamp(40px, 6vw, 68px);
+            line-height: 1.05;
+            letter-spacing: -2.5px;
+            margin-bottom: 18px;
+        }
+
+        .hero h1 span {
+            color: var(--purple);
+        }
+
+        .hero p {
+            max-width: 690px;
+            margin: auto;
+            color: var(--muted);
+            font-size: 17px;
+            line-height: 1.7;
+        }
+
+        /* ================= MAIN ================= */
+
+        .main {
+            max-width: 1180px;
+            margin: 0 auto;
+            padding: 20px 24px 80px;
+        }
+
+        .card {
+            background: var(--white);
+            border: 1px solid var(--border);
+            border-radius: 24px;
+            box-shadow: var(--shadow);
+        }
+
+        /* ================= INPUT ================= */
+
+        .question-card {
+            padding: 28px;
+        }
+
+        .section-label {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.4px;
+            color: var(--purple);
+            margin-bottom: 12px;
+        }
+
+        .question-row {
+            display: flex;
+            gap: 12px;
+        }
+
+        .question-input {
+            flex: 1;
+            height: 58px;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 0 18px;
+            font-size: 16px;
+            outline: none;
+            background: #fcfbff;
+            transition: 0.2s;
+        }
+
+        .question-input:focus {
+            border-color: var(--purple);
+            box-shadow: 0 0 0 4px rgba(118, 87, 217, 0.1);
+        }
+
+        .generate-btn {
+            min-width: 150px;
+            border: none;
+            border-radius: 15px;
+            background: linear-gradient(135deg, #8060df, #684bc5);
+            color: white;
+            font-weight: 800;
+            font-size: 15px;
+            box-shadow: 0 10px 20px rgba(103, 75, 198, 0.2);
+            transition: 0.2s;
+        }
+
+        .generate-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 14px 25px rgba(103, 75, 198, 0.25);
+        }
+
+        .generate-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        /* ================= QUICK PROMPTS ================= */
+
+        .quick-prompts {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+            margin-top: 18px;
+        }
+
+        .quick-btn {
+            border: 1px solid var(--border);
+            background: #faf9ff;
+            color: #625b78;
+            border-radius: 20px;
+            padding: 8px 13px;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+
+        .quick-btn:hover {
+            border-color: var(--purple);
+            color: var(--purple);
+            background: var(--purple-light);
+        }
+
+        /* ================= PERSONALIZATION ================= */
+
+        .personalization {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .pref-card {
+            padding: 22px;
+        }
+
+        .pref-title {
+            font-size: 13px;
+            font-weight: 800;
+            margin-bottom: 13px;
+        }
+
+        .options {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .option {
+            border: 1px solid var(--border);
+            background: white;
+            color: var(--muted);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            transition: 0.2s;
+        }
+
+        .option:hover {
+            border-color: var(--purple);
+            color: var(--purple);
+        }
+
+        .option.active {
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            border-color: #cfc3fa;
+            font-weight: 700;
+        }
+
+        .dna-box {
+            margin-top: 20px;
+            background: linear-gradient(135deg, #f4f0ff, #faf8ff);
+            border: 1px solid #e7defd;
+            border-radius: 17px;
+            padding: 17px;
+        }
+
+        .dna-title {
+            font-size: 12px;
+            font-weight: 800;
+            color: var(--purple-dark);
+            margin-bottom: 7px;
+        }
+
+        .dna-text {
+            font-size: 12px;
+            color: var(--muted);
+            line-height: 1.6;
+        }
+
+        /* ================= PIPELINE ================= */
+
+        .pipeline {
+            margin-top: 25px;
+            padding: 23px;
+        }
+
+        .pipeline-title {
+            font-weight: 800;
+            margin-bottom: 20px;
+        }
+
+        .steps {
+            display: grid;
+            grid-template-columns: repeat(5, 1fr);
+            gap: 10px;
+        }
+
+        .step {
+            position: relative;
+            text-align: center;
+            padding: 16px 8px;
+            border-radius: 15px;
+            background: #faf9fd;
+            border: 1px solid var(--border);
+            transition: 0.3s;
+        }
+
+        .step-number {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            background: #eae6f7;
+            color: #77718a;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 8px;
+            font-size: 12px;
+            font-weight: 800;
+        }
+
+        .step-title {
+            font-size: 11px;
+            font-weight: 700;
+            color: var(--muted);
+        }
+
+        .step.active {
+            border-color: #c9baf4;
+            background: var(--purple-light);
+        }
+
+        .step.active .step-number {
+            background: var(--purple);
+            color: white;
+        }
+
+        .step.done {
+            border-color: #c8e8d7;
+            background: #f2fbf6;
+        }
+
+        .step.done .step-number {
+            background: var(--green);
+            color: white;
+        }
+
+        /* ================= LOADING ================= */
+
+        .loading {
+            display: none;
+            margin-top: 20px;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .loading.show {
+            display: block;
+        }
+
+        .loader {
+            width: 30px;
+            height: 30px;
+            border: 3px solid #e7e1f8;
+            border-top-color: var(--purple);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: auto;
+        }
+
+        .loading-text {
+            margin-top: 10px;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        @keyframes spin {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        /* ================= RESULTS ================= */
+
+        .results {
+            display: none;
+            margin-top: 25px;
+        }
+
+        .results.show {
+            display: block;
+        }
+
+        .result-header {
+            padding: 25px;
+            margin-bottom: 18px;
+        }
+
+        .result-header h2 {
+            font-size: 28px;
+            margin-bottom: 13px;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .meta {
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            border-radius: 20px;
+            padding: 7px 11px;
+            font-size: 11px;
+            font-weight: 700;
+        }
+
+        .result-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 310px;
+            gap: 18px;
+        }
+
+        .content-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .content-card {
+            padding: 25px;
+        }
+
+        .content-card h3 {
+            font-size: 17px;
+            margin-bottom: 14px;
+            color: #322c45;
+        }
+
+        .content-body {
+            color: #5e596d;
+            font-size: 14px;
+            line-height: 1.8;
+        }
+
+        .content-body p {
+            margin-bottom: 12px;
+        }
+
+        .content-body ul {
+            padding-left: 22px;
+            margin-bottom: 12px;
+        }
+
+        .content-body li {
+            margin-bottom: 7px;
+        }
+
+        .content-body strong {
+            color: #3b3452;
+        }
+
+        .content-body code {
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            padding: 2px 5px;
+            border-radius: 5px;
+        }
+
+        .code-block {
+            background: #28243a;
+            color: #eeeaff;
+            padding: 18px;
+            border-radius: 14px;
+            overflow-x: auto;
+            font-family: Consolas, Monaco, monospace;
+            font-size: 13px;
+            line-height: 1.65;
+            white-space: pre;
+        }
+
+        .visual-box {
+            background: #faf8ff;
+            border: 1px dashed #cfc4f2;
+            border-radius: 15px;
+            padding: 18px;
+            font-family: Consolas, monospace;
+            color: var(--purple-dark);
+            white-space: pre-wrap;
+            text-align: center;
+        }
+
+        /* ================= TRUST ================= */
+
+        .trust-column {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .trust-card {
+            padding: 24px;
+        }
+
+        .trust-title {
+            font-size: 12px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 1.2px;
+            color: var(--muted);
+            margin-bottom: 18px;
+        }
+
+        .score {
+            font-size: 54px;
+            line-height: 1;
+            font-weight: 900;
+            color: var(--purple);
+        }
+
+        .score-label {
+            color: var(--muted);
+            font-size: 12px;
+            margin-top: 7px;
+        }
+
+        .risk {
+            display: inline-block;
+            margin-top: 15px;
+            padding: 7px 11px;
+            border-radius: 10px;
+            font-size: 11px;
+            font-weight: 800;
+            background: #eaf8f0;
+            color: #288858;
+        }
+
+        .trust-stats {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .stat {
+            background: #faf9fd;
+            border: 1px solid var(--border);
+            border-radius: 13px;
+            padding: 13px;
+        }
+
+        .stat-number {
+            font-size: 20px;
+            font-weight: 800;
+        }
+
+        .stat-label {
+            font-size: 10px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .issues {
+            margin-top: 16px;
+            display: none;
+        }
+
+        .issues.show {
+            display: block;
+        }
+
+        .issue-item {
+            background: #fff7f7;
+            border: 1px solid #f0d5d8;
+            color: #9d5058;
+            padding: 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            margin-top: 7px;
+        }
+
+        /* ================= INPUT CLAIM ================= */
+
+        .claim-card {
+            padding: 24px;
+            margin-bottom: 16px;
+            border-radius: 20px;
+            transition: 0.25s;
+        }
+
+        .claim-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .claim-title-wrap {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+        }
+
+        .claim-icon {
+            width: 38px;
+            height: 38px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            flex-shrink: 0;
+        }
+
+        .claim-heading {
+            font-size: 16px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .claim-description {
+            color: var(--muted);
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        .claim-badge {
+            padding: 7px 11px;
+            border-radius: 10px;
+            font-size: 10px;
+            font-weight: 800;
+            white-space: nowrap;
+        }
+
+        .claim-card.claim-low {
+            background: #fbfffc;
+            border-color: #cce8d8;
+        }
+
+        .claim-low .claim-icon {
+            background: #eaf8f0;
+            color: #288858;
+        }
+
+        .claim-low .claim-badge {
+            background: #eaf8f0;
+            color: #288858;
+        }
+
+        .claim-card.claim-medium {
+            background: #fffdf8;
+            border-color: #efdcb7;
+        }
+
+        .claim-medium .claim-icon {
+            background: #fff2d9;
+            color: #a86d18;
+        }
+
+        .claim-medium .claim-badge {
+            background: #fff2d9;
+            color: #a86d18;
+        }
+
+        .claim-card.claim-high {
+            background: #fff8f8;
+            border-color: #efd0d4;
+        }
+
+        .claim-high .claim-icon {
+            background: #fde9eb;
+            color: #b54d59;
+        }
+
+        .claim-high .claim-badge {
+            background: #fde9eb;
+            color: #b54d59;
+        }
+
+        .claim-score-row {
+            display: grid;
+            grid-template-columns: 1fr 120px;
+            gap: 15px;
+            align-items: center;
+        }
+
+        .claim-progress-wrap {
+            min-width: 0;
+        }
+
+        .claim-progress-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 11px;
+            color: var(--muted);
+            margin-bottom: 7px;
+        }
+
+        .claim-progress {
+            width: 100%;
+            height: 8px;
+            background: #eeeaf5;
+            border-radius: 20px;
+            overflow: hidden;
+        }
+
+        .claim-progress-bar {
+            height: 100%;
+            width: 0%;
+            border-radius: 20px;
+            background: var(--purple);
+            transition: width 0.5s ease;
+        }
+
+        .claim-score-number {
+            text-align: right;
+            font-size: 28px;
+            line-height: 1;
+            font-weight: 900;
+            color: var(--purple);
+        }
+
+        .claim-score-caption {
+            text-align: right;
+            color: var(--muted);
+            font-size: 9px;
+            margin-top: 5px;
+        }
+
+        .claim-issues {
+            margin-top: 16px;
+        }
+
+        .claim-issue {
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            background: rgba(255,255,255,0.65);
+            border: 1px solid rgba(220, 200, 160, 0.45);
+            color: #75664b;
+            padding: 9px 10px;
+            border-radius: 10px;
+            font-size: 11px;
+            line-height: 1.5;
+            margin-top: 7px;
+        }
+
+        .claim-issue::before {
+            content: "•";
+            font-weight: 900;
+        }
+
+        .claim-clean {
+            color: #47715a;
+            font-size: 11px;
+            line-height: 1.5;
+        }
+
+        /* ================= ADAPT ================= */
+
+        .adapt-card {
+            padding: 22px;
+        }
+
+        .adapt-card h3 {
+            font-size: 15px;
+            margin-bottom: 10px;
+        }
+
+        .adapt-card p {
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+
+        .adapt-btn {
+            width: 100%;
+            border: 1px solid #d5caf3;
+            background: var(--purple-light);
+            color: var(--purple-dark);
+            border-radius: 12px;
+            padding: 10px;
+            font-size: 12px;
+            font-weight: 700;
+        }
+
+        /* ================= ERROR ================= */
+
+        .error-box {
+            display: none;
+            margin-top: 20px;
+            background: #fff4f5;
+            border: 1px solid #f1d2d6;
+            color: #9d5058;
+            border-radius: 15px;
+            padding: 16px;
+            font-size: 13px;
+        }
+
+        .error-box.show {
+            display: block;
+        }
+
+        /* ================= RESPONSIVE ================= */
+
+        @media (max-width: 900px) {
+            .personalization {
+                grid-template-columns: 1fr;
+            }
+
+            .result-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .steps {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 650px) {
+            .navbar {
+                padding: 0 18px;
+            }
+
+            .logo-sub {
+                display: none;
+            }
+
+            .hero {
+                padding-top: 45px;
+            }
+
+            .question-row {
+                flex-direction: column;
+            }
+
+            .generate-btn {
+                height: 55px;
+            }
+
+            .steps {
+                grid-template-columns: 1fr;
+            }
+
+            .claim-header {
+                flex-direction: column;
+            }
+
+            .claim-score-row {
+                grid-template-columns: 1fr;
+            }
+
+            .claim-score-number,
+            .claim-score-caption {
+                text-align: left;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<!-- ================= NAVBAR ================= -->
+
+<nav class="navbar">
+    <div class="logo">
+        <div class="logo-icon">N</div>
+
+        <div>
+            <span class="logo-text">NEXORA</span>
+            <span class="logo-sub">PERSONALIZED LEARNING</span>
+        </div>
+    </div>
+
+    <div class="nav-status">
+        <span class="status-dot"></span>
+        Local AI System
+    </div>
+</nav>
+
+
+<!-- ================= HERO ================= -->
+
+<section class="hero">
+
+    <div class="hero-badge">
+        ✦ AI-Powered Personalized Learning
+    </div>
+
+    <h1>
+        Learn it <span>your way.</span>
+    </h1>
+
+    <p>
+        Ask anything. NEXORA understands your question, adapts the explanation
+        to your learning style, checks the generated content for hallucinations,
+        and gives you a reliability score.
+    </p>
+
+</section>
+
+
+<!-- ================= MAIN ================= -->
+
+<main class="main">
+
+    <!-- QUESTION -->
+
+    <section class="card question-card">
+
+        <div class="section-label">
+            What do you want to learn?
+        </div>
+
+        <div class="question-row">
+
+            <input
+                id="topic"
+                class="question-input"
+                type="text"
+                placeholder="Ask something like: What is recursion in Java?"
+                autocomplete="off"
+            >
+
+            <button
+                id="generateBtn"
+                class="generate-btn"
+                type="button"
+            >
+                Generate ✦
+            </button>
+
+        </div>
+
+
+        <div class="quick-prompts">
+
+            <button class="quick-btn" data-question="What is recursion in Java?">
+                Java Recursion
+            </button>
+
+            <button class="quick-btn" data-question="What is inheritance in Java?">
+                Java Inheritance
+            </button>
+
+            <button class="quick-btn" data-question="What is encapsulation in Java?">
+                Encapsulation
+            </button>
+
+            <button class="quick-btn" data-question="What is polymorphism in Java?">
+                Polymorphism
+            </button>
+
+            <button class="quick-btn" data-question="What are the advantages of machine learning?">
+                ML Advantages
+            </button>
+
+            <button class="quick-btn" data-question="What is artificial intelligence?">
+                AI Definition
+            </button>
+
+            <button class="quick-btn" data-question="What is cybersecurity?">
+                Cybersecurity
+            </button>
+
+        </div>
+
+    </section>
+
+
+    <!-- PERSONALIZATION -->
+
+    <section class="personalization">
+
+        <div class="card pref-card">
+
+            <div class="pref-title">
+                Learning Level
+            </div>
+
+            <div class="options">
+
+                <button
+                    class="option active"
+                    data-group="level"
+                    data-value="beginner"
+                >
+                    Beginner
+                </button>
+
+                <button
+                    class="option"
+                    data-group="level"
+                    data-value="intermediate"
+                >
+                    Intermediate
+                </button>
+
+                <button
+                    class="option"
+                    data-group="level"
+                    data-value="advanced"
+                >
+                    Advanced
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="card pref-card">
+
+            <div class="pref-title">
+                Explanation Style
+            </div>
+
+            <div class="options">
+
+                <button
+                    class="option active"
+                    data-group="style"
+                    data-value="story-based"
+                >
+                    Story-based
+                </button>
+
+                <button
+                    class="option"
+                    data-group="style"
+                    data-value="practical"
+                >
+                    Practical
+                </button>
+
+                <button
+                    class="option"
+                    data-group="style"
+                    data-value="visual"
+                >
+                    Visual
+                </button>
+
+                <button
+                    class="option"
+                    data-group="style"
+                    data-value="simple"
+                >
+                    Simple
+                </button>
+
+            </div>
+
+        </div>
+
+
+        <div class="card pref-card">
+
+            <div class="pref-title">
+                Your Interests
+            </div>
+
+            <div class="options">
+
+                <button
+                    class="option active"
+                    data-group="interest"
+                    data-value="AI"
+                >
+                    AI
+                </button>
+
+                <button
+                    class="option"
+                    data-group="interest"
+                    data-value="cybersecurity"
+                >
+                    Cybersecurity
+                </button>
+
+                <button
+                    class="option"
+                    data-group="interest"
+                    data-value="Java"
+                >
+                    Java
+                </button>
+
+                <button
+                    class="option"
+                    data-group="interest"
+                    data-value="ML"
+                >
+                    ML
+                </button>
+
+                <button
+                    class="option"
+                    data-group="interest"
+                    data-value="Python"
+                >
+                    Python
+                </button>
+
+                <button
+                    class="option"
+                    data-group="interest"
+                    data-value="web"
+                >
+                    Web
+                </button>
+
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- DNA -->
+
+    <div class="dna-box">
+
+        <div class="dna-title">
+            ✦ Personalization DNA
+        </div>
+
+        <div
+            id="dnaText"
+            class="dna-text"
+        >
+            Beginner · Story-based · Interested in AI
+        </div>
+
+    </div>
+
+
+    <!-- PIPELINE -->
+
+    <section class="card pipeline">
+
+        <div class="pipeline-title">
+            NEXORA Intelligence Pipeline
+        </div>
+
+        <div class="steps">
+
+            <div class="step" id="step1">
+                <div class="step-number">1</div>
+                <div class="step-title">
+                    Question Understanding
+                </div>
+            </div>
+
+            <div class="step" id="step2">
+                <div class="step-number">2</div>
+                <div class="step-title">
+                    Personalization
+                </div>
+            </div>
+
+            <div class="step" id="step3">
+                <div class="step-number">3</div>
+                <div class="step-title">
+                    Content Generation
+                </div>
+            </div>
+
+            <div class="step" id="step4">
+                <div class="step-number">4</div>
+                <div class="step-title">
+                    Hallucination Detection
+                </div>
+            </div>
+
+            <div class="step" id="step5">
+                <div class="step-number">5</div>
+                <div class="step-title">
+                    Reliability Score
+                </div>
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <!-- LOADING -->
+
+    <div
+        id="loading"
+        class="card loading"
+    >
+
+        <div class="loader"></div>
+
+        <div
+            id="loadingText"
+            class="loading-text"
+        >
+            NEXORA is thinking...
+        </div>
+
+    </div>
+
+
+    <!-- ERROR -->
+
+    <div
+        id="errorBox"
+        class="error-box"
+    ></div>
+
+
+    <!-- ================= RESULTS ================= -->
+
+    <section
+        id="results"
+        class="results"
+    >
+
+        <!-- RESULT HEADER -->
+
+        <div class="card result-header">
+
+            <h2 id="resultTopic">
+                Personalized Learning
+            </h2>
+
+            <div class="result-meta">
+
+                <span id="resultLevel" class="meta">
+                    Beginner
+                </span>
+
+                <span id="resultStyle" class="meta">
+                    Story-based
+                </span>
+
+                <span id="resultInterest" class="meta">
+                    AI
+                </span>
+
+                <span id="resultQuestionType" class="meta">
+                    General
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="result-grid">
+
+            <!-- CONTENT -->
+
+            <div class="content-column">
+
+                <!-- INPUT CLAIM ANALYSIS -->
+
+                <div
+                    id="claimAnalysisCard"
+                    class="card claim-card claim-low"
+                >
+
+                    <div class="claim-header">
+
+                        <div class="claim-title-wrap">
+
+                            <div
+                                id="claimIcon"
+                                class="claim-icon"
+                            >
+                                ✓
+                            </div>
+
+                            <div>
+
+                                <div class="claim-heading">
+                                    Input Claim Analysis
+                                </div>
+
+                                <div
+                                    id="claimDescription"
+                                    class="claim-description"
+                                >
+                                    NEXORA checked the wording of your input for strong or absolute claims.
+                                </div>
+
+                            </div>
+
+                        </div>
+
+                        <div
+                            id="claimBadge"
+                            class="claim-badge"
+                        >
+                            LOW RISK
+                        </div>
+
+                    </div>
+
+
+                    <div class="claim-score-row">
+
+                        <div class="claim-progress-wrap">
+
+                            <div class="claim-progress-label">
+
+                                <span>
+                                    Input Claim Score
+                                </span>
+
+                                <span id="claimChecked">
+                                    0 claims checked
+                                </span>
+
+                            </div>
+
+                            <div class="claim-progress">
+
+                                <div
+                                    id="claimProgressBar"
+                                    class="claim-progress-bar"
+                                ></div>
+
+                            </div>
+
+                        </div>
+
+
+                        <div>
+
+                            <div
+                                id="claimScore"
+                                class="claim-score-number"
+                            >
+                                100%
+                            </div>
+
+                            <div class="claim-score-caption">
+                                Input confidence
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="claimIssues"
+                        class="claim-issues"
+                    ></div>
+
+                </div>
+
+
+                <!-- YOUR STORY -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Your Story
+                    </h3>
+
+                    <div
+                        id="introduction"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+
+                <!-- THE IDEA -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        The Idea
+                    </h3>
+
+                    <div
+                        id="explanation"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+
+                <!-- CONNECTION -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Connect It To You
+                    </h3>
+
+                    <div
+                        id="connection"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+
+                <!-- KEY POINTS -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Key Takeaways
+                    </h3>
+
+                    <div
+                        id="keyPoints"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+
+                <!-- EXAMPLE -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Example
+                    </h3>
+
+                    <div
+                        id="example"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+
+                <!-- VISUAL -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Visual Representation
+                    </h3>
+
+                    <div
+                        id="visual"
+                        class="visual-box"
+                    >
+                        No visual representation available.
+                    </div>
+
+                </div>
+
+
+                <!-- CODE -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        Code Example
+                    </h3>
+
+                    <div
+                        id="code"
+                        class="code-block"
+                    >
+No code example available.
+                    </div>
+
+                </div>
+
+
+                <!-- SUMMARY -->
+
+                <div class="card content-card">
+
+                    <h3>
+                        In Short
+                    </h3>
+
+                    <div
+                        id="summary"
+                        class="content-body"
+                    >
+                        No additional information available.
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- TRUST -->
+
+            <aside class="trust-column">
+
+                <div class="card trust-card">
+
+                    <div class="trust-title">
+                        Content Reliability
+                    </div>
+
+                    <div
+                        id="reliabilityScore"
+                        class="score"
+                    >
+                        100
+                    </div>
+
+                    <div class="score-label">
+                        Generated Content Reliability
+                    </div>
+
+                    <div
+                        id="riskLevel"
+                        class="risk"
+                    >
+                        LOW RISK
+                    </div>
+
+
+                    <div class="trust-stats">
+
+                        <div class="stat">
+
+                            <div
+                                id="claimsChecked"
+                                class="stat-number"
+                            >
+                                0
+                            </div>
+
+                            <div class="stat-label">
+                                Claims Checked
+                            </div>
+
+                        </div>
+
+
+                        <div class="stat">
+
+                            <div
+                                id="issuesFound"
+                                class="stat-number"
+                            >
+                                0
+                            </div>
+
+                            <div class="stat-label">
+                                Issues Found
+                            </div>
+
+                        </div>
+
+                    </div>
+
+
+                    <div
+                        id="issues"
+                        class="issues"
+                    >
+                    </div>
+
+                </div>
+
+
+                <div class="card adapt-card">
+
+                    <h3>
+                        Adapt the Explanation
+                    </h3>
+
+                    <p>
+                        Want a different explanation? NEXORA can regenerate
+                        the same topic using your selected learning style.
+                    </p>
+
+                    <button
+                        id="adaptBtn"
+                        class="adapt-btn"
+                        type="button"
+                    >
+                        Adapt Content ✦
+                    </button>
+
+                </div>
+
+            </aside>
+
+        </div>
+
+    </section>
+
+</main>
+
+
+<script>
+
+    /* =========================================================
+       NEXORA FRONTEND
+       ========================================================= */
+
+
+    /* ================= STATE ================= */
+
+    const state = {
+
+        level: "beginner",
+
+        style: "story-based",
+
+        interests: ["AI"],
+
+        lastQuestion: "",
+
+        lastResponse: null
+
+    };
+
+
+    /* ================= DOM ================= */
+
+    const topicInput =
+        document.getElementById("topic");
+
+    const generateBtn =
+        document.getElementById("generateBtn");
+
+    const loading =
+        document.getElementById("loading");
+
+    const loadingText =
+        document.getElementById("loadingText");
+
+    const errorBox =
+        document.getElementById("errorBox");
+
+    const results =
+        document.getElementById("results");
+
+
+    /* ================= PERSONALIZATION ================= */
+
+    function updateDNA() {
+
+        const interestText =
+            state.interests.length > 0
+                ? state.interests.join(", ")
+                : "General";
+
+        document.getElementById("dnaText").textContent =
+            `${capitalize(state.level)} · ${capitalize(state.style)} · Interested in ${interestText}`;
+    }
+
+
+    function capitalize(value) {
+
+        if (!value) {
+            return "";
+        }
+
+        return value.charAt(0).toUpperCase() +
+            value.slice(1);
+
+    }
+
+
+    /* ================= OPTIONS ================= */
+
+    document.querySelectorAll(".option").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            const group =
+                button.dataset.group;
+
+            const value =
+                button.dataset.value;
+
+
+            if (group === "level") {
+
+                document
+                    .querySelectorAll('[data-group="level"]')
+                    .forEach(btn =>
+                        btn.classList.remove("active")
+                    );
+
+                button.classList.add("active");
+
+                state.level = value;
+            }
+
+
+            else if (group === "style") {
+
+                document
+                    .querySelectorAll('[data-group="style"]')
+                    .forEach(btn =>
+                        btn.classList.remove("active")
+                    );
+
+                button.classList.add("active");
+
+                state.style = value;
+            }
+
+
+            else if (group === "interest") {
+
+                button.classList.toggle("active");
+
+                const selected =
+                    document.querySelectorAll(
+                        '[data-group="interest"].active'
+                    );
+
+                state.interests =
+                    Array.from(selected)
+                        .map(btn => btn.dataset.value);
+            }
+
+
+            updateDNA();
+
+        });
+
+    });
+
+
+    /* ================= QUICK PROMPTS ================= */
+
+    document.querySelectorAll(".quick-btn").forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            topicInput.value =
+                button.dataset.question;
+
+            topicInput.focus();
+
+        });
+
+    });
+
+
+    /* ================= ENTER KEY ================= */
+
+    topicInput.addEventListener("keydown", event => {
+
+        if (event.key === "Enter") {
+
+            event.preventDefault();
+
+            generateContent();
+
+        }
+
+    });
+
+
+    /* ================= PIPELINE ================= */
+
+    function resetPipeline() {
+
+        for (let i = 1; i <= 5; i++) {
+
+            const step =
+                document.getElementById(`step${i}`);
+
+            step.classList.remove("active");
+            step.classList.remove("done");
+
+        }
+
+    }
+
+
+    function setPipelineStep(number) {
+
+        for (let i = 1; i < number; i++) {
+
+            document
+                .getElementById(`step${i}`)
+                .classList.remove("active");
+
+            document
+                .getElementById(`step${i}`)
+                .classList.add("done");
+
+        }
+
+
+        const current =
+            document.getElementById(`step${number}`);
+
+        current.classList.add("active");
+
+    }
+
+
+    function completePipeline() {
+
+        for (let i = 1; i <= 5; i++) {
+
+            const step =
+                document.getElementById(`step${i}`);
+
+            step.classList.remove("active");
+            step.classList.add("done");
+
+        }
+
+    }
+
+
+    /* ================= LOADING ================= */
+
+    function showLoading(message) {
+
+        loadingText.textContent =
+            message;
+
+        loading.classList.add("show");
+
+        results.classList.remove("show");
+
+    }
+
+
+    function hideLoading() {
+
+        loading.classList.remove("show");
+
+    }
+
+
+    /* ================= ERROR ================= */
+
+    function showError(message) {
+
+        errorBox.textContent =
+            message;
+
+        errorBox.classList.add("show");
+
+    }
+
+
+    function hideError() {
+
+        errorBox.textContent = "";
+
+        errorBox.classList.remove("show");
+
+    }
+
+
+    /* ================= MARKDOWN PARSER ================= */
+
+    function parseGeneratedContent(rawContent) {
+
+        const parsed = {
+
+            Introduction: "",
+
+            Explanation: "",
+
+            "Personalized Connection": "",
+
+            "Key Points": "",
+
+            Example: "",
+
+            Visual: "",
+
+            Code: "",
+
+            Summary: ""
+
+        };
+
+
+        if (!rawContent) {
+
+            return parsed;
+
+        }
+
+
+        let text =
+            String(rawContent)
+                .replace(/\r\n/g, "\n")
+                .trim();
+
+
+        const sections =
+            text.split(
+                /(?=^###\s+.+$)/gm
+            );
+
+
+        let currentHeading = "";
+
+
+        sections.forEach(section => {
+
+            section =
+                section.trim();
+
+
+            if (!section) {
+                return;
+            }
+
+
+            const headingMatch =
+                section.match(
+                    /^###\s+(.+?)(?:\n|$)/
+                );
+
+
+            if (headingMatch) {
+
+                currentHeading =
+                    headingMatch[1]
+                        .trim()
+                        .toLowerCase();
+
+
+                const value =
+                    section
+                        .replace(
+                            /^###\s+.+?(?:\n|$)/,
+                            ""
+                        )
+                        .trim();
+
+
+                if (
+                    currentHeading === "your story" ||
+                    currentHeading === "introduction"
+                ) {
+
+                    parsed.Introduction =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "the idea" ||
+                    currentHeading === "explanation" ||
+                    currentHeading === "simple explanation" ||
+                    currentHeading.startsWith("what is ") ||
+                    currentHeading.startsWith("what are ")
+                ) {
+
+                    if (!parsed.Explanation) {
+
+                        parsed.Explanation =
+                            value;
+
+                    }
+                    else {
+
+                        parsed.Explanation +=
+                            "\n\n" + value;
+
+                    }
+
+                }
+
+
+                else if (
+                    currentHeading === "connect it to you" ||
+                    currentHeading === "personalized connection"
+                ) {
+
+                    parsed["Personalized Connection"] =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "key takeaways" ||
+                    currentHeading === "key points"
+                ) {
+
+                    parsed["Key Points"] =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "example" ||
+                    currentHeading === "examples"
+                ) {
+
+                    parsed.Example =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "visual representation" ||
+                    currentHeading === "visual"
+                ) {
+
+                    parsed.Visual =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "code example" ||
+                    currentHeading === "code"
+                ) {
+
+                    parsed.Code =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "in short" ||
+                    currentHeading === "summary"
+                ) {
+
+                    parsed.Summary =
+                        value;
+
+                }
+
+
+                else if (
+                    currentHeading === "how it works" ||
+                    currentHeading === "steps" ||
+                    currentHeading === "walkthrough" ||
+                    currentHeading === "process"
+                ) {
+
+                    if (!parsed.Explanation) {
+
+                        parsed.Explanation =
+                            value;
+
+                    }
+                    else {
+
+                        parsed.Explanation +=
+                            "\n\n" + value;
+
+                    }
+
+                }
+
+
+                else if (
+                    currentHeading === "advantages" ||
+                    currentHeading === "disadvantages"
+                ) {
+
+                    if (!parsed["Key Points"]) {
+
+                        parsed["Key Points"] =
+                            value;
+
+                    }
+                    else {
+
+                        parsed["Key Points"] +=
+                            "\n\n" + value;
+
+                    }
+
+                }
+
+
+                else {
+
+                    if (!parsed.Explanation) {
+
+                        parsed.Explanation =
+                            value;
+
+                    }
+                    else {
+
+                        parsed.Explanation +=
+                            "\n\n" + value;
+
+                    }
+
+                }
+
+            }
+
+            else {
+
+                if (!parsed.Introduction) {
+
+                    parsed.Introduction =
+                        section;
+
+                }
+
+            }
+
+        });
+
+
+        const hasContent =
+            Object.values(parsed)
+                .some(value =>
+                    value &&
+                    value.trim()
+                );
+
+
+        if (!hasContent) {
+
+            parsed.Explanation =
+                text;
+
+        }
+
+
+        return parsed;
+
+    }
+
+
+    /* ================= LIST FORMATTER ================= */
+
+    function extractList(text) {
+
+        if (!text) {
+            return "";
+        }
+
+
+        const lines =
+            text
+                .split("\n")
+                .map(line => line.trim())
+                .filter(Boolean);
+
+
+        let html = "<ul>";
+
+        let foundList = false;
+
+
+        lines.forEach(line => {
+
+            if (
+                line.startsWith("- ") ||
+                line.startsWith("* ") ||
+                /^\d+\.\s+/.test(line)
+            ) {
+
+                foundList = true;
+
+                let item =
+                    line
+                        .replace(/^[-*]\s+/, "")
+                        .replace(/^\d+\.\s+/, "");
+
+                item =
+                    formatInlineMarkdown(item);
+
+                html += `<li>${item}</li>`;
+
+            }
+
+        });
+
+
+        html += "</ul>";
+
+
+        if (foundList) {
+
+            return html;
+
+        }
+
+
+        return formatText(text);
+
+    }
+
+
+    /* ================= INLINE MARKDOWN ================= */
+
+    function formatInlineMarkdown(text) {
+
+        if (!text) {
+            return "";
+        }
+
+
+        let result =
+            String(text);
+
+
+        result =
+            result
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+
+
+        result =
+            result.replace(
+                /\*\*(.*?)\*\*/g,
+                "<strong>$1</strong>"
+            );
+
+
+        result =
+            result.replace(
+                /`([^`]+)`/g,
+                "<code>$1</code>"
+            );
+
+
+        return result;
+
+    }
+
+
+    /* ================= TEXT FORMATTER ================= */
+
+    function formatText(text) {
+
+        if (!text) {
+
+            return `
+                <p>
+                    No additional information available.
+                </p>
+            `;
+
+        }
+
+
+        const lines =
+            String(text)
+                .split("\n");
+
+
+        let html = "";
+
+        let paragraph = [];
+
+
+        function flushParagraph() {
+
+            if (paragraph.length === 0) {
+                return;
+            }
+
+
+            const joined =
+                paragraph.join(" ").trim();
+
+
+            if (joined) {
+
+                html +=
+                    `<p>${formatInlineMarkdown(joined)}</p>`;
+
+            }
+
+
+            paragraph = [];
+
+        }
+
+
+        lines.forEach(line => {
+
+            const trimmed =
+                line.trim();
+
+
+            if (!trimmed) {
+
+                flushParagraph();
+
+                return;
+
+            }
+
+
+            if (
+                trimmed.startsWith("- ") ||
+                trimmed.startsWith("* ") ||
+                /^\d+\.\s+/.test(trimmed)
+            ) {
+
+                flushParagraph();
+
+                return;
+
+            }
+
+
+            paragraph.push(trimmed);
+
+        });
+
+
+        flushParagraph();
+
+
+        const listLines =
+            lines.filter(line => {
+
+                const value =
+                    line.trim();
+
+                return (
+                    value.startsWith("- ") ||
+                    value.startsWith("* ") ||
+                    /^\d+\.\s+/.test(value)
+                );
+
+            });
+
+
+        if (listLines.length > 0) {
+
+            html += "<ul>";
+
+            listLines.forEach(line => {
+
+                let item =
+                    line
+                        .trim()
+                        .replace(/^[-*]\s+/, "")
+                        .replace(/^\d+\.\s+/, "");
+
+                html +=
+                    `<li>${formatInlineMarkdown(item)}</li>`;
+
+            });
+
+            html += "</ul>";
+
+        }
+
+
+        return html || `
+            <p>
+                ${formatInlineMarkdown(text)}
+            </p>
+        `;
+
+    }
+
+
+    /* ================= CODE CLEANER ================= */
+
+    function cleanCode(text) {
+
+        if (!text) {
+
+            return "No code example available.";
+
+        }
+
+
+        let code =
+            String(text).trim();
+
+
+        code =
+            code.replace(
+                /^```[a-zA-Z0-9_+-]*\s*/i,
+                ""
+            );
+
+
+        code =
+            code.replace(
+                /```$/i,
+                ""
+            );
+
+
+        return code.trim();
+
+    }
+
+
+    /* ================= VISUAL ================= */
+
+    function formatVisual(text) {
+
+        if (!text) {
+
+            return `
+                No visual representation available.
+            `;
+
+        }
+
+
+        return formatInlineMarkdown(
+            text
+        ).replace(
+            /\n/g,
+            "<br>"
+        );
+
+    }
+
+
+    /* ================= INPUT CLAIM ANALYSIS ================= */
+
+    function renderInputClaimAnalysis(data) {
+
+        const analysis =
+            data.input_claim_analysis ||
+            {};
+
+
+        const detected =
+            Boolean(
+                analysis.claim_detected
+            );
+
+
+        const risk =
+            String(
+                analysis.risk || "LOW"
+            ).toUpperCase();
+
+
+        let score =
+            Number(
+                analysis.score
+            );
+
+
+        if (
+            Number.isNaN(score)
+        ) {
+
+            score = detected
+                ? 0.6
+                : 1;
+
+        }
+
+
+        /*
+         * Backend score is currently
+         * represented between 0 and 1.
+         *
+         * Convert it to percentage.
+         */
+
+        if (score <= 1) {
+
+            score =
+                score * 100;
+
+        }
+
+
+        score =
+            Math.max(
+                0,
+                Math.min(
+                    100,
+                    Math.round(score)
+                )
+            );
+
+
+        const claimsChecked =
+            analysis.claims_checked ?? 0;
+
+
+        const issues =
+            Array.isArray(
+                analysis.issues
+            )
+                ? analysis.issues
+                : [];
+
+
+        const card =
+            document.getElementById(
+                "claimAnalysisCard"
+            );
+
+
+        const icon =
+            document.getElementById(
+                "claimIcon"
+            );
+
+
+        const badge =
+            document.getElementById(
+                "claimBadge"
+            );
+
+
+        const description =
+            document.getElementById(
+                "claimDescription"
+            );
+
+
+        const scoreElement =
+            document.getElementById(
+                "claimScore"
+            );
+
+
+        const progress =
+            document.getElementById(
+                "claimProgressBar"
+            );
+
+
+        const checked =
+            document.getElementById(
+                "claimChecked"
+            );
+
+
+        const issuesBox =
+            document.getElementById(
+                "claimIssues"
+            );
+
+
+        /*
+         * Reset classes.
+         */
+
+        card.classList.remove(
+            "claim-low",
+            "claim-medium",
+            "claim-high"
+        );
+
+
+        /*
+         * LOW
+         */
+
+        if (risk === "LOW") {
+
+            card.classList.add(
+                "claim-low"
+            );
+
+            icon.textContent = "✓";
+
+            badge.textContent =
+                "LOW RISK";
+
+            description.textContent =
+                detected
+                    ? "No significant claim risk was detected in your input."
+                    : "Your input looks like a normal learning question with no strong or absolute claim.";
+
+        }
+
+
+        /*
+         * MEDIUM
+         */
+
+        else if (risk === "MEDIUM") {
+
+            card.classList.add(
+                "claim-medium"
+            );
+
+            icon.textContent = "⚠";
+
+            badge.textContent =
+                "MEDIUM RISK";
+
+            description.textContent =
+                "NEXORA detected wording that may make the input claim unusually strong or absolute.";
+
+        }
+
+
+        /*
+         * HIGH
+         */
+
+        else {
+
+            card.classList.add(
+                "claim-high"
+            );
+
+            icon.textContent = "⚠";
+
+            badge.textContent =
+                `${risk} RISK`;
+
+            description.textContent =
+                "NEXORA detected strong or potentially problematic claims in the input.";
+
+        }
+
+
+        scoreElement.textContent =
+            `${score}%`;
+
+
+        progress.style.width =
+            `${score}%`;
+
+
+        checked.textContent =
+            `${claimsChecked} ${
+                claimsChecked === 1
+                    ? "claim"
+                    : "claims"
+            } checked`;
+
+
+        /*
+         * Render issues.
+         */
+
+        if (issues.length > 0) {
+
+            issuesBox.innerHTML =
+                issues
+                    .map(issue => {
+
+                        const safeIssue =
+                            formatInlineMarkdown(
+                                typeof issue === "string"
+                                    ? issue
+                                    : JSON.stringify(issue)
+                            );
+
+                        return `
+                            <div class="claim-issue">
+                                ${safeIssue}
+                            </div>
+                        `;
+
+                    })
+                    .join("");
+
+        }
+
+        else {
+
+            issuesBox.innerHTML = `
+                <div class="claim-clean">
+                    ✓ No strong-certainty or absolute-performance
+                    warning signals were found in your input.
+                </div>
+            `;
+
+        }
+
+    }
+
+
+    /* ================= RENDER RESULTS ================= */
+
+    function renderResults(data) {
+
+        console.log(
+            "NEXORA response:",
+            data
+        );
+
+
+        /*
+         * =========================
+         * CONTENT
+         * =========================
+         */
+
+        const contentData =
+            data.content &&
+            typeof data.content === "object"
+                ? data.content
+                : {};
+
+
+        const rawContent =
+            contentData.content ||
+            data.generated_content ||
+            data.result ||
+            (
+                typeof data.content === "string"
+                    ? data.content
+                    : ""
+            );
+
+
+        console.log(
+            "Raw generated content:",
+            rawContent
+        );
+
+
+        const parsed =
+            parseGeneratedContent(
+                rawContent
+            );
+
+
+        console.log(
+            "Parsed content:",
+            parsed
+        );
+
+
+        /*
+         * =========================
+         * METADATA
+         * =========================
+         */
+
+        const level =
+            contentData.level ||
+            data.preferences?.level ||
+            state.level ||
+            "beginner";
+
+
+        const style =
+            contentData.style ||
+            data.preferences?.style ||
+            state.style ||
+            "story-based";
+
+
+        const interests =
+            contentData.interests ||
+            data.preferences?.interests ||
+            state.interests ||
+            [];
+
+
+        const topic =
+            data.topic ||
+            contentData.topic ||
+            topicInput.value ||
+            "Personalized Learning";
+
+
+        const questionType =
+            contentData.question_type ||
+            data.question_type ||
+            "general";
+
+
+        /*
+         * =========================
+         * HEADER
+         * =========================
+         */
+
+        document.getElementById(
+            "resultTopic"
+        ).textContent =
+            cleanDisplayTopic(topic);
+
+
+        document.getElementById(
+            "resultLevel"
+        ).textContent =
+            capitalize(level);
+
+
+        document.getElementById(
+            "resultStyle"
+        ).textContent =
+            capitalize(style);
+
+
+        document.getElementById(
+            "resultInterest"
+        ).textContent =
+            interests.length
+                ? interests.join(" · ")
+                : "General";
+
+
+        document.getElementById(
+            "resultQuestionType"
+        ).textContent =
+            capitalize(
+                questionType
+            );
+
+
+        /*
+         * =========================
+         * INPUT CLAIM ANALYSIS
+         * =========================
+         */
+
+        renderInputClaimAnalysis(
+            data
+        );
+
+
+        /*
+         * =========================
+         * CONTENT
+         * =========================
+         */
+
+        document.getElementById(
+            "introduction"
+        ).innerHTML =
+            formatText(
+                parsed.Introduction
+            );
+
+
+        document.getElementById(
+            "explanation"
+        ).innerHTML =
+            formatText(
+                parsed.Explanation
+            );
+
+
+        document.getElementById(
+            "connection"
+        ).innerHTML =
+            formatText(
+                parsed["Personalized Connection"]
+            );
+
+
+        document.getElementById(
+            "keyPoints"
+        ).innerHTML =
+            extractList(
+                parsed["Key Points"]
+            );
+
+
+        document.getElementById(
+            "example"
+        ).innerHTML =
+            formatText(
+                parsed.Example
+            );
+
+
+        document.getElementById(
+            "visual"
+        ).innerHTML =
+            formatVisual(
+                parsed.Visual
+            );
+
+
+        document.getElementById(
+            "code"
+        ).textContent =
+            cleanCode(
+                parsed.Code
+            );
+
+
+        document.getElementById(
+            "summary"
+        ).innerHTML =
+            formatText(
+                parsed.Summary
+            );
+
+
+        /*
+         * =========================
+         * GENERATED CONTENT
+         * RELIABILITY
+         * =========================
+         */
+
+        const reliability =
+            data.reliability ||
+            {};
+
+
+        const hallucination =
+            data.hallucination ||
+            data.generated_content_analysis ||
+            {};
+
+
+        let reliabilityScore =
+            data.reliability_score;
+
+
+        if (
+            reliabilityScore === undefined ||
+            reliabilityScore === null
+        ) {
+
+            reliabilityScore =
+                reliability.reliability_score;
+
+        }
+
+
+        if (
+            reliabilityScore === undefined ||
+            reliabilityScore === null
+        ) {
+
+            reliabilityScore =
+                data.generated_content_analysis?.score;
+
+        }
+
+
+        if (
+            reliabilityScore === undefined ||
+            reliabilityScore === null
+        ) {
+
+            reliabilityScore =
+                data.hallucination_score;
+
+        }
+
+
+        if (
+            reliabilityScore === undefined ||
+            reliabilityScore === null
+        ) {
+
+            reliabilityScore = 100;
+
+        }
+
+
+        /*
+         * Convert 0-1 to 0-100.
+         */
+
+        if (
+            typeof reliabilityScore === "number" &&
+            reliabilityScore <= 1
+        ) {
+
+            reliabilityScore =
+                reliabilityScore * 100;
+
+        }
+
+
+        reliabilityScore =
+            Math.round(
+                Number(reliabilityScore) || 0
+            );
+
+
+        const risk =
+            data.risk_level ||
+            reliability.risk_level ||
+            "LOW";
+
+
+        const claims =
+            reliability.claims_checked ??
+            hallucination.claims_checked ??
+            data.generated_content_analysis?.claims_checked ??
+            data.claims_checked ??
+            0;
+
+
+        const issues =
+            reliability.issues_count ??
+            (
+                hallucination.issues
+                    ? hallucination.issues.length
+                    : 0
+            );
+
+
+        document.getElementById(
+            "reliabilityScore"
+        ).textContent =
+            reliabilityScore;
+
+
+        document.getElementById(
+            "riskLevel"
+        ).textContent =
+            `${String(risk).toUpperCase()} RISK`;
+
+
+        document.getElementById(
+            "claimsChecked"
+        ).textContent =
+            claims;
+
+
+        document.getElementById(
+            "issuesFound"
+        ).textContent =
+            issues;
+
+
+        /*
+         * =========================
+         * GENERATED CONTENT ISSUES
+         * =========================
+         */
+
+        const issuesBox =
+            document.getElementById(
+                "issues"
+            );
+
+
+        const issueList =
+            hallucination.issues ||
+            reliability.issues ||
+            data.generated_content_analysis?.issues ||
+            [];
+
+
+        if (
+            issueList &&
+            issueList.length > 0
+        ) {
+
+            issuesBox.innerHTML =
+                issueList
+                    .map(issue => `
+
+                        <div class="issue-item">
+                            ${formatInlineMarkdown(
+                                typeof issue === "string"
+                                    ? issue
+                                    : JSON.stringify(issue)
+                            )}
+                        </div>
+
+                    `)
+                    .join("");
+
+
+            issuesBox.classList.add("show");
+
+        }
+
+        else {
+
+            issuesBox.innerHTML = "";
+
+            issuesBox.classList.remove("show");
+
+        }
+
+
+        /*
+         * =========================
+         * SAVE RESPONSE
+         * =========================
+         */
+
+        state.lastResponse =
+            data;
+
+
+        /*
+         * =========================
+         * SHOW RESULTS
+         * =========================
+         */
+
+        results.classList.add("show");
+
+
+        setTimeout(() => {
+
+            results.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+
+        }, 100);
+
+    }
+
+
+    /* ================= TOPIC CLEANER ================= */
+
+    function cleanDisplayTopic(topic) {
+
+        if (!topic) {
+            return "Personalized Learning";
+        }
+
+
+        let value =
+            String(topic).trim();
+
+
+        value =
+            value.replace(
+                /[?]+$/,
+                ""
+            );
+
+
+        return capitalize(value);
+
+    }
+
+
+    /* ================= GENERATE ================= */
+
+    async function generateContent() {
+
+        const question =
+            topicInput.value.trim();
+
+
+        if (!question) {
+
+            showError(
+                "Please enter a question first."
+            );
+
+            topicInput.focus();
+
+            return;
+
+        }
+
+
+        hideError();
+
+        resetPipeline();
+
+
+        state.lastQuestion =
+            question;
+
+
+        generateBtn.disabled = true;
+
+
+        showLoading(
+            "Understanding your question..."
+        );
+
+
+        try {
+
+            /*
+             * STEP 1
+             */
+
+            setPipelineStep(1);
+
+            loadingText.textContent =
+                "Understanding your question...";
+
+
+            await delay(250);
+
+
+            /*
+             * STEP 2
+             */
+
+            setPipelineStep(2);
+
+            loadingText.textContent =
+                "Applying your learning preferences...";
+
+
+            await delay(250);
+
+
+            /*
+             * STEP 3
+             */
+
+            setPipelineStep(3);
+
+            loadingText.textContent =
+                "Generating personalized content...";
+
+
+            /*
+             * BACKEND REQUEST
+             */
+
+            const response =
+                await fetch(
+                    "/generate",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body: JSON.stringify({
+
+                            topic: question,
+
+                            preferences: {
+
+                                level:
+                                    state.level,
+
+                                style:
+                                    state.style,
+
+                                interests:
+                                    state.interests
+
+                            }
+
+                        })
+
+                    }
+                );
+
+
+            if (!response.ok) {
+
+                const errorText =
+                    await response.text();
+
+                throw new Error(
+                    `Server returned ${response.status}: ${errorText}`
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            console.log(
+                "Backend data:",
+                data
+            );
+
+
+            /*
+             * STEP 4
+             */
+
+            setPipelineStep(4);
+
+            loadingText.textContent =
+                "Checking input claims and generated content...";
+
+
+            await delay(350);
+
+
+            /*
+             * STEP 5
+             */
+
+            setPipelineStep(5);
+
+            loadingText.textContent =
+                "Calculating reliability score...";
+
+
+            await delay(350);
+
+
+            /*
+             * COMPLETE
+             */
+
+            completePipeline();
+
+            hideLoading();
+
+
+            renderResults(data);
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "NEXORA generation error:",
+                error
+            );
+
+
+            hideLoading();
+
+
+            showError(
+                `Unable to generate content. ${error.message}`
+            );
+
+        }
+
+        finally {
+
+            generateBtn.disabled =
+                false;
+
+        }
+
+    }
+
+
+    /* ================= ADAPT ================= */
+
+    async function adaptContent() {
+
+        if (!state.lastQuestion) {
+
+            return;
+
+        }
+
+
+        hideError();
+
+        resetPipeline();
+
+
+        const button =
+            document.getElementById(
+                "adaptBtn"
+            );
+
+
+        button.disabled = true;
+
+        button.textContent =
+            "Adapting...";
+
+
+        showLoading(
+            "Adapting the explanation to your learning style..."
+        );
+
+
+        try {
+
+            setPipelineStep(1);
+
+            await delay(200);
+
+            setPipelineStep(2);
+
+            await delay(200);
+
+            setPipelineStep(3);
+
+
+            let response =
+                await fetch(
+                    "/adapt",
+                    {
+                        method: "POST",
+
+                        headers: {
+                            "Content-Type":
+                                "application/json"
+                        },
+
+                        body: JSON.stringify({
+
+                            topic:
+                                state.lastQuestion,
+
+                            preferences: {
+
+                                level:
+                                    state.level,
+
+                                style:
+                                    state.style,
+
+                                interests:
+                                    state.interests
+
+                            }
+
+                        })
+
+                    }
+                );
+
+
+            /*
+             * FALLBACK TO GENERATE
+             */
+
+            if (!response.ok) {
+
+                response =
+                    await fetch(
+                        "/generate",
+                        {
+                            method: "POST",
+
+                            headers: {
+                                "Content-Type":
+                                    "application/json"
+                            },
+
+                            body: JSON.stringify({
+
+                                topic:
+                                    state.lastQuestion,
+
+                                preferences: {
+
+                                    level:
+                                        state.level,
+
+                                    style:
+                                        state.style,
+
+                                    interests:
+                                        state.interests
+
+                                }
+
+                            })
+
+                        }
+                    );
+
+            }
+
+
+            if (!response.ok) {
+
+                throw new Error(
+                    `Server returned ${response.status}`
+                );
+
+            }
+
+
+            const data =
+                await response.json();
+
+
+            setPipelineStep(4);
+
+            await delay(250);
+
+            setPipelineStep(5);
+
+            await delay(250);
+
+            completePipeline();
+
+            hideLoading();
+
+            renderResults(data);
+
+        }
+
+        catch (error) {
+
+            console.error(
+                "Adapt error:",
+                error
+            );
+
+
+            hideLoading();
+
+
+            showError(
+                `Unable to adapt content. ${error.message}`
+            );
+
+        }
+
+        finally {
+
+            button.disabled =
+                false;
+
+            button.textContent =
+                "Adapt Content ✦";
+
+        }
+
+    }
+
+
+    /* ================= DELAY ================= */
+
+    function delay(ms) {
+
+        return new Promise(
+            resolve => setTimeout(resolve, ms)
+        );
+
+    }
+
+
+    /* ================= BUTTON EVENTS ================= */
+
+    generateBtn.addEventListener(
+        "click",
+        generateContent
+    );
+
+
+    document.getElementById(
+        "adaptBtn"
+    ).addEventListener(
+        "click",
+        adaptContent
+    );
+
+
+    /* ================= INITIALIZE ================= */
+
+    updateDNA();
+
+
+    console.log(
+        "NEXORA frontend loaded successfully."
+    );
+
+</script>
+
+</body>
+</html>
