@@ -680,6 +680,184 @@ function renderUnderstanding(understanding, generator, cached) {
 }
 
 
+/* ================= EVIDENCE ================= */
+
+const EVIDENCE_PREVIEW_WORDS = 45;
+
+
+function evidenceItemHtml(item) {
+
+    const words =
+        String(item.text || "").split(/\s+/);
+
+    const preview =
+        words.slice(0, EVIDENCE_PREVIEW_WORDS).join(" ");
+
+    const body =
+        words.length > EVIDENCE_PREVIEW_WORDS
+            ? `<details>
+                   <summary>
+                       <span class="evidence-preview">${escapeHtml(preview)}… </span>
+                       <span class="evidence-more">Show full passage</span>
+                   </summary>
+                   ${escapeHtml(item.text)}
+               </details>`
+            : escapeHtml(item.text);
+
+    const match =
+        Math.round((item.term_coverage || 0) * 100);
+
+    const source =
+        item.url
+            ? `<a href="${escapeHtml(item.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.source_label)}</a>`
+            : escapeHtml(item.source_label);
+
+    const license =
+        item.license
+            ? ` · ${escapeHtml(item.license)}`
+            : "";
+
+    const terms =
+        (item.matched_terms || []).join(", ");
+
+    return `
+        <li class="evidence-item">
+            <div class="evidence-head">
+                <span class="evidence-heading">${escapeHtml(item.heading || item.title)}</span>
+                <span
+                    class="evidence-match"
+                    title="IDF-weighted share of the question's keywords found in this passage"
+                >${match}% keyword match</span>
+            </div>
+            <div class="evidence-text">${body}</div>
+            <div class="evidence-meta">
+                ${source}${license}
+                · matched: <span class="evidence-terms">${escapeHtml(terms)}</span>
+            </div>
+        </li>
+    `;
+
+}
+
+
+function renderEvidence(evidence, generator, evidenceError) {
+
+    const list =
+        document.getElementById("evidenceList");
+
+    const note =
+        document.getElementById("evidenceNote");
+
+    const items =
+        Array.isArray(evidence) ? evidence : [];
+
+    list.innerHTML =
+        items.map(evidenceItemHtml).join("");
+
+    note.classList.toggle(
+        "empty",
+        items.length === 0
+    );
+
+    if (evidenceError) {
+
+        note.textContent =
+            evidenceError;
+
+    }
+
+    else if (items.length === 0) {
+
+        note.textContent =
+            "No passage in the local knowledge base matched this question, " +
+            "so this answer has no local evidence behind it.";
+
+    }
+
+    else {
+
+        const usedByModel =
+            generator && generator.evidence_in_prompt > 0;
+
+        note.textContent =
+            `Found by keyword search (BM25) in the local knowledge base` +
+            (usedByModel ? " and given to the model as reference material" : "") +
+            ". These passages have not yet been compared claim by claim with the answer.";
+
+    }
+
+}
+
+
+async function uploadKnowledge() {
+
+    const input =
+        document.getElementById("knowledgeFile");
+
+    const button =
+        document.getElementById("uploadBtn");
+
+    const status =
+        document.getElementById("uploadStatus");
+
+    status.classList.remove("error");
+
+    if (!input.files || input.files.length === 0) {
+
+        status.textContent = "Choose a .md or .txt file first.";
+        status.classList.add("error");
+        return;
+
+    }
+
+    const form =
+        new FormData();
+
+    form.append("file", input.files[0]);
+
+    button.disabled = true;
+    status.textContent = "Indexing…";
+
+    try {
+
+        const response =
+            await fetch("/knowledge/upload", {
+                method: "POST",
+                body: form
+            });
+
+        const data =
+            await response.json();
+
+        if (!response.ok) {
+            throw new Error(data.message || `Server returned ${response.status}`);
+        }
+
+        status.textContent =
+            `Added ${data.filename}. The knowledge base now has ` +
+            `${data.documents} documents (${data.chunks} passages). ` +
+            "Ask again to use it.";
+
+        input.value = "";
+
+    }
+
+    catch (error) {
+
+        status.textContent = `Upload failed: ${error.message}`;
+        status.classList.add("error");
+
+    }
+
+    finally {
+
+        button.disabled = false;
+
+    }
+
+}
+
+
 /* ================= INPUT CLAIM ANALYSIS ================= */
 
 function renderInputClaimAnalysis(data) {
@@ -1077,6 +1255,13 @@ function renderResults(data) {
 
     renderAnswer(
         rawContent
+    );
+
+
+    renderEvidence(
+        data.evidence,
+        data.generator,
+        data.evidence_error
     );
 
 
@@ -1685,6 +1870,14 @@ document.getElementById(
 ).addEventListener(
     "click",
     adaptContent
+);
+
+
+document.getElementById(
+    "uploadBtn"
+).addEventListener(
+    "click",
+    uploadKnowledge
 );
 
 

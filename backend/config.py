@@ -12,6 +12,25 @@ def _env(name, default):
     return os.environ.get(name, default)
 
 
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+# Knowledge sources: one sub-folder per origin (curated/, user/).
+KNOWLEDGE_DIR = _env(
+    "NEXORA_KNOWLEDGE_DIR", os.path.join(ROOT_DIR, "knowledge")
+)
+
+# Built index. Generated from KNOWLEDGE_DIR, so it is not committed.
+INDEX_PATH = _env(
+    "NEXORA_INDEX_PATH", os.path.join(ROOT_DIR, "data", "index", "nexora.db")
+)
+
+# Passages retrieved per question and given to the model.
+EVIDENCE_PER_QUESTION = int(_env("NEXORA_EVIDENCE_PER_QUESTION", "4"))
+
+# Upload limit for user documents.
+MAX_UPLOAD_BYTES = int(_env("NEXORA_MAX_UPLOAD_BYTES", str(2 * 1024 * 1024)))
+
+
 # "ollama" uses the local model server; "rules" forces the
 # rule-based fallback generator (no model required).
 LLM_BACKEND = _env("NEXORA_LLM_BACKEND", "ollama")

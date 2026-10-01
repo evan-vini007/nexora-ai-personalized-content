@@ -115,7 +115,34 @@ def format_guidance(understanding):
     return rules
 
 
-def build_answer_messages(question, understanding, preferences):
+# Passages are trimmed so several fit in the context window next to
+# the instructions and the answer.
+EVIDENCE_WORDS_PER_PASSAGE = 220
+
+
+def evidence_block(evidence):
+
+    passages = []
+
+    for index, item in enumerate(evidence, 1):
+        words = item["text"].split()
+        text = " ".join(words[:EVIDENCE_WORDS_PER_PASSAGE])
+        if len(words) > EVIDENCE_WORDS_PER_PASSAGE:
+            text += " ..."
+        passages.append(f"[{index}] {item['heading']}\n{text}")
+
+    return (
+        "Reference passages from Nexora's local knowledge base:\n\n"
+        + "\n\n".join(passages)
+        + "\n\nBase factual statements on these passages where they apply, "
+        "and never contradict them. If they do not cover part of the "
+        "question, you may use general knowledge, but be careful and "
+        "qualify anything uncertain. Do not mention the passages, their "
+        "numbers or the knowledge base in your answer."
+    )
+
+
+def build_answer_messages(question, understanding, preferences, evidence=None):
 
     level = preferences.get("level", "beginner")
     style = preferences.get("style", "simple")
@@ -150,6 +177,9 @@ def build_answer_messages(question, understanding, preferences):
     )
 
     parts.append("\n".join(layout))
+
+    if evidence:
+        parts.append(evidence_block(evidence))
 
     return [
         {"role": "system", "content": "\n\n".join(parts)},

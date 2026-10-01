@@ -11,6 +11,7 @@ import time
 from collections import OrderedDict
 
 import config
+import evidence as evidence_layer
 from generator import generate_content as rule_based_generate
 from llm import LLMUnavailable, get_backend
 from prompts import build_answer_messages, max_tokens_for
@@ -56,6 +57,36 @@ def _cache_put(key, value):
 
 def clear_cache():
     _cache.clear()
+
+
+# ------------------------------------------------------------
+# EVIDENCE
+# ------------------------------------------------------------
+
+EVIDENCE_FIELDS = (
+    "chunk_id", "doc_id", "title", "heading", "text", "source_label",
+    "origin", "url", "license", "term_coverage", "matched_terms", "method"
+)
+
+
+def retrieve_evidence(question):
+    """
+    Passages relevant to the question, or an empty list.
+    A broken index must not stop the answer, so failures are
+    reported instead of raised.
+    """
+
+    try:
+        hits = evidence_layer.search(
+            question, k=config.EVIDENCE_PER_QUESTION
+        )
+    except Exception as error:  # noqa: BLE001 - reported to the client
+        return [], f"Evidence retrieval failed: {error}"
+
+    return [
+        {field: hit.get(field) for field in EVIDENCE_FIELDS}
+        for hit in hits
+    ], None
 
 
 # ------------------------------------------------------------
@@ -106,6 +137,8 @@ def answer_question(question, preferences, llm="default"):
 
     started = time.perf_counter()
 
+    evidence, evidence_error = retrieve_evidence(question)
+
     if llm is None:
         understanding = understand_question(question, None)
         result = _rule_based_answer(
@@ -125,7 +158,9 @@ def answer_question(question, preferences, llm="default"):
 
         try:
             generation = llm.chat(
-                build_answer_messages(question, understanding, preferences),
+                build_answer_messages(
+                    question, understanding, preferences, evidence
+                ),
                 temperature=0.3,
                 max_tokens=max_tokens_for(preferences)
             )
@@ -154,10 +189,13 @@ def answer_question(question, preferences, llm="default"):
                     "latency_ms": generation.latency_ms,
                     "output_tokens": generation.output_tokens,
                     "truncated": generation.metadata.get("done_reason") == "length",
-                    "fallback_reason": None
+                    "fallback_reason": None,
+                    "evidence_in_prompt": len(evidence)
                 }
             }
 
+    result["evidence"] = evidence
+    result["evidence_error"] = evidence_error
     result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
     result["cached"] = False
 

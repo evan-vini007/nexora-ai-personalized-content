@@ -27,7 +27,12 @@ if BACKEND_DIR not in sys.path:
 # IMPORTS
 # ============================================================
 
-from answering import answer_question
+from werkzeug.utils import secure_filename
+
+import config
+import evidence
+from answering import answer_question, clear_cache
+from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
 from hallucination import (
     detect_hallucinations,
@@ -60,6 +65,8 @@ app = Flask(
 
 CORS(app)
 
+app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+
 
 # ============================================================
 # HOME
@@ -86,8 +93,98 @@ def health():
             "backend": llm.name if llm else "rules",
             "model": llm.model if llm else None,
             "available": llm.is_available() if llm else False
-        }
+        },
+        "knowledge": evidence.get_store().stats()
     })
+
+
+# ============================================================
+# KNOWLEDGE / EVIDENCE
+# ============================================================
+
+@app.route("/knowledge/stats", methods=["GET"])
+def knowledge_stats():
+
+    return jsonify({
+        "status": "success",
+        **evidence.get_store().stats()
+    })
+
+
+@app.route("/evidence/search", methods=["GET"])
+def evidence_search():
+
+    query = request.args.get("q", "").strip()
+
+    if not query:
+        return error_response("Query parameter q is required.", 400)
+
+    try:
+        k = max(1, min(int(request.args.get("k", 5)), 20))
+    except ValueError:
+        k = 5
+
+    return jsonify({
+        "status": "success",
+        "query": query,
+        "results": evidence.search(query, k=k)
+    })
+
+
+@app.route("/knowledge/upload", methods=["POST"])
+def knowledge_upload():
+    """
+    Adds a user document (.md or .txt) to knowledge/user/ and
+    indexes it, so it can serve as evidence for later answers.
+    """
+
+    file = request.files.get("file")
+
+    if file is None or not file.filename:
+        return error_response("Attach a file in the 'file' field.", 400)
+
+    filename = secure_filename(file.filename)
+
+    if not filename.lower().endswith(SUPPORTED_EXTENSIONS):
+        return error_response(
+            "Only " + ", ".join(SUPPORTED_EXTENSIONS) + " files are supported.",
+            400
+        )
+
+    raw = file.read()
+
+    try:
+        text = raw.decode("utf-8")
+    except UnicodeDecodeError:
+        return error_response("The file must be UTF-8 text.", 400)
+
+    if len(text.split()) < 20:
+        return error_response("The document is too short to be useful as evidence.", 400)
+
+    folder = os.path.join(config.KNOWLEDGE_DIR, "user")
+    os.makedirs(folder, exist_ok=True)
+
+    with open(os.path.join(folder, filename), "w", encoding="utf-8") as handle:
+        handle.write(text)
+
+    report = evidence.sync_knowledge(evidence.get_store())
+
+    # Cached answers were produced without this document.
+    clear_cache()
+
+    return jsonify({
+        "status": "success",
+        "filename": filename,
+        "sync": report,
+        **evidence.get_store().stats()
+    })
+
+
+@app.errorhandler(413)
+def upload_too_large(_error):
+    return error_response(
+        f"File is larger than {config.MAX_UPLOAD_BYTES // 1024} KB.", 413
+    )
 
 
 # ============================================================
@@ -191,7 +288,7 @@ def process_generation(topic, preferences):
 
         combined_issues.append(
             generated_content.get("verification_note")
-            or "No local knowledge was available to verify this content."
+            or "This content has not been verified against evidence."
         )
 
     combined_claims_checked = (
@@ -282,6 +379,12 @@ def process_generation(topic, preferences):
 
         "generator":
             generated_content.get("generator"),
+
+        "evidence":
+            generated_content.get("evidence", []),
+
+        "evidence_error":
+            generated_content.get("evidence_error"),
 
         "hallucination":
             combined_hallucination,

@@ -11,20 +11,6 @@ def clean_text(text):
     return re.sub(r"\s+", " ", str(text)).strip()
 
 
-def format_interests(interests):
-    if not interests:
-        return "general learning"
-
-    if isinstance(interests, str):
-        interests = [interests]
-
-    return ", ".join(
-        str(i).strip()
-        for i in interests
-        if str(i).strip()
-    )
-
-
 # ============================================================
 # QUESTION TYPE DETECTION
 # ============================================================
@@ -1440,21 +1426,16 @@ def unknown_topic_response(
     style
 ):
 
+    # This generator only has templates for a few topics. It says so
+    # plainly instead of inventing an answer; the evidence layer may
+    # still have relevant passages, which the page lists separately.
     return (
         f"### {subject.title()}\n\n"
-        f"I don't currently have reliable topic-specific knowledge "
-        f"for **{subject}** in the local knowledge base.\n\n"
-        f"I won't invent technical details just to produce an answer.\n\n"
-        f"### Question Type\n\n"
-        f"{question_type.title()}\n\n"
-        f"### Learning Level\n\n"
-        f"{level.title()}\n\n"
-        f"### Preferred Style\n\n"
-        f"{style.title()}\n\n"
-        f"### Personalized Connection\n\n"
-        f"Your interests include {format_interests(interests)}. "
-        f"A topic-specific explanation can be generated once reliable "
-        f"knowledge for this subject is available."
+        f"The rule-based fallback generator has no built-in explanation "
+        f"for **{subject}**, and it does not invent details to fill the gap.\n\n"
+        f"A full answer needs the local language model, which is not "
+        f"running right now. Any relevant reference passages from the "
+        f"knowledge base are listed under *Evidence Nexora Found*."
     )
 
 
