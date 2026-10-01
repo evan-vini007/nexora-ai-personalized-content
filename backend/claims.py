@@ -209,7 +209,7 @@ def table_row_claims(header, cells):
     """
     | Feature | TCP | UDP |
     | Reliability | Guaranteed delivery | No guarantee |
-      -> "TCP: Reliability is guaranteed delivery."
+      -> "TCP (Reliability): Guaranteed delivery."
     """
 
     if len(cells) < 2 or len(header) < 2:
@@ -225,8 +225,10 @@ def table_row_claims(header, cells):
         if not value or value in ("-", "—", "N/A", "n/a"):
             continue
 
-        claims.append(f"{column}: {feature} is {value[0].lower() + value[1:]}"
-                      .rstrip(".") + ".")
+        # "Column (Feature): value" reads correctly whether the cell is a
+        # noun phrase ("Connectionless") or a verb phrase ("Establishes a
+        # connection before sending data").
+        claims.append(f"{column} ({feature}): {value}".rstrip(".") + ".")
 
     return claims
 
@@ -333,6 +335,11 @@ For each numbered sentence:
 # values reject legitimate pronoun resolution.
 MIN_GROUNDED_WORDS = 0.75
 
+# Share of a sentence's content words that its replacement claims must
+# keep. Connectives such as "meaning" or "ensuring" may be dropped;
+# facts may not.
+MIN_SENTENCE_COVERAGE = 0.6
+
 
 def model_decomposition(sentences, subject, llm):
     """
@@ -358,34 +365,47 @@ def model_decomposition(sentences, subject, llm):
     except (json.JSONDecodeError, AttributeError) as error:
         raise LLMUnavailable("Model returned invalid claim JSON.") from error
 
+    # Small models misnumber their output (claims for sentence 3 filed
+    # under id 2, and so on), so ids are ignored: every claim is matched
+    # to the sentence it draws its words from.
     allowed_extra = _content_words(subject or "")
-    accepted = {}
+    sentence_words = [_content_words(s) for s in sentences]
+    assigned = {}
 
     for item in items:
         if not isinstance(item, dict):
             continue
 
-        index = item.get("id")
-        if not isinstance(index, int) or not 1 <= index <= len(sentences):
-            continue
-
-        source_words = _content_words(sentences[index - 1]) | allowed_extra
-        good = []
-
-        for claim in (item.get("claims") or [])[:3]:
+        for claim in item.get("claims") or []:
             claim = re.sub(r"\s+", " ", str(claim)).strip()
             words = _content_words(claim)
 
             if len(claim.split()) < MIN_CLAIM_WORDS or not words:
                 continue
 
-            grounded = len(words & source_words) / len(words)
+            best_index, best_grounded = None, 0.0
 
-            if grounded >= MIN_GROUNDED_WORDS:
-                good.append(claim if claim.endswith((".", "!")) else claim + ".")
+            for index, source in enumerate(sentence_words):
+                grounded = len(words & (source | allowed_extra)) / len(words)
+                if grounded > best_grounded:
+                    best_index, best_grounded = index, grounded
 
-        if good:
-            accepted[index - 1] = good
+            if best_grounded >= MIN_GROUNDED_WORDS:
+                assigned.setdefault(best_index, []).append(
+                    claim if claim.endswith((".", "!")) else claim + "."
+                )
+
+    # A sentence is replaced only when its claims together keep most of
+    # what it said; a split that silently drops content is not used.
+    accepted = {}
+
+    for index, group in assigned.items():
+        group = list(dict.fromkeys(group))[:3]
+        source = sentence_words[index]
+        covered = set().union(*(_content_words(c) for c in group))
+
+        if source and len(source & covered) / len(source) >= MIN_SENTENCE_COVERAGE:
+            accepted[index] = group
 
     return accepted
 

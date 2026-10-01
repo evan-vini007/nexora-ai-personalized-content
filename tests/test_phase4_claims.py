@@ -44,9 +44,9 @@ def test_table_rows_become_one_claim_per_cell():
     )
 
     assert texts(result) == [
-        "TCP: Connection is connection-oriented.",
-        "UDP: Connection is connectionless.",
-        "TCP: Ordering is ordered.",
+        "TCP (Connection): Connection-oriented.",
+        "UDP (Connection): Connectionless.",
+        "TCP (Ordering): Ordered.",
     ]
     assert {c["block"] for c in result["claims"]} == {"table_row"}
 
@@ -224,11 +224,31 @@ def test_invalid_model_output_falls_back_to_rules():
     assert len(result["claims"]) == 2
 
 
-def test_out_of_range_sentence_ids_are_ignored():
-    llm = SplitLLM({"items": [{"id": 99, "claims": ["TCP is connection-oriented."]}]})
+def test_misnumbered_model_output_is_matched_by_content():
+    # Real qwen2.5:3b behaviour: claims filed under the wrong ids.
+    llm = SplitLLM({"items": [
+        {"id": 1, "claims": ["TCP retransmits lost segments."]},
+        {"id": 2, "claims": ["TCP is connection-oriented.",
+                             "TCP uses a three-way handshake."]},
+    ]})
 
     result = extract_claims(ANSWER, subject="TCP", llm=llm)
 
+    assert texts(result) == [
+        "TCP is connection-oriented.",
+        "TCP uses a three-way handshake.",
+        "TCP retransmits lost segments.",
+    ]
+
+
+def test_split_that_drops_content_keeps_original_sentence():
+    llm = SplitLLM({"items": [{"id": 1, "claims": ["TCP is connection-oriented."]}]})
+
+    result = extract_claims(ANSWER, subject="TCP", llm=llm)
+
+    assert texts(result)[0] == (
+        "TCP is connection-oriented and uses a three-way handshake."
+    )
     assert result["method"] == "rules"
 
 
