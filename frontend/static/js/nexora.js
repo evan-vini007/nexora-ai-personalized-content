@@ -336,347 +336,6 @@ function hideFieldError() {
 }
 
 
-/* ================= MARKDOWN PARSER ================= */
-
-function parseGeneratedContent(rawContent) {
-
-    const parsed = {
-
-        Introduction: "",
-
-        Explanation: "",
-
-        "Personalized Connection": "",
-
-        "Key Points": "",
-
-        Example: "",
-
-        Visual: "",
-
-        Code: "",
-
-        Summary: ""
-
-    };
-
-
-    if (!rawContent) {
-
-        return parsed;
-
-    }
-
-
-    let text =
-        String(rawContent)
-            .replace(/\r\n/g, "\n")
-            .trim();
-
-
-    const sections =
-        text.split(
-            /(?=^###\s+.+$)/gm
-        );
-
-
-    let currentHeading = "";
-
-
-    sections.forEach(section => {
-
-        section =
-            section.trim();
-
-
-        if (!section) {
-            return;
-        }
-
-
-        const headingMatch =
-            section.match(
-                /^###\s+(.+?)(?:\n|$)/
-            );
-
-
-        if (headingMatch) {
-
-            currentHeading =
-                headingMatch[1]
-                    .trim()
-                    .toLowerCase();
-
-
-            const value =
-                section
-                    .replace(
-                        /^###\s+.+?(?:\n|$)/,
-                        ""
-                    )
-                    .trim();
-
-
-            if (
-                currentHeading === "your story" ||
-                currentHeading === "introduction"
-            ) {
-
-                parsed.Introduction =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "the idea" ||
-                currentHeading === "explanation" ||
-                currentHeading === "simple explanation" ||
-                currentHeading.startsWith("what is ") ||
-                currentHeading.startsWith("what are ")
-            ) {
-
-                if (!parsed.Explanation) {
-
-                    parsed.Explanation =
-                        value;
-
-                }
-                else {
-
-                    parsed.Explanation +=
-                        "\n\n" + value;
-
-                }
-
-            }
-
-
-            else if (
-                currentHeading === "connect it to you" ||
-                currentHeading === "personalized connection"
-            ) {
-
-                parsed["Personalized Connection"] =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "key takeaways" ||
-                currentHeading === "key points"
-            ) {
-
-                parsed["Key Points"] =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "example" ||
-                currentHeading === "examples"
-            ) {
-
-                parsed.Example =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "visual representation" ||
-                currentHeading === "visual"
-            ) {
-
-                parsed.Visual =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "code example" ||
-                currentHeading === "code"
-            ) {
-
-                parsed.Code =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "in short" ||
-                currentHeading === "summary"
-            ) {
-
-                parsed.Summary =
-                    value;
-
-            }
-
-
-            else if (
-                currentHeading === "how it works" ||
-                currentHeading === "steps" ||
-                currentHeading === "walkthrough" ||
-                currentHeading === "process"
-            ) {
-
-                if (!parsed.Explanation) {
-
-                    parsed.Explanation =
-                        value;
-
-                }
-                else {
-
-                    parsed.Explanation +=
-                        "\n\n" + value;
-
-                }
-
-            }
-
-
-            else if (
-                currentHeading === "advantages" ||
-                currentHeading === "disadvantages"
-            ) {
-
-                if (!parsed["Key Points"]) {
-
-                    parsed["Key Points"] =
-                        value;
-
-                }
-                else {
-
-                    parsed["Key Points"] +=
-                        "\n\n" + value;
-
-                }
-
-            }
-
-
-            else {
-
-                if (!parsed.Explanation) {
-
-                    parsed.Explanation =
-                        value;
-
-                }
-                else {
-
-                    parsed.Explanation +=
-                        "\n\n" + value;
-
-                }
-
-            }
-
-        }
-
-        else {
-
-            if (!parsed.Introduction) {
-
-                parsed.Introduction =
-                    section;
-
-            }
-
-        }
-
-    });
-
-
-    const hasContent =
-        Object.values(parsed)
-            .some(value =>
-                value &&
-                value.trim()
-            );
-
-
-    if (!hasContent) {
-
-        parsed.Explanation =
-            text;
-
-    }
-
-
-    return parsed;
-
-}
-
-
-/* ================= LIST FORMATTER ================= */
-
-function extractList(text) {
-
-    if (!text) {
-        return "";
-    }
-
-
-    const lines =
-        text
-            .split("\n")
-            .map(line => line.trim())
-            .filter(Boolean);
-
-
-    let html = "<ul>";
-
-    let foundList = false;
-
-
-    lines.forEach(line => {
-
-        if (
-            line.startsWith("- ") ||
-            line.startsWith("* ") ||
-            /^\d+\.\s+/.test(line)
-        ) {
-
-            foundList = true;
-
-            let item =
-                line
-                    .replace(/^[-*]\s+/, "")
-                    .replace(/^\d+\.\s+/, "");
-
-            item =
-                formatInlineMarkdown(item);
-
-            html += `<li>${item}</li>`;
-
-        }
-
-    });
-
-
-    html += "</ul>";
-
-
-    if (foundList) {
-
-        return html;
-
-    }
-
-
-    return formatText(text);
-
-}
-
-
 /* ================= INLINE MARKDOWN ================= */
 
 function formatInlineMarkdown(text) {
@@ -716,190 +375,307 @@ function formatInlineMarkdown(text) {
 }
 
 
-/* ================= TEXT FORMATTER ================= */
+/* ================= ANSWER RENDERING ================= */
 
-function formatText(text) {
+const LANGUAGE_LABELS = {
+    java: "Java",
+    python: "Python",
+    py: "Python",
+    javascript: "JavaScript",
+    js: "JavaScript",
+    typescript: "TypeScript",
+    cpp: "C++",
+    "c++": "C++",
+    c: "C",
+    csharp: "C#",
+    sql: "SQL",
+    bash: "Shell",
+    sh: "Shell",
+    html: "HTML",
+    css: "CSS",
+    json: "JSON",
+    text: "Diagram",
+    plaintext: "Text"
+};
 
-    if (!text) {
 
-        return `
-            <p>
-                No additional information available.
-            </p>
-        `;
+function escapeHtml(text) {
+
+    return String(text ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+
+}
+
+
+function humanize(value) {
+
+    return capitalize(
+        String(value || "")
+            .replace(/_/g, " ")
+            .trim()
+    );
+
+}
+
+
+/*
+ * Generated Markdown -> sanitized HTML.
+ * DOMPurify runs on every answer because the text comes from a
+ * language model and must never be trusted as markup.
+ */
+function renderMarkdown(markdown) {
+
+    const libsLoaded =
+        window.marked &&
+        window.DOMPurify;
+
+    if (!libsLoaded) {
+
+        return `<pre>${escapeHtml(markdown)}</pre>`;
 
     }
 
+    const html =
+        window.marked.parse(
+            String(markdown || ""),
+            { gfm: true }
+        );
 
-    const lines =
-        String(text)
-            .split("\n");
+    return window.DOMPurify.sanitize(html);
 
-
-    let html = "";
-
-    let paragraph = [];
-
-
-    function flushParagraph() {
-
-        if (paragraph.length === 0) {
-            return;
-        }
+}
 
 
-        const joined =
-            paragraph.join(" ").trim();
+function wrapCodeBlock(code) {
 
+    const pre =
+        code.parentElement;
 
-        if (joined) {
+    const match =
+        /language-([\w+#-]+)/.exec(code.className);
 
-            html +=
-                `<p>${formatInlineMarkdown(joined)}</p>`;
+    const language =
+        match ? match[1].toLowerCase() : "";
 
-        }
+    if (
+        window.hljs &&
+        (!language || window.hljs.getLanguage(language))
+    ) {
 
-
-        paragraph = [];
+        window.hljs.highlightElement(code);
 
     }
 
+    const frame =
+        document.createElement("div");
 
-    lines.forEach(line => {
+    frame.className = "code-frame";
 
-        const trimmed =
-            line.trim();
+    const toolbar =
+        document.createElement("div");
 
+    toolbar.className = "code-toolbar";
 
-        if (!trimmed) {
+    const label =
+        document.createElement("span");
 
-            flushParagraph();
+    label.textContent =
+        LANGUAGE_LABELS[language] ||
+        (language ? language : "Code");
 
-            return;
+    const copyButton =
+        document.createElement("button");
+
+    copyButton.type = "button";
+    copyButton.className = "copy-btn";
+    copyButton.textContent = "Copy";
+
+    copyButton.addEventListener("click", async () => {
+
+        try {
+
+            await navigator.clipboard.writeText(code.textContent);
+            copyButton.textContent = "Copied";
 
         }
 
+        catch (error) {
 
-        if (
-            trimmed.startsWith("- ") ||
-            trimmed.startsWith("* ") ||
-            /^\d+\.\s+/.test(trimmed)
-        ) {
-
-            flushParagraph();
-
-            return;
+            copyButton.textContent = "Copy failed";
 
         }
 
-
-        paragraph.push(trimmed);
+        setTimeout(() => {
+            copyButton.textContent = "Copy";
+        }, 1600);
 
     });
 
+    toolbar.append(label, copyButton);
 
-    flushParagraph();
+    pre.replaceWith(frame);
+
+    frame.append(toolbar, pre);
+
+}
 
 
-    const listLines =
-        lines.filter(line => {
+function enhanceAnswer(container) {
 
-            const value =
-                line.trim();
+    container
+        .querySelectorAll("table")
+        .forEach(table => {
 
-            return (
-                value.startsWith("- ") ||
-                value.startsWith("* ") ||
-                /^\d+\.\s+/.test(value)
+            const wrap =
+                document.createElement("div");
+
+            wrap.className = "table-wrap";
+
+            table.replaceWith(wrap);
+
+            wrap.appendChild(table);
+
+        });
+
+    container
+        .querySelectorAll("pre > code")
+        .forEach(wrapCodeBlock);
+
+}
+
+
+function renderAnswer(markdown) {
+
+    const answerBody =
+        document.getElementById("answerBody");
+
+    answerBody.innerHTML =
+        renderMarkdown(markdown);
+
+    enhanceAnswer(answerBody);
+
+}
+
+
+/* ================= UNDERSTANDING ================= */
+
+const FLAG_LABELS = {
+    requires_code: "Code",
+    requires_calculation: "Calculation",
+    requires_comparison: "Comparison",
+    requires_steps: "Step-by-step"
+};
+
+
+function setUnderstandingValue(id, value, source) {
+
+    const element =
+        document.getElementById(id);
+
+    element.textContent =
+        value || "—";
+
+    // Say where each value came from: model classifications are
+    // estimates, rule-based ones are deterministic.
+    element.title =
+        source === "model"
+            ? "Classified by the local language model"
+            : source === "rules"
+                ? "Detected by deterministic rules"
+                : "Could not be assessed";
+
+}
+
+
+function renderUnderstanding(understanding, generator, cached) {
+
+    const u =
+        understanding || {};
+
+    const sources =
+        u.sources || {};
+
+    setUnderstandingValue(
+        "uDomain",
+        u.domain,
+        sources.domain
+    );
+
+    document.getElementById(
+        "uSubdomain"
+    ).textContent =
+        u.subdomain || "";
+
+    setUnderstandingValue(
+        "uIntent",
+        humanize(u.intent),
+        sources.intent
+    );
+
+    setUnderstandingValue(
+        "uDifficulty",
+        humanize(u.difficulty),
+        sources.difficulty
+    );
+
+    setUnderstandingValue(
+        "uAnswerType",
+        humanize(u.answer_type),
+        "rules"
+    );
+
+    const flags =
+        Object.entries(FLAG_LABELS)
+            .filter(([key]) => u[key])
+            .map(([, label]) =>
+                `<span class="flag">${escapeHtml(label)}</span>`
             );
 
-        });
+    document.getElementById(
+        "uFlags"
+    ).innerHTML =
+        flags.join("");
 
+    const note =
+        document.getElementById("generatorNote");
 
-    if (listLines.length > 0) {
+    const g =
+        generator || {};
 
-        html += "<ul>";
-
-        listLines.forEach(line => {
-
-            let item =
-                line
-                    .trim()
-                    .replace(/^[-*]\s+/, "")
-                    .replace(/^\d+\.\s+/, "");
-
-            html +=
-                `<li>${formatInlineMarkdown(item)}</li>`;
-
-        });
-
-        html += "</ul>";
-
-    }
-
-
-    return html || `
-        <p>
-            ${formatInlineMarkdown(text)}
-        </p>
-    `;
-
-}
-
-
-/* ================= CODE CLEANER ================= */
-
-function cleanCode(text) {
-
-    if (!text) {
-
-        return "No code example available.";
-
-    }
-
-
-    let code =
-        String(text).trim();
-
-
-    code =
-        code.replace(
-            /^```[a-zA-Z0-9_+-]*\s*/i,
-            ""
-        );
-
-
-    code =
-        code.replace(
-            /```$/i,
-            ""
-        );
-
-
-    return code.trim();
-
-}
-
-
-/* ================= VISUAL ================= */
-
-function formatVisual(text) {
-
-    if (!text) {
-
-        return `
-            No visual representation available.
-        `;
-
-    }
-
-
-    return formatInlineMarkdown(
-        text
-    ).replace(
-        /\n/g,
-        "<br>"
+    note.classList.toggle(
+        "fallback",
+        g.backend === "rules"
     );
+
+    if (g.backend === "rules") {
+
+        note.textContent =
+            "Answered by the rule-based fallback generator. " +
+            (g.fallback_reason || "");
+
+    }
+
+    else if (g.model) {
+
+        const seconds =
+            ((g.latency_ms || 0) / 1000).toFixed(1);
+
+        note.textContent =
+            `Generated locally by ${g.model} in ${seconds} s` +
+            (g.truncated ? " · answer reached the length limit" : "") +
+            (cached ? " · served from cache" : "") +
+            ".";
+
+    }
+
+    else {
+
+        note.textContent = "";
+
+    }
 
 }
 
@@ -1196,24 +972,6 @@ function renderResults(data) {
         );
 
 
-    console.log(
-        "Raw generated content:",
-        rawContent
-    );
-
-
-    const parsed =
-        parseGeneratedContent(
-            rawContent
-        );
-
-
-    console.log(
-        "Parsed content:",
-        parsed
-    );
-
-
     /*
      * =========================
      * METADATA
@@ -1249,8 +1007,8 @@ function renderResults(data) {
 
 
     const questionType =
+        data.understanding?.intent ||
         contentData.question_type ||
-        data.question_type ||
         "general";
 
 
@@ -1289,7 +1047,7 @@ function renderResults(data) {
     document.getElementById(
         "resultQuestionType"
     ).textContent =
-        capitalize(
+        humanize(
             questionType
         );
 
@@ -1307,72 +1065,19 @@ function renderResults(data) {
 
     /*
      * =========================
-     * CONTENT
+     * UNDERSTANDING + ANSWER
      * =========================
      */
 
-    document.getElementById(
-        "introduction"
-    ).innerHTML =
-        formatText(
-            parsed.Introduction
-        );
+    renderUnderstanding(
+        data.understanding,
+        data.generator,
+        contentData.cached
+    );
 
-
-    document.getElementById(
-        "explanation"
-    ).innerHTML =
-        formatText(
-            parsed.Explanation
-        );
-
-
-    document.getElementById(
-        "connection"
-    ).innerHTML =
-        formatText(
-            parsed["Personalized Connection"]
-        );
-
-
-    document.getElementById(
-        "keyPoints"
-    ).innerHTML =
-        extractList(
-            parsed["Key Points"]
-        );
-
-
-    document.getElementById(
-        "example"
-    ).innerHTML =
-        formatText(
-            parsed.Example
-        );
-
-
-    document.getElementById(
-        "visual"
-    ).innerHTML =
-        formatVisual(
-            parsed.Visual
-        );
-
-
-    document.getElementById(
-        "code"
-    ).textContent =
-        cleanCode(
-            parsed.Code
-        );
-
-
-    document.getElementById(
-        "summary"
-    ).innerHTML =
-        formatText(
-            parsed.Summary
-        );
+    renderAnswer(
+        rawContent
+    );
 
 
     /*

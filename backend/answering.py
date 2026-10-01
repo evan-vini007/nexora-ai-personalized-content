@@ -1,0 +1,168 @@
+# ============================================================
+# NEXORA - ANSWER GENERATION
+# ============================================================
+#
+# question -> understanding -> local model answer
+#
+# When the local model is unavailable, the rule-based generator
+# (generator.py) answers instead, and the response says so.
+
+import time
+from collections import OrderedDict
+
+import config
+from generator import generate_content as rule_based_generate
+from llm import LLMUnavailable, get_backend
+from prompts import build_answer_messages, max_tokens_for
+from understanding import understand_question
+
+
+MODEL_VERIFICATION_NOTE = (
+    "This answer was written by a local language model and has not "
+    "yet been checked against evidence."
+)
+
+
+# ------------------------------------------------------------
+# CACHE
+# ------------------------------------------------------------
+
+_cache = OrderedDict()
+
+
+def _cache_key(question, preferences):
+    return (
+        " ".join(question.lower().split()),
+        preferences.get("level"),
+        preferences.get("style"),
+        tuple(sorted(i.lower() for i in preferences.get("interests", [])))
+    )
+
+
+def _cache_get(key):
+    if key in _cache:
+        _cache.move_to_end(key)
+        return _cache[key]
+    return None
+
+
+def _cache_put(key, value):
+    _cache[key] = value
+    _cache.move_to_end(key)
+
+    while len(_cache) > config.ANSWER_CACHE_SIZE:
+        _cache.popitem(last=False)
+
+
+def clear_cache():
+    _cache.clear()
+
+
+# ------------------------------------------------------------
+# ANSWER
+# ------------------------------------------------------------
+
+def _rule_based_answer(question, preferences, understanding, reason):
+
+    started = time.perf_counter()
+
+    result = rule_based_generate(question, preferences)
+
+    result["understanding"] = understanding
+    result["generator"] = {
+        "backend": "rules",
+        "model": None,
+        "latency_ms": round((time.perf_counter() - started) * 1000),
+        "fallback_reason": reason
+    }
+
+    if result.get("knowledge_available"):
+        # Keep the specific intent detected by the understanding
+        # layer rather than the generator's coarser label.
+        result["question_type"] = understanding["intent"]
+
+    return result
+
+
+def answer_question(question, preferences, llm="default"):
+    """
+    Returns the generated answer and how it was produced:
+
+    {
+      "success", "content" (Markdown), "topic", "level", "style",
+      "interests", "question_type", "knowledge_available",
+      "verification_note", "understanding", "generator", "cached"
+    }
+    """
+
+    if llm == "default":
+        llm = get_backend()
+
+    key = _cache_key(question, preferences)
+    cached = _cache_get(key)
+
+    if cached is not None:
+        return {**cached, "cached": True}
+
+    started = time.perf_counter()
+
+    if llm is None:
+        understanding = understand_question(question, None)
+        result = _rule_based_answer(
+            question, preferences, understanding,
+            "Rule-based generation selected in configuration."
+        )
+
+    elif not llm.is_available():
+        understanding = understand_question(question, None)
+        result = _rule_based_answer(
+            question, preferences, understanding,
+            f"Local model '{llm.model}' is not available."
+        )
+
+    else:
+        understanding = understand_question(question, llm)
+
+        try:
+            generation = llm.chat(
+                build_answer_messages(question, understanding, preferences),
+                temperature=0.3,
+                max_tokens=max_tokens_for(preferences)
+            )
+
+        except LLMUnavailable as error:
+            result = _rule_based_answer(
+                question, preferences, understanding, str(error)
+            )
+
+        else:
+            result = {
+                "success": True,
+                "content": generation.text,
+                "topic": understanding["subject"] or question,
+                "level": preferences.get("level"),
+                "style": preferences.get("style"),
+                "interests": preferences.get("interests", []),
+                "question_type": understanding["intent"],
+                # Nothing has checked this answer against evidence yet.
+                "knowledge_available": False,
+                "verification_note": MODEL_VERIFICATION_NOTE,
+                "understanding": understanding,
+                "generator": {
+                    "backend": llm.name,
+                    "model": generation.model,
+                    "latency_ms": generation.latency_ms,
+                    "output_tokens": generation.output_tokens,
+                    "truncated": generation.metadata.get("done_reason") == "length",
+                    "fallback_reason": None
+                }
+            }
+
+    result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
+    result["cached"] = False
+
+    # Do not cache fallbacks: the model may be back next time.
+    if result["generator"]["backend"] != "rules" or llm is None:
+        _cache_put(key, result)
+
+    return result

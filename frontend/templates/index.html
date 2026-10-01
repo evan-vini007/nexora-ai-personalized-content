@@ -435,6 +435,54 @@
 
             <div class="content-column">
 
+                <!-- UNDERSTANDING -->
+
+                <section
+                    class="card understanding-card"
+                    aria-labelledby="understandingTitle"
+                >
+
+                    <h3 id="understandingTitle">
+                        How Nexora Understood Your Question
+                    </h3>
+
+                    <div class="understanding-grid">
+
+                        <div class="understanding-item">
+                            <div class="understanding-label">Domain</div>
+                            <div id="uDomain" class="understanding-value">—</div>
+                            <div id="uSubdomain" class="understanding-sub"></div>
+                        </div>
+
+                        <div class="understanding-item">
+                            <div class="understanding-label">Intent</div>
+                            <div id="uIntent" class="understanding-value">—</div>
+                        </div>
+
+                        <div class="understanding-item">
+                            <div class="understanding-label">Difficulty</div>
+                            <div id="uDifficulty" class="understanding-value">—</div>
+                        </div>
+
+                        <div class="understanding-item">
+                            <div class="understanding-label">Answer Type</div>
+                            <div id="uAnswerType" class="understanding-value">—</div>
+                        </div>
+
+                    </div>
+
+                    <div
+                        id="uFlags"
+                        class="understanding-flags"
+                    ></div>
+
+                    <p
+                        id="generatorNote"
+                        class="generator-note"
+                    ></p>
+
+                </section>
+
                 <!-- INPUT CLAIM ANALYSIS -->
 
                 <div
@@ -535,146 +583,18 @@
                 </div>
 
 
-                <!-- YOUR STORY -->
+                <!-- PERSONALIZED ANSWER -->
 
-                <div class="card content-card">
+                <div class="card answer-card">
 
                     <h3>
-                        Your Story
+                        Personalized Answer
                     </h3>
 
                     <div
-                        id="introduction"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
-
-                </div>
-
-
-                <!-- THE IDEA -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        The Idea
-                    </h3>
-
-                    <div
-                        id="explanation"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
-
-                </div>
-
-
-                <!-- CONNECTION -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        Connect It To You
-                    </h3>
-
-                    <div
-                        id="connection"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
-
-                </div>
-
-
-                <!-- KEY POINTS -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        Key Takeaways
-                    </h3>
-
-                    <div
-                        id="keyPoints"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
-
-                </div>
-
-
-                <!-- EXAMPLE -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        Example
-                    </h3>
-
-                    <div
-                        id="example"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
-
-                </div>
-
-
-                <!-- VISUAL -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        Visual Representation
-                    </h3>
-
-                    <div
-                        id="visual"
-                        class="visual-box"
-                    >
-                        No visual representation available.
-                    </div>
-
-                </div>
-
-
-                <!-- CODE -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        Code Example
-                    </h3>
-
-                    <div
-                        id="code"
-                        class="code-block"
-                    >
-No code example available.
-                    </div>
-
-                </div>
-
-
-                <!-- SUMMARY -->
-
-                <div class="card content-card">
-
-                    <h3>
-                        In Short
-                    </h3>
-
-                    <div
-                        id="summary"
-                        class="content-body"
-                    >
-                        No additional information available.
-                    </div>
+                        id="answerBody"
+                        class="answer-body"
+                    ></div>
 
                 </div>
 
@@ -786,6 +706,9 @@ No code example available.
 </main>
 
 
+<script src="{{ url_for('static', filename='vendor/marked.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/purify.min.js') }}"></script>
+<script src="{{ url_for('static', filename='vendor/highlight.min.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora.js') }}"></script>
 
 </body>

@@ -535,57 +535,291 @@
         color: #322c45;
     }
 
-    .content-body {
-        color: #5e596d;
+    /* ================= UNDERSTANDING ================= */
+
+    .understanding-card {
+        padding: 22px 25px;
+    }
+
+    .understanding-card h3,
+    .answer-card > h3 {
+        font-size: 17px;
+        margin-bottom: 14px;
+        color: #322c45;
+    }
+
+    .understanding-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 10px;
+    }
+
+    .understanding-item {
+        background: #faf8ff;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 10px 12px;
+        min-width: 0;
+    }
+
+    .understanding-label {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 4px;
+    }
+
+    .understanding-value {
         font-size: 14px;
-        line-height: 1.8;
+        font-weight: 700;
+        color: var(--purple-dark);
+        overflow-wrap: anywhere;
     }
 
-    .content-body p {
+    .understanding-sub {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+
+    .understanding-flags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        margin-top: 12px;
+    }
+
+    .flag {
+        font-size: 12px;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+        background: var(--purple-light);
+        color: var(--purple-dark);
+    }
+
+    .generator-note {
+        margin-top: 12px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .generator-note.fallback {
+        color: #8a5a12;
+    }
+
+    /* ================= ANSWER (MARKDOWN) ================= */
+
+    .answer-card {
+        padding: 25px;
+    }
+
+    .answer-body {
+        color: #4a4560;
+        font-size: 15px;
+        line-height: 1.75;
+        overflow-wrap: break-word;
+    }
+
+    .answer-body > :first-child {
+        margin-top: 0;
+    }
+
+    .answer-body h1,
+    .answer-body h2,
+    .answer-body h3,
+    .answer-body h4 {
+        color: #322c45;
+        line-height: 1.35;
+        margin: 22px 0 10px;
+    }
+
+    .answer-body h1,
+    .answer-body h2 {
+        font-size: 19px;
+    }
+
+    .answer-body h3 {
+        font-size: 17px;
+    }
+
+    .answer-body h4 {
+        font-size: 15px;
+    }
+
+    .answer-body p {
         margin-bottom: 12px;
     }
 
-    .content-body ul {
-        padding-left: 22px;
+    .answer-body ul,
+    .answer-body ol {
+        padding-left: 24px;
         margin-bottom: 12px;
     }
 
-    .content-body li {
-        margin-bottom: 7px;
+    .answer-body li {
+        margin-bottom: 6px;
     }
 
-    .content-body strong {
+    .answer-body strong {
         color: #3b3452;
     }
 
-    .content-body code {
+    .answer-body blockquote {
+        border-left: 3px solid var(--purple);
+        background: #faf8ff;
+        padding: 10px 14px;
+        margin: 0 0 12px;
+        border-radius: 0 10px 10px 0;
+    }
+
+    .answer-body :not(pre) > code {
         background: var(--purple-light);
         color: var(--purple-dark);
         padding: 2px 5px;
         border-radius: 5px;
+        font-size: 0.9em;
     }
 
-    .code-block {
-        background: #28243a;
-        color: #eeeaff;
-        padding: 18px;
-        border-radius: 14px;
+    .answer-body .table-wrap {
         overflow-x: auto;
-        font-family: Consolas, Monaco, monospace;
+        margin-bottom: 14px;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+    }
+
+    .answer-body table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+    }
+
+    .answer-body th,
+    .answer-body td {
+        text-align: left;
+        vertical-align: top;
+        padding: 9px 12px;
+        border-bottom: 1px solid var(--border);
+    }
+
+    .answer-body th {
+        background: var(--lavender);
+        color: #322c45;
+        font-weight: 700;
+    }
+
+    .answer-body tr:last-child td {
+        border-bottom: none;
+    }
+
+    /* ================= CODE ================= */
+
+    .code-frame {
+        margin: 0 0 14px;
+        border-radius: 14px;
+        overflow: hidden;
+        background: #28243a;
+    }
+
+    .code-toolbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 7px 10px 7px 16px;
+        background: #332e48;
+        color: #bfb6e0;
+        font-size: 12px;
+        font-weight: 600;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+
+    .copy-btn {
+        border: 1px solid #4d4669;
+        background: transparent;
+        color: #e6e0ff;
+        border-radius: 8px;
+        padding: 3px 10px;
+        font-size: 12px;
+    }
+
+    .copy-btn:hover {
+        background: #403a5a;
+    }
+
+    .copy-btn:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+    }
+
+    .code-frame pre {
+        margin: 0;
+        padding: 16px 18px;
+        overflow-x: auto;
+    }
+
+    .code-frame code {
+        font-family: Consolas, Monaco, "Courier New", monospace;
         font-size: 13px;
         line-height: 1.65;
-        white-space: pre;
+        color: #eeeaff;
+        background: none;
     }
 
-    .visual-box {
-        background: #faf8ff;
-        border: 1px dashed #cfc4f2;
-        border-radius: 15px;
-        padding: 18px;
-        font-family: Consolas, monospace;
-        color: var(--purple-dark);
-        white-space: pre-wrap;
-        text-align: center;
+    /* Syntax colours tuned for the dark Nexora code panel */
+    .hljs-keyword,
+    .hljs-selector-tag,
+    .hljs-literal,
+    .hljs-attr {
+        color: #c9b8ff;
+    }
+
+    .hljs-string,
+    .hljs-regexp,
+    .hljs-addition {
+        color: #a8e6c1;
+    }
+
+    .hljs-number,
+    .hljs-symbol {
+        color: #ffc98b;
+    }
+
+    .hljs-comment,
+    .hljs-quote,
+    .hljs-meta {
+        color: #948cb0;
+        font-style: italic;
+    }
+
+    .hljs-title,
+    .hljs-section {
+        color: #9ecbff;
+    }
+
+    .hljs-type,
+    .hljs-built_in,
+    .hljs-class .hljs-title,
+    .hljs-title.class_ {
+        color: #ffd59e;
+    }
+
+    .hljs-variable,
+    .hljs-params,
+    .hljs-template-variable {
+        color: #f0d9ff;
+    }
+
+    .hljs-deletion {
+        color: #ff9aa5;
+    }
+
+    @media (max-width: 700px) {
+        .understanding-grid {
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+        }
     }
 
     /* ================= TRUST ================= */

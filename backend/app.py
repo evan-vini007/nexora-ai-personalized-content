@@ -27,7 +27,8 @@ if BACKEND_DIR not in sys.path:
 # IMPORTS
 # ============================================================
 
-from generator import generate_content
+from answering import answer_question
+from llm import get_backend
 from hallucination import (
     detect_hallucinations,
     analyze_input_claim
@@ -76,9 +77,16 @@ def home():
 @app.route("/health", methods=["GET"])
 def health():
 
+    llm = get_backend()
+
     return jsonify({
         "status": "success",
-        "message": "AI Personalized Content System is running!"
+        "message": "AI Personalized Content System is running!",
+        "llm": {
+            "backend": llm.name if llm else "rules",
+            "model": llm.model if llm else None,
+            "available": llm.is_available() if llm else False
+        }
     })
 
 
@@ -98,10 +106,10 @@ def process_generation(topic, preferences):
     )
 
     # --------------------------------------------------------
-    # 2. GENERATE PERSONALIZED CONTENT
+    # 2. UNDERSTAND THE QUESTION AND GENERATE THE ANSWER
     # --------------------------------------------------------
 
-    generated_content = generate_content(
+    generated_content = answer_question(
         topic,
         preferences
     )
@@ -113,49 +121,13 @@ def process_generation(topic, preferences):
         )
 
     # --------------------------------------------------------
-    # 3. CONVERT GENERATED CONTENT INTO TEXT
+    # 3. TEXT TO ANALYZE
     # --------------------------------------------------------
+    # Only the answer itself; metadata such as "understanding"
+    # must not be scanned as if it were generated content.
 
-    text_parts = []
-
-    for key, value in generated_content.items():
-
-        if key in [
-            "success",
-            "topic",
-            "level",
-            "style",
-            "interests",
-            "question_type"
-        ]:
-            continue
-
-        if isinstance(value, list):
-
-            text_parts.extend(
-                [
-                    str(item)
-                    for item in value
-                ]
-            )
-
-        elif isinstance(value, dict):
-
-            text_parts.extend(
-                [
-                    str(item)
-                    for item in value.values()
-                ]
-            )
-
-        else:
-
-            text_parts.append(
-                str(value)
-            )
-
-    generated_text = " ".join(
-        text_parts
+    generated_text = str(
+        generated_content.get("content") or ""
     )
 
     # --------------------------------------------------------
@@ -206,6 +178,22 @@ def process_generation(topic, preferences):
         )
     )
 
+    # Counted before the verification note is added: content
+    # that was not checked is unverified, not hallucinated.
+    detected_issue_count = len(combined_issues)
+
+    verifiable = generated_content.get(
+        "knowledge_available",
+        True
+    )
+
+    if not verifiable:
+
+        combined_issues.append(
+            generated_content.get("verification_note")
+            or "No local knowledge was available to verify this content."
+        )
+
     combined_claims_checked = (
         input_claim_result.get(
             "claims_checked",
@@ -237,7 +225,7 @@ def process_generation(topic, preferences):
 
     combined_hallucination = {
         "hallucination_detected": (
-            len(combined_issues) > 0
+            detected_issue_count > 0
         ),
         "score": combined_score,
         "issues": combined_issues,
@@ -245,10 +233,7 @@ def process_generation(topic, preferences):
 
         # False when the generator had no knowledge for the
         # topic, so there was nothing to verify against.
-        "verifiable": generated_content.get(
-            "knowledge_available",
-            True
-        ),
+        "verifiable": verifiable,
 
         # Keep the two signals separately visible
         # for debugging/demo purposes.
@@ -291,6 +276,12 @@ def process_generation(topic, preferences):
 
         "content":
             generated_content,
+
+        "understanding":
+            generated_content.get("understanding"),
+
+        "generator":
+            generated_content.get("generator"),
 
         "hallucination":
             combined_hallucination,

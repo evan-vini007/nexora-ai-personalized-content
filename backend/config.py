@@ -1,0 +1,36 @@
+# ============================================================
+# NEXORA - CONFIGURATION
+# ============================================================
+#
+# Every setting can be overridden with an environment variable,
+# so the model or backend can be swapped without code changes.
+
+import os
+
+
+def _env(name, default):
+    return os.environ.get(name, default)
+
+
+# "ollama" uses the local model server; "rules" forces the
+# rule-based fallback generator (no model required).
+LLM_BACKEND = _env("NEXORA_LLM_BACKEND", "ollama")
+
+OLLAMA_HOST = _env("NEXORA_OLLAMA_HOST", "http://127.0.0.1:11434")
+
+LLM_MODEL = _env("NEXORA_LLM_MODEL", "qwen2.5:3b")
+
+# Seconds to wait for a full answer. A 3B model on a laptop GPU
+# needs roughly 5-20 s for a long answer; the margin covers a
+# cold start, when the model is first loaded into VRAM.
+LLM_TIMEOUT = float(_env("NEXORA_LLM_TIMEOUT", "180"))
+
+# How long Ollama keeps the model loaded between requests.
+LLM_KEEP_ALIVE = _env("NEXORA_LLM_KEEP_ALIVE", "30m")
+
+# Context window. 4096 tokens keeps a 3B Q4 model plus its
+# KV cache inside 4 GB of VRAM.
+LLM_NUM_CTX = int(_env("NEXORA_LLM_NUM_CTX", "4096"))
+
+# Number of recent answers kept in memory for repeated questions.
+ANSWER_CACHE_SIZE = int(_env("NEXORA_ANSWER_CACHE_SIZE", "64"))
