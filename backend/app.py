@@ -386,6 +386,9 @@ def process_generation(topic, preferences):
         "evidence_error":
             generated_content.get("evidence_error"),
 
+        "claims":
+            generated_content.get("claims"),
+
         "hallucination":
             combined_hallucination,
 

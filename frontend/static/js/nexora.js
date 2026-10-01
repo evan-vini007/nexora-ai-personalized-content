@@ -680,6 +680,118 @@ function renderUnderstanding(understanding, generator, cached) {
 }
 
 
+/* ================= CLAIMS ================= */
+
+const BLOCK_LABELS = {
+    paragraph: "Text",
+    list_item: "List item",
+    table_row: "Table"
+};
+
+
+function claimItemHtml(claim) {
+
+    const signals =
+        claim.signals || {};
+
+    const tags = [];
+
+    (signals.absolute_terms || []).forEach(term => {
+        tags.push(
+            `<span class="claim-tag absolute" title="Absolute wording raises the bar for verification">absolute: ${escapeHtml(term)}</span>`
+        );
+    });
+
+    if ((signals.numbers || []).length) {
+        tags.push(
+            `<span class="claim-tag" title="Contains numbers that need checking">numeric</span>`
+        );
+    }
+
+    if ((signals.hedges || []).length) {
+        tags.push(
+            `<span class="claim-tag" title="Qualified wording">hedged: ${escapeHtml(signals.hedges.join(", "))}</span>`
+        );
+    }
+
+    const origin =
+        [
+            claim.section,
+            BLOCK_LABELS[claim.block]
+        ].filter(Boolean).join(" · ");
+
+    return `
+        <li class="claim-item">
+            <span class="claim-id">${escapeHtml(claim.id.toUpperCase())}</span>
+            <span class="claim-text">${escapeHtml(claim.text)}</span>
+            <span class="claim-tags">
+                <span class="claim-status">Not yet verified</span>
+                ${tags.join("")}
+                <span class="claim-origin">${escapeHtml(origin)}</span>
+            </span>
+        </li>
+    `;
+
+}
+
+
+function renderClaims(claimData) {
+
+    const data =
+        claimData || {};
+
+    const claims =
+        data.claims || [];
+
+    const skipped =
+        data.skipped || [];
+
+    document.getElementById(
+        "claimList"
+    ).innerHTML =
+        claims.map(claimItemHtml).join("");
+
+    const method =
+        data.method === "rules+model"
+            ? "sentence rules refined by the local model (checked against the original sentences)"
+            : "sentence rules";
+
+    document.getElementById(
+        "claimsNote"
+    ).textContent =
+        claims.length
+            ? `${claims.length} factual claim${claims.length === 1 ? "" : "s"} ` +
+              `found in ${data.sentences_considered} sentences using ${method}. ` +
+              "Each will be checked against evidence in the next step of the pipeline." +
+              (data.truncated ? " Only the first claims are shown." : "")
+            : "No factual claims were found in this answer.";
+
+    const box =
+        document.getElementById("skippedBox");
+
+    box.hidden =
+        skipped.length === 0;
+
+    document.getElementById(
+        "skippedSummary"
+    ).textContent =
+        `${skipped.length} sentence${skipped.length === 1 ? "" : "s"} not treated as claims`;
+
+    document.getElementById(
+        "skippedList"
+    ).innerHTML =
+        skipped
+            .map(item => `
+                <li>
+                    <span class="skipped-reason">${escapeHtml(item.reason)}:</span>
+                    ${escapeHtml(item.text)}
+                </li>
+            `)
+            .join("");
+
+}
+
+
 /* ================= EVIDENCE ================= */
 
 const EVIDENCE_PREVIEW_WORDS = 45;
@@ -1258,6 +1370,10 @@ function renderResults(data) {
     );
 
 
+    renderClaims(
+        data.claims
+    );
+
     renderEvidence(
         data.evidence,
         data.generator,
@@ -1311,11 +1427,7 @@ function renderResults(data) {
 
 
     const claims =
-        reliability.claims_checked ??
-        hallucination.claims_checked ??
-        data.generated_content_analysis?.claims_checked ??
-        data.claims_checked ??
-        0;
+        data.claims?.claims?.length ?? 0;
 
 
     const issues =

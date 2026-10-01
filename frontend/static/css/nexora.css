@@ -822,6 +822,126 @@
         }
     }
 
+    /* ================= CLAIMS ================= */
+
+    .claims-card {
+        padding: 25px;
+    }
+
+    .claims-card h3 {
+        font-size: 17px;
+        margin-bottom: 8px;
+        color: #322c45;
+    }
+
+    .claims-note {
+        font-size: 13px;
+        color: var(--muted);
+        line-height: 1.6;
+        margin-bottom: 14px;
+    }
+
+    .claim-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+    }
+
+    .claim-item {
+        display: grid;
+        grid-template-columns: auto minmax(0, 1fr);
+        gap: 4px 12px;
+        align-items: start;
+        border: 1px solid var(--border);
+        border-radius: 12px;
+        padding: 11px 14px;
+        background: #fdfcff;
+    }
+
+    .claim-id {
+        grid-row: span 2;
+        font-size: 12px;
+        font-weight: 800;
+        color: var(--purple-dark);
+        background: var(--purple-light);
+        border-radius: 8px;
+        padding: 3px 7px;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .claim-text {
+        font-size: 14px;
+        line-height: 1.55;
+        color: #322c45;
+    }
+
+    .claim-tags {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px;
+        align-items: center;
+    }
+
+    .claim-status {
+        font-size: 11px;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: var(--muted);
+        background: #f1eff6;
+        border-radius: 20px;
+        padding: 2px 8px;
+    }
+
+    .claim-tag {
+        font-size: 11px;
+        font-weight: 600;
+        border-radius: 20px;
+        padding: 2px 8px;
+        background: var(--lavender);
+        color: var(--purple-dark);
+    }
+
+    .claim-tag.absolute {
+        background: #fff3e0;
+        color: #8a5a12;
+    }
+
+    .claim-origin {
+        font-size: 11px;
+        color: var(--muted);
+    }
+
+    .skipped-box {
+        margin-top: 14px;
+        font-size: 13px;
+        color: var(--muted);
+    }
+
+    .skipped-box summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--purple-dark);
+    }
+
+    .skipped-box summary:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+        border-radius: 6px;
+    }
+
+    .skipped-list {
+        margin-top: 8px;
+        padding-left: 18px;
+        line-height: 1.6;
+    }
+
+    .skipped-reason {
+        font-weight: 600;
+        color: #4a4560;
+    }
+
     /* ================= EVIDENCE ================= */
 
     .evidence-card {

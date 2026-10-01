@@ -12,6 +12,7 @@ from collections import OrderedDict
 
 import config
 import evidence as evidence_layer
+from claims import extract_claims
 from generator import generate_content as rule_based_generate
 from llm import LLMUnavailable, get_backend
 from prompts import build_answer_messages, max_tokens_for
@@ -122,7 +123,8 @@ def answer_question(question, preferences, llm="default"):
     {
       "success", "content" (Markdown), "topic", "level", "style",
       "interests", "question_type", "knowledge_available",
-      "verification_note", "understanding", "generator", "cached"
+      "verification_note", "understanding", "generator",
+      "evidence", "evidence_error", "claims", "cached"
     }
     """
 
@@ -196,6 +198,18 @@ def answer_question(question, preferences, llm="default"):
 
     result["evidence"] = evidence
     result["evidence_error"] = evidence_error
+
+    # Claims are extracted from whatever was actually shown. The model
+    # refines them only if it is the one that wrote the answer; for
+    # fallback text the deterministic rules are enough.
+    used_model = result["generator"]["backend"] != "rules"
+
+    result["claims"] = extract_claims(
+        result.get("content", ""),
+        subject=understanding.get("subject", ""),
+        llm=llm if used_model else None
+    )
+
     result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
     result["cached"] = False
 

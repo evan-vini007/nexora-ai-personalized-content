@@ -1,0 +1,507 @@
+# ============================================================
+# NEXORA - CLAIM EXTRACTION
+# ============================================================
+#
+# Breaks a generated Markdown answer into individual factual claims,
+# the unit that later phases verify against evidence.
+#
+#   1. Rules parse the answer into sentences, list items and table
+#      cells, and set aside text that makes no factual claim (code,
+#      headings, stories, questions, instructions, meta text). Every
+#      skipped sentence keeps its reason.
+#   2. Optionally, the local model splits compound sentences into
+#      atomic, self-contained claims. Its output is checked against
+#      the source sentence; a claim that introduces content not in the
+#      sentence is discarded and the sentence itself is kept, so the
+#      extractor cannot add claims the answer never made.
+
+import json
+import re
+
+from llm import LLMUnavailable
+
+
+MAX_CLAIMS = 20
+# Subject, verb, object: "TCP is reliable." is a complete claim.
+MIN_CLAIM_WORDS = 3
+
+# Sections that illustrate or coach rather than state facts.
+ILLUSTRATIVE_SECTIONS = re.compile(
+    r"\b(story|analogy|imagine|personali[sz]ed connection|connect it to you|"
+    r"learning guidance|your story)\b",
+    re.IGNORECASE
+)
+
+# Sentence openings that instruct, invite or narrate.
+NON_CLAIM_OPENINGS = re.compile(
+    r"^(let'?s|let us|imagine|picture|suppose|think of|think about|consider|"
+    r"remember|try|feel free|keep in mind|hope|happy|now,? let|in this "
+    r"(answer|explanation|section|lesson)|i will|i'll|we will|we'll|you will "
+    r"learn|you'll learn|here (is|are|'s)|below (is|are)|as you can see|"
+    r"great question|in summary,?$)\b",
+    re.IGNORECASE
+)
+
+# Imperative verbs that start step-by-step instructions.
+IMPERATIVE_OPENINGS = re.compile(
+    r"^(use|run|open|create|install|click|write|define|call|add|import|"
+    r"compile|start|begin|check|make sure|ensure|set|go|choose|select|"
+    r"declare|initiali[sz]e|print|return|repeat|continue|stop)\b",
+    re.IGNORECASE
+)
+
+EVALUATIVE = re.compile(
+    r"\b(amazing|fascinating|beautiful|exciting|cool|awesome|fun|wonderful)\b",
+    re.IGNORECASE
+)
+
+# Clearly absolute wording only; words like "all" or "every" occur in
+# too many ordinary sentences to be a useful risk signal.
+ABSOLUTE_TERMS = re.compile(
+    r"\b(always|never|guaranteed?|certainly|definitely|impossible|"
+    r"completely|perfectly|entirely|without exception|cannot fail|"
+    r"in all cases|every time|no exceptions)\b|\b100\s*%",
+    re.IGNORECASE
+)
+
+HEDGE_TERMS = re.compile(
+    r"\b(may|might|could|often|usually|typically|generally|sometimes|"
+    r"likely|unlikely|tends? to|in most cases|approximately|roughly)\b",
+    re.IGNORECASE
+)
+
+NUMBER = re.compile(r"\b\d+(?:[.,]\d+)?(?:\s?%)?")
+
+# Abbreviations whose period does not end a sentence.
+ABBREVIATIONS = ["e.g.", "i.e.", "etc.", "vs.", "approx.", "Dr.", "Mr.",
+                 "Mrs.", "Ms.", "Fig.", "No.", "U.S.", "a.k.a."]
+
+
+# ------------------------------------------------------------
+# MARKDOWN -> TEXT UNITS
+# ------------------------------------------------------------
+
+def strip_inline_markdown(text):
+
+    text = re.sub(r"!\[([^\]]*)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"\[([^\]]+)\]\([^)]*\)", r"\1", text)
+    text = re.sub(r"`([^`]+)`", r"\1", text)
+    text = re.sub(r"(\*\*|__)(.+?)\1", r"\2", text)
+    text = re.sub(r"(?<![\w*])([*_])(?!\s)(.+?)(?<!\s)\1(?![\w*])", r"\2", text)
+    text = re.sub(r"<[^>]+>", "", text)
+
+    return re.sub(r"\s+", " ", text).strip()
+
+
+def split_sentences(text):
+
+    protected = text
+
+    for index, abbreviation in enumerate(ABBREVIATIONS):
+        protected = protected.replace(abbreviation, f"\u0000{index}\u0000")
+
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z0-9\"'(\[])", protected)
+
+    sentences = []
+
+    for part in parts:
+        for index, abbreviation in enumerate(ABBREVIATIONS):
+            part = part.replace(f"\u0000{index}\u0000", abbreviation)
+        part = part.strip()
+        if part:
+            sentences.append(part)
+
+    return sentences
+
+
+def _table_cells(line):
+    return [cell.strip() for cell in line.strip().strip("|").split("|")]
+
+
+def iter_units(markdown):
+    """
+    Yields (section, block, text) for every piece of prose in the
+    answer. block is "paragraph", "list_item", "table_row" or one of
+    the skipped kinds "code" and "heading".
+    """
+
+    section = ""
+    paragraph = []
+    in_code = False
+    table_header = None
+
+    def flush():
+        if paragraph:
+            text = " ".join(paragraph)
+            paragraph.clear()
+            return text
+        return None
+
+    for raw in markdown.splitlines():
+
+        line = raw.strip()
+
+        if line.startswith("```"):
+            text = flush()
+            if text:
+                yield section, "paragraph", text
+            in_code = not in_code
+            if in_code:
+                yield section, "code", ""
+            continue
+
+        if in_code:
+            continue
+
+        heading = re.match(r"^#{1,6}\s+(.*)$", line)
+        if heading:
+            text = flush()
+            if text:
+                yield section, "paragraph", text
+            section = strip_inline_markdown(heading.group(1))
+            table_header = None
+            yield section, "heading", section
+            continue
+
+        if line.startswith("|"):
+            text = flush()
+            if text:
+                yield section, "paragraph", text
+
+            cells = _table_cells(line)
+
+            if all(re.fullmatch(r":?-{2,}:?", c) for c in cells if c):
+                continue
+
+            if table_header is None:
+                table_header = cells
+            else:
+                yield section, "table_row", (table_header, cells)
+            continue
+
+        table_header = None
+
+        if not line:
+            text = flush()
+            if text:
+                yield section, "paragraph", text
+            continue
+
+        item = re.match(r"^([-*+]|\d+[.)])\s+(.*)$", line)
+        if item:
+            text = flush()
+            if text:
+                yield section, "paragraph", text
+            yield section, "list_item", item.group(2)
+            continue
+
+        if line.startswith(">"):
+            line = line.lstrip("> ")
+
+        paragraph.append(line)
+
+    text = flush()
+    if text:
+        yield section, "paragraph", text
+
+
+def table_row_claims(header, cells):
+    """
+    | Feature | TCP | UDP |
+    | Reliability | Guaranteed delivery | No guarantee |
+      -> "TCP: Reliability is guaranteed delivery."
+    """
+
+    if len(cells) < 2 or len(header) < 2:
+        return []
+
+    feature = strip_inline_markdown(cells[0])
+    claims = []
+
+    for column, value in zip(header[1:], cells[1:]):
+        column = strip_inline_markdown(column)
+        value = strip_inline_markdown(value)
+
+        if not value or value in ("-", "—", "N/A", "n/a"):
+            continue
+
+        claims.append(f"{column}: {feature} is {value[0].lower() + value[1:]}"
+                      .rstrip(".") + ".")
+
+    return claims
+
+
+# ------------------------------------------------------------
+# CLASSIFICATION
+# ------------------------------------------------------------
+
+def skip_reason(sentence, section):
+    """Why a sentence is not a factual claim, or None if it is one."""
+
+    words = sentence.split()
+
+    if ILLUSTRATIVE_SECTIONS.search(section or ""):
+        return "illustration"
+
+    if sentence.rstrip().endswith("?"):
+        return "question"
+
+    if len(words) < MIN_CLAIM_WORDS:
+        return "too short"
+
+    if re.search(r"→|->|=>", sentence) and len(words) <= 12:
+        return "diagram"
+
+    if NON_CLAIM_OPENINGS.search(sentence):
+        return "instruction or meta text"
+
+    if IMPERATIVE_OPENINGS.search(sentence):
+        return "instruction"
+
+    if EVALUATIVE.search(sentence):
+        return "opinion"
+
+    if not re.search(r"[A-Za-z]{3,}", sentence) or re.search(r"[{};]\s*$", sentence):
+        return "code"
+
+    return None
+
+
+def claim_signals(text):
+
+    return {
+        # "not always" is a qualified statement, not an absolute one.
+        "absolute_terms": sorted({
+            m.group(0).lower() for m in ABSOLUTE_TERMS.finditer(text)
+            if not re.search(r"\b(not|n't|isn't|aren't|is not)\s+$",
+                             text[max(0, m.start() - 12):m.start()].lower())
+        }),
+        "hedges": sorted({
+            m.group(0).lower() for m in HEDGE_TERMS.finditer(text)
+        }),
+        "numbers": [m.group(0).strip() for m in NUMBER.finditer(text)]
+    }
+
+
+def _content_words(text):
+    # Numbers always count: "8 bytes" and "20 bytes" are different claims.
+    tokens = (
+        t.rstrip(".-")
+        for t in re.findall(r"[a-z0-9][a-z0-9+#.-]*", text.lower())
+    )
+
+    return {w for w in tokens if len(w) > 2 or w[:1].isdigit()}
+
+
+def _normalized(text):
+    return " ".join(sorted(_content_words(text)))
+
+
+# ------------------------------------------------------------
+# MODEL DECOMPOSITION
+# ------------------------------------------------------------
+
+DECOMPOSE_SCHEMA = {
+    "type": "object",
+    "properties": {
+        "items": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "id": {"type": "integer"},
+                    "claims": {"type": "array", "items": {"type": "string"}}
+                },
+                "required": ["id", "claims"]
+            }
+        }
+    },
+    "required": ["items"]
+}
+
+DECOMPOSE_SYSTEM = """You split sentences into atomic factual claims. Reply with JSON only.
+
+For each numbered sentence:
+- Return 1 to 3 claims. Each claim states exactly one fact.
+- Make each claim self-contained: replace "it", "this", "they" and similar words with the thing they refer to. The topic is: {subject}.
+- Use only information that is in the sentence. Do not add facts, examples or explanations.
+- Keep the original wording as much as possible.
+- If the sentence has no factual content, return an empty list."""
+
+# Share of a model claim's content words that must come from its source
+# sentence or the topic. Lower values let paraphrases through; higher
+# values reject legitimate pronoun resolution.
+MIN_GROUNDED_WORDS = 0.75
+
+
+def model_decomposition(sentences, subject, llm):
+    """
+    Returns {sentence_index: [claims]} for the sentences the model
+    split acceptably. Raises LLMUnavailable on model failure.
+    """
+
+    numbered = "\n".join(f"{i}. {s}" for i, s in enumerate(sentences, 1))
+
+    result = llm.chat(
+        [
+            {"role": "system",
+             "content": DECOMPOSE_SYSTEM.format(subject=subject or "the question")},
+            {"role": "user", "content": numbered}
+        ],
+        temperature=0,
+        max_tokens=60 * len(sentences) + 100,
+        json_schema=DECOMPOSE_SCHEMA
+    )
+
+    try:
+        items = json.loads(result.text).get("items", [])
+    except (json.JSONDecodeError, AttributeError) as error:
+        raise LLMUnavailable("Model returned invalid claim JSON.") from error
+
+    allowed_extra = _content_words(subject or "")
+    accepted = {}
+
+    for item in items:
+        if not isinstance(item, dict):
+            continue
+
+        index = item.get("id")
+        if not isinstance(index, int) or not 1 <= index <= len(sentences):
+            continue
+
+        source_words = _content_words(sentences[index - 1]) | allowed_extra
+        good = []
+
+        for claim in (item.get("claims") or [])[:3]:
+            claim = re.sub(r"\s+", " ", str(claim)).strip()
+            words = _content_words(claim)
+
+            if len(claim.split()) < MIN_CLAIM_WORDS or not words:
+                continue
+
+            grounded = len(words & source_words) / len(words)
+
+            if grounded >= MIN_GROUNDED_WORDS:
+                good.append(claim if claim.endswith((".", "!")) else claim + ".")
+
+        if good:
+            accepted[index - 1] = good
+
+    return accepted
+
+
+# ------------------------------------------------------------
+# PUBLIC API
+# ------------------------------------------------------------
+
+def extract_claims(markdown, subject="", llm=None):
+    """
+    Returns:
+    {
+      "claims": [{
+          "id", "text", "source_sentence", "section", "block",
+          "extraction": "rules" | "model",
+          "signals": {"absolute_terms", "hedges", "numbers"},
+          "status": "NOT_VERIFIED"
+      }],
+      "skipped": [{"text", "section", "reason"}],
+      "sentences_considered": int,
+      "method": "rules" | "rules+model",
+      "model_error": str | None,
+      "truncated": bool
+    }
+    """
+
+    candidates = []     # (sentence, section, block, preset_claims)
+    skipped = []
+    considered = 0
+
+    for section, block, payload in iter_units(markdown or ""):
+
+        if block in ("heading", "code"):
+            continue
+
+        if block == "table_row":
+            header, cells = payload
+            row_text = " | ".join(strip_inline_markdown(c) for c in cells)
+            considered += 1
+
+            if ILLUSTRATIVE_SECTIONS.search(section or ""):
+                skipped.append({"text": row_text, "section": section,
+                                "reason": "illustration"})
+                continue
+
+            row_claims = table_row_claims(header, cells)
+            if row_claims:
+                candidates.append((row_text, section, block, row_claims))
+            continue
+
+        for sentence in split_sentences(strip_inline_markdown(payload)):
+            considered += 1
+            reason = skip_reason(sentence, section)
+
+            if reason:
+                skipped.append({"text": sentence, "section": section,
+                                "reason": reason})
+            else:
+                candidates.append((sentence, section, block, None))
+
+    # Model decomposition for prose sentences (table rows are already
+    # one claim per cell).
+    model_claims = {}
+    model_error = None
+    prose = [i for i, c in enumerate(candidates) if c[3] is None]
+
+    if llm is not None and prose:
+        try:
+            split = model_decomposition(
+                [candidates[i][0] for i in prose], subject, llm
+            )
+            model_claims = {prose[k]: v for k, v in split.items()}
+        except LLMUnavailable as error:
+            model_error = str(error)
+
+    claims = []
+    seen = set()
+    truncated = False
+
+    for index, (sentence, section, block, preset) in enumerate(candidates):
+
+        if preset is not None:
+            texts, extraction = preset, "rules"
+        elif index in model_claims:
+            texts, extraction = model_claims[index], "model"
+        else:
+            texts, extraction = [sentence], "rules"
+
+        for text in texts:
+            key = _normalized(text)
+
+            # Key takeaways often repeat earlier sentences.
+            if not key or key in seen:
+                continue
+            seen.add(key)
+
+            if len(claims) == MAX_CLAIMS:
+                truncated = True
+                break
+
+            claims.append({
+                "id": f"c{len(claims) + 1}",
+                "text": text,
+                "source_sentence": sentence,
+                "section": section,
+                "block": block,
+                "extraction": extraction,
+                "signals": claim_signals(text),
+                "status": "NOT_VERIFIED"
+            })
+
+    return {
+        "claims": claims,
+        "skipped": skipped,
+        "sentences_considered": considered,
+        "method": "rules+model" if model_claims else "rules",
+        "model_error": model_error,
+        "truncated": truncated
+    }
