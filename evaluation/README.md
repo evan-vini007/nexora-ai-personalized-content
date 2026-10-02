@@ -61,6 +61,79 @@ an i5-13420H and 16 GB of RAM.
 
 ## Results (2026-10-02)
 
+### Complete runs with code execution and maths checks: qwen2.5:3b vs llama3.2:3b
+
+`e2e-qwen2.5-3b-checks.json` / `.md` and `e2e-llama3.2-3b-checks.json` /
+`.md`: all 27 questions with each model, run one after the other with
+nothing else using the GPU, after every fix described further down.
+These supersede the earlier partial runs.
+
+| | qwen2.5:3b | llama3.2:3b |
+|---|---|---|
+| Questions passing every check | **27/27** | 26/27 |
+| Personalization (advanced longer than beginner and intermediate) | **fail** (258 / 527 / 236 words) | pass (289 / 326 / 444 words) |
+| Median time per question | **36 s** (max 75 s) | 57 s (max 162 s) |
+| Mean reliability / verification confidence | 73% / 60% | 74% / 72% |
+| Claims contradicted by evidence or exact checks | 3 | 12 |
+| Self-contradictions found | 1 | 8 |
+
+Per category (passed, mean time, mean reliability / confidence):
+
+| Category | qwen2.5:3b | llama3.2:3b |
+|---|---|---|
+| Factual | 4/4, 43 s, 76% / 66% | 4/4, 67 s, 67% / 59% |
+| Misleading statements | 3/3, 25 s, 81% / 74% | 3/3, 34 s, 95% / 94% |
+| Coding | 3/3, 36 s, 74% / 62% | 2/3, 49 s, 72% / 62% |
+| Mathematics | 4/4, 30 s, 81% / 81% | 4/4, 29 s, 79% / 97% |
+| Comparison | 3/3, 48 s, 75% / 63% | 3/3, 92 s, 76% / 77% |
+| Explanation | 3/3, 55 s, 62% / 37% | 3/3, 79 s, 63% / 58% |
+| Broad | 4/4, 51 s, 68% / 52% | 4/4, 76 s, 71% / 64% |
+| Personalization | 3/3, 43 s, 64% / 42% | 3/3, 55 s, 74% / 62% |
+
+llama's one failure: for *binary search in Java* it wrote a method
+without a class. The evaluation compiles code exactly as written, so it
+fails; the app compiles such snippets inside a wrapper class and reports
+"compiles (as a method inside a wrapper class); no main method to run".
+
+**What the exact checks found in real answers** (re-checked with the
+final checkers on the same answers; no model involved):
+
+| Answer | Finding |
+|---|---|
+| qwen, *What is machine learning?* | Python imports `load_spam` from `sklearn.datasets`, which does not exist: **ImportError when run** |
+| llama, *Explain neural networks* | numpy code fails: **operands could not be broadcast together** |
+| llama, *How does a compiler work?* | Java sketch uses undefined types (`ParseTree`, ...) and empty methods: **does not compile** |
+| llama, *Probability of rolling a 4* | "6/6 × 5/5 × ... × 1/1 = 1/6 × 5!/4! = 5/6": the product is 1, **recomputed wrong** |
+| both, *Solve 2x + 3 = 11*, *15% of 240* | final result and every written step **correct** (SymPy) |
+| 13 other code blocks | compiled and ran (Java and Python), or compiled (methods without `main`) |
+
+Three findings of the first llama run were the checkers' fault and were
+fixed before the re-check: several `public` classes in one Java snippet
+(now compiled with only the `main` class public), `plt.show()` waiting on
+a plot window until the time limit (plots are now drawn off-screen, and a
+time-out is "not judged" instead of "failed"), and a list number read as
+part of an equation ("1. 2x + 3 = 11"). In the qwen run, Keras's
+`model.compile(...)` was mistaken for Python's `compile()` and not run;
+it would now be reported as needing `keras`, which is not installed. A
+missing library is "not run", not "failed".
+
+Remaining false contradictions from text evidence (not exact checks):
+qwen "UDP is not suitable for applications that require reliability"
+and "the model memorizes the training data" (overfitting); llama
+"feeding the preprocessed data to the model" (vs. *Optical mark
+recognition*), two stack sentences about plates (vs. a card game and a
+chapel), and "Find the middle index of the array" (vs. a readability
+formula). These are the known weakness of keyword retrieval plus NLI:
+evidence about a different thing that shares words.
+
+**Choice:** qwen2.5:3b stays the default. It passed everything, is about
+1.6× faster, and its answers contained far fewer contradicted claims and
+self-contradictions. llama3.2:3b followed the length instruction for the
+advanced level better and its evidence decided more of its claims
+(higher confidence). qwen's advanced answer being shorter than its
+intermediate one is a real personalization weakness in this run.
+
+
 ### Claim verification on the second held-out set (40 claims)
 
 First and only independent run (`verification_holdout_v2.json`):
@@ -90,7 +163,7 @@ right on every labelled claim since the change, but it leaves about a
 fifth of true claims and a third of false claims "uncertain". The scores
 on the tuned sets are optimistic; the first v2 run is the honest figure.
 
-### End-to-end, qwen2.5:3b: complete run
+### End-to-end, qwen2.5:3b: first complete run (before the fixes)
 
 `e2e-qwen2.5-3b.json` / `.md` (all 27 questions, nothing else using the
 GPU). **25 of 27 passed every check.**
@@ -132,7 +205,7 @@ After the changes, the affected questions were run again
 all 6, and then all 3 coding questions, pass, both comparisons now have a
 table, and no sentence was removed from the coding answers. These re-runs
 cover only the affected questions; a complete run after the changes is
-still to be done.
+done afterwards (see the top of this section).
 
 Still open: a comparison-table cell, "Stack's usage is undo operations in
 text editors", was marked contradicted by a sentence that actually
@@ -140,7 +213,7 @@ supports it ("stacks are used for ... undo features"). Table cells are
 flagged, never edited, so it lowers the score but does not change the
 answer.
 
-### llama3.2:3b comparison: incomplete
+### llama3.2:3b comparison: first, incomplete attempt (superseded)
 
 `e2e-llama3.2-3b.json`: stopped by the development environment after 6
 of 27 questions (system low on memory). All 6 passed. On those 6:

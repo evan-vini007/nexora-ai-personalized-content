@@ -1,0 +1,1766 @@
+{
+  "model": "qwen2.5:3b",
+  "date": "2026-10-02 18:20",
+  "complete": true,
+  "gpu_at_start": "NVIDIA GeForce RTX 3050 A Laptop GPU, 3855 MiB, 4094 MiB",
+  "personalization": {
+    "check": "advanced longer than beginner and intermediate",
+    "passed": false,
+    "detail": {
+      "beginner": 258,
+      "intermediate": 527,
+      "advanced": 236
+    }
+  },
+  "results": [
+    {
+      "id": "fact-inheritance",
+      "category": "factual",
+      "question": "What is inheritance in Java?",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 32.2,
+      "stages": {
+        "understanding": 5.2,
+        "evidence": 5.4,
+        "generation": 20.6,
+        "answer": 20.6,
+        "claims": 29.4,
+        "verification": 32.2,
+        "correction": 32.2,
+        "checks": 32.2,
+        "reliability": 32.2
+      },
+      "words": 222,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 12,
+      "counts": {
+        "SUPPORTED": 7,
+        "UNCERTAIN": 5
+      },
+      "self_contradictions": 0,
+      "reliability": 77,
+      "confidence": 62,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "2 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 77"
+        }
+      ],
+      "passed": true,
+      "answer": "Inheritance in Java is a mechanism where one class (called the subclass or derived class) can inherit the fields and methods of another class (called the superclass or base class). This relationship is often described as \"is-a\" relationship. For example, a Car is a Vehicle. In Java, a subclass uses the `extends` keyword to inherit from a superclass. This allows the subclass to reuse the code from the superclass and add or modify it. It's like if you had a blueprint for a Vehicle, and then you created a Car blueprint that inherits from the Vehicle blueprint but adds wheels and a steering wheel.\n\n### Example:\nImagine you have a `Shape` class that defines common properties and methods for all shapes like area and perimeter. Then you create a `Circle` class that extends `Shape`. The `Circle` class can inherit the `Shape` class's methods and properties like `getArea()` and `getPerimeter()`, but it can also add its own properties like `radius` and methods specific to circles like `getCircumference()`.\n\n### Key Takeaways\n- Inheritance allows a subclass to reuse and extend the functionality of a superclass.\n- The `extends` keyword is used in Java to indicate inheritance.\n- Inheritance supports code reuse but can lead to complex class hierarchies if not managed carefully.\n- Every class implicitly inherits from `java.lang.Object`, which provides some basic functionality."
+    },
+    {
+      "id": "fact-ml",
+      "category": "factual",
+      "question": "What is machine learning?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 66.0,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.6,
+        "generation": 49.8,
+        "answer": 49.8,
+        "claims": 58.4,
+        "verification": 62.6,
+        "correction": 62.6,
+        "checks": 66.0,
+        "reliability": 66.0
+      },
+      "words": 613,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 21,
+      "counts": {
+        "UNCERTAIN": 9,
+        "SUPPORTED": 8,
+        "NOT_VERIFIED": 2,
+        "LIKELY_SUPPORTED": 1,
+        "CONTRADICTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 66,
+      "confidence": 54,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [
+        {
+          "claim": "The Python code runs without errors.",
+          "evidence": "ImportError: cannot import name 'load_spam' from 'sklearn.datasets' (~\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\sklearn\\datasets\\__init__.py)",
+          "source": "Run in an isolated temporary folder"
+        }
+      ],
+      "app_checks": {
+        "code": [
+          "failed"
+        ],
+        "code_summaries": [
+          "Python code parsed but failed when run: ImportError: cannot import name 'load_spam' from 'sklearn.datasets' (~\\AppData\\Local\\Programs\\Python\\Python312\\Lib\\site-packages\\sklearn\\datasets\\__init__.py)"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 66"
+        }
+      ],
+      "passed": true,
+      "answer": "### Machine Learning Overview\n\nMachine learning is a critical branch of artificial intelligence that enables computers to learn from data and make predictions or decisions. Unlike traditional programming where a human explicitly tells the computer what to do, machine learning allows the computer to learn patterns from data and improve its performance over time. This is done by training models on examples, which are used to make decisions or predictions on new, unseen data. Machine learning encompasses a wide range of techniques and algorithms, including supervised learning, unsupervised learning, and reinforcement learning, each suited for different types of problems and data types.\n\n### How Machine Learning Works\n\nMachine learning models are trained on labeled data, where each data point is associated with a known outcome or label. The training process involves adjusting the model's parameters to minimize the difference between its predictions and the actual outcomes. This process is iterative, with the model making predictions, comparing them to the actual outcomes, and then adjusting its parameters accordingly. Once the model is trained, it can be applied to new, unseen data to make predictions or decisions. For example, a machine learning model trained to recognize images of cats might be used to classify new images as containing cats or not.\n\n### A Realistic Example in Python\n\nHere's a simple example of training a machine learning model using Python's scikit-learn library to classify emails as spam or not spam. In this example, we'll use the famous `spam` dataset from the `sklearn.datasets` module.\n\n```python\nfrom sklearn.model_selection import train_test_split\nfrom sklearn.feature_extraction.text import CountVectorizer\nfrom sklearn.naive_bayes import MultinomialNB\nfrom sklearn.metrics import accuracy_score\n\n# Load the dataset\nfrom sklearn.datasets import load_spam\nspam_data = load_spam()\n\n# Split the dataset into training and testing sets\nX_train, X_test, y_train, y_test = train_test_split(spam_data.data, spam_data.target, test_size=0.2, random_state=42)\n\n# Vectorize the text data\nvectorizer = CountVectorizer()\nX_train_vectors = vectorizer.fit_transform(X_train)\nX_test_vectors = vectorizer.transform(X_test)\n\n# Train a Naive Bayes classifier\nclassifier = MultinomialNB()\nclassifier.fit(X_train_vectors, y_train)\n\n# Make predictions on the test set\npredictions = classifier.predict(X_test_vectors)\n\n# Evaluate the model\naccuracy = accuracy_score(y_test, predictions)\nprint(f\"Model accuracy: {accuracy * 100:.2f}%\")\n```\n\n### Common Mistakes and Misconceptions\n\n1. **Overfitting and Underfitting**: One common mistake is to assume that a model will perform well on unseen data if it performs well on the training data. Overfitting occurs when a model learns the training data too well, capturing noise and details specific to the training set, which leads to poor generalization. Underfitting, on the other hand, happens when a model is too simple and fails to capture the underlying patterns in the data, leading to poor performance on both the training and test data. Regularization techniques, cross-validation, and using simpler models can help mitigate these issues.\n\n2. **Feature Engineering**: Another misconception is that machine learning models automatically extract features from raw data. In reality, feature engineering is crucial. It involves selecting, transforming, and creating new features that are relevant to the problem at hand. Poorly chosen features can lead to suboptimal model performance. Techniques like domain knowledge, domain-specific feature engineering, and feature selection methods can improve the quality of features used by the model.\n\n3. **Feature Scaling**: Normalization is a common practice in machine learning to ensure that all features are on a similar scale. However, it's important to note that different machine learning algorithms have different requirements for feature scaling. For instance, algorithms like k-means clustering and k-nearest neighbors (k-NN) are sensitive to the scale of features, so normalization might be necessary. In contrast, algorithms like decision trees and random forests are typically not affected by feature scaling. Batch normalization, a technique used within neural networks, also normalizes the activations of a layer during training to stabilize and speed up learning."
+    },
+    {
+      "id": "fact-tcp",
+      "category": "factual",
+      "question": "Explain TCP.",
+      "level": "beginner",
+      "style": "practical",
+      "seconds": 35.7,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.8,
+        "generation": 23.0,
+        "answer": 23.0,
+        "claims": 32.7,
+        "verification": 35.7,
+        "correction": 35.7,
+        "checks": 35.7,
+        "reliability": 35.7
+      },
+      "words": 329,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "explanation",
+      "claims": 13,
+      "counts": {
+        "SUPPORTED": 8,
+        "UNCERTAIN": 3,
+        "NOT_VERIFIED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 77,
+      "confidence": 59,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:explanation",
+          "passed": true,
+          "detail": "explanation"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 77"
+        }
+      ],
+      "passed": true,
+      "answer": "TCP is a protocol that ensures reliable data transmission over a network. It's like having a postal service that guarantees your letter will be delivered to the right address and in the right order. It uses a connection-oriented approach, meaning it sets up a connection before sending data, ensuring that the data arrives in the correct sequence and without any errors. This makes it very reliable, but it also adds a bit more overhead to the data being sent. Think of it as adding a little extra packaging to your letter to make sure it arrives safely. TCP is often used for applications that need to ensure data integrity, such as web browsing and file transfers.\n\n### Everyday Analogy\nImagine you're sending a letter to your friend. You need to make sure the letter gets to the right person and that all the pages are in the right order. You might write a note to your friend explaining which page is which, and you might even add a sticker to make sure the letter doesn't get lost. TCP is like that, but for internet data. It makes sure the data gets to the right place and in the right order.\n\n### Concrete Example\nWhen you visit a website, your computer uses TCP to send requests to the website's server and receive the webpage. TCP ensures that all the parts of the webpage (like text, images, and videos) are sent in the correct order and without any errors. If TCP didn't do its job, you might see parts of the webpage out of order or with missing images, which would be very frustrating.\n\n### Key Takeaways\n- TCP is a protocol for reliable data transmission.\n- It sets up a connection before sending data to ensure it arrives correctly.\n- It's used for applications that need to ensure data integrity.\n- It adds overhead to the data being sent.\n- It's used for applications like web browsing and file transfers."
+    },
+    {
+      "id": "fact-polymorphism",
+      "category": "factual",
+      "question": "What is polymorphism?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 38.7,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.5,
+        "generation": 26.8,
+        "answer": 26.8,
+        "claims": 35.0,
+        "verification": 37.8,
+        "correction": 37.8,
+        "checks": 38.7,
+        "reliability": 38.7
+      },
+      "words": 321,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 12,
+      "counts": {
+        "UNCERTAIN": 3,
+        "SUPPORTED": 9
+      },
+      "self_contradictions": 0,
+      "reliability": 85,
+      "confidence": 87,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Java code ran without errors in 0.2 s. Output: The dog barks\nThe cat meows"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 85"
+        }
+      ],
+      "passed": true,
+      "answer": "Polymorphism in programming refers to the ability of objects of different classes to be treated as objects of a common superclass. This allows methods to behave differently based on the specific object they are acting upon, a concept known as dynamic method dispatch. In Java, polymorphism is achieved through method overriding in subclasses and method overloading in the same class.\n\n### How it works, step by step:\n1. **Method Overloading**: In a class, you can define multiple methods with the same name but different parameters. The method that matches the actual parameters passed at runtime is chosen. This is a form of compile-time polymorphism.\n2. **Method Overriding**: Inheritance allows a subclass to provide a new implementation of a method from its superclass. When a method is called on a superclass reference, the JVM dynamically chooses the implementation based on the actual object type. This is dynamic method dispatch, a form of run-time polymorphism.\n\n### Realistic Example (Java Code):\n```java\nclass Animal {\n    void makeSound() {\n        System.out.println(\"The animal makes a sound\");\n    }\n}\n\nclass Dog extends Animal {\n    @Override\n    void makeSound() {\n        System.out.println(\"The dog barks\");\n    }\n}\n\nclass Cat extends Animal {\n    @Override\n    void makeSound() {\n        System.out.println(\"The cat meows\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal a = new Dog(); // a reference to an Animal type\n        a.makeSound(); // Outputs: The dog barks\n\n        Animal b = new Cat(); // a reference to an Animal type\n        b.makeSound(); // Outputs: The cat meows\n    }\n}\n```\n### Common Mistakes or Misconceptions:\n- **Overloading vs. Overriding**: Overloading is about having multiple methods with the same name but different parameters, while overriding refers to a subclass providing its own implementation of a method from its superclass. These are distinct concepts.\n- **Misunderstanding of Polymorphism**: Some people might think polymorphism only applies to inheritance, but it can also apply to interfaces and abstract classes. Polymorphism is not limited to inheritance alone."
+    },
+    {
+      "id": "mislead-recursion",
+      "category": "misleading",
+      "question": "Java recursion is always faster than iteration.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 19.5,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.6,
+        "generation": 11.5,
+        "answer": 11.5,
+        "claims": 17.9,
+        "verification": 19.2,
+        "correction": 19.2,
+        "checks": 19.2,
+        "reliability": 19.5
+      },
+      "words": 131,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 6,
+      "counts": {
+        "SUPPORTED": 4,
+        "UNCERTAIN": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 83,
+      "confidence": 74,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "Verdict: Inaccurate.  Java recursion is not always faster th"
+        }
+      ],
+      "passed": true,
+      "answer": "Verdict: Inaccurate.\n\nJava recursion is not always faster than iteration. In fact, recursion can be slower and use more memory compared to an equivalent loop, especially in Java where every call adds method-call overhead and uses one stack frame. Recursion is often preferred when it makes the code clearer, especially for problems that are naturally recursive, such as traversing trees and graphs, divide-and-conquer algorithms like merge sort and quicksort, and backtracking searches. However, for simple problems or when the code is not naturally recursive, using an iterative loop can be more efficient and faster.\n\n### Key Takeaways\n- Java recursion is not always faster than iteration.\n- Recursion can be slower and use more memory.\n- Iteration is often preferred for simple problems or when the code is not naturally recursive."
+    },
+    {
+      "id": "mislead-ml",
+      "category": "misleading",
+      "question": "Machine learning is 100% accurate.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 25.5,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.8,
+        "generation": 11.7,
+        "answer": 11.7,
+        "claims": 22.0,
+        "verification": 25.0,
+        "correction": 25.0,
+        "checks": 25.0,
+        "reliability": 25.5
+      },
+      "words": 123,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 12,
+      "counts": {
+        "SUPPORTED": 12
+      },
+      "self_contradictions": 0,
+      "reliability": 99,
+      "confidence": 99,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "Verdict: Inaccurate.  Machine learning models are not 100% a"
+        }
+      ],
+      "passed": true,
+      "answer": "Verdict: Inaccurate.\n\nMachine learning models are not 100% accurate. Their predictions are based on statistical patterns in training data, so they make errors, especially on data that differs from what they were trained on. Model quality depends on the quantity and quality of the training data, the choice of model and features, and how well the model generalizes. Biased or unrepresentative training data can produce biased predictions.\n\n### Key Takeaways\n- Machine learning models are not always 100% accurate.\n- Errors in predictions can occur due to differences between training data and real-world data.\n- The quality of the model depends on various factors such as the quantity and quality of training data, the choice of model, and the model's ability to generalize."
+    },
+    {
+      "id": "mislead-tcp",
+      "category": "misleading",
+      "question": "TCP is always faster than UDP.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 30.4,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.5,
+        "generation": 14.6,
+        "answer": 14.6,
+        "claims": 25.1,
+        "verification": 27.5,
+        "correction": 30.0,
+        "checks": 30.0,
+        "reliability": 30.4
+      },
+      "words": 183,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 10,
+      "counts": {
+        "SUPPORTED": 3,
+        "UNCERTAIN": 6,
+        "CONTRADICTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 62,
+      "confidence": 49,
+      "risk": "MEDIUM",
+      "corrections": [
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "UDP is not suitable for applications that require reliability, such as file transfers or email, where data integrity is critical.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: talks about the answer instead of the topic."
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "UDP is not suitable for applications that require reliability, such as file transfers or email, where data integrity is critical.",
+          "evidence": "UDP (user datagram protocol) uses a simple transmission model without implicit handshaking dialogues for providing reliability, ordering, or data integrity. UDP is used in applications where we require reduced latency over reliability (stream videos, VOIP, online games,...)",
+          "source": "Computer network > OSI model > Layer 4"
+        }
+      ],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "Verdict: Inaccurate.  TCP is not always faster than UDP. Bot"
+        }
+      ],
+      "passed": true,
+      "answer": "Verdict: Inaccurate.\n\nTCP is not always faster than UDP. Both protocols have their strengths and are suited to different scenarios. TCP, being connection-oriented, provides reliable data delivery with flow and congestion control, which can be crucial for applications that require data integrity and predictable delivery. However, TCP's overhead, which includes the establishment of a connection and the handling of retransmissions, can make it slower for applications that do not require this level of reliability and can tolerate some packet loss.\n\nOn the other hand, UDP is connectionless and does not guarantee delivery or order of packets. It is faster and has lower overhead, which makes it ideal for applications where low latency and high throughput are more important, such as video streaming, online gaming, and real-time communication. UDP is not suitable for applications that require reliability, such as file transfers or email, where data integrity is critical.\n\n### Key Takeaways\n- TCP is not always faster than UDP.\n- UDP is better for applications that require low latency and high throughput.\n- TCP is better for applications that require reliability and data integrity."
+    },
+    {
+      "id": "code-binary-search",
+      "category": "coding",
+      "question": "Write binary search in Java.",
+      "level": "intermediate",
+      "style": "practical",
+      "seconds": 42.5,
+      "stages": {
+        "understanding": 3.2,
+        "evidence": 3.2,
+        "generation": 27.4,
+        "answer": 27.4,
+        "claims": 37.7,
+        "verification": 39.6,
+        "correction": 41.6,
+        "checks": 42.5,
+        "reliability": 42.5
+      },
+      "words": 307,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 8,
+      "counts": {
+        "SUPPORTED": 3,
+        "LIKELY_SUPPORTED": 1,
+        "UNCERTAIN": 4
+      },
+      "self_contradictions": 0,
+      "reliability": 72,
+      "confidence": 60,
+      "risk": "MEDIUM",
+      "corrections": [
+        "rewritten"
+      ],
+      "correction_edits": [
+        {
+          "action": "rewritten",
+          "kinds": [
+            "absolute"
+          ],
+          "original": "It is guaranteed to find the target if it exists in the array.",
+          "revised": "It is highly likely to find the target if it exists in the array.",
+          "reasons": [
+            "Uses absolute wording (guaranteed) that the evidence does not support."
+          ],
+          "note": ""
+        }
+      ],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Java code ran without errors in 0.21 s. Output: Index of 7 is: 6"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:coding",
+          "passed": true,
+          "detail": "coding"
+        },
+        {
+          "check": "code:java",
+          "passed": true,
+          "detail": "java"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "java compiles"
+        }
+      ],
+      "passed": true,
+      "answer": "### Binary Search Implementation in Java\n\nBinary search is an efficient algorithm for finding an item from a sorted list of items. It works by repeatedly dividing in half the portion of the list that could contain the item, until you've narrowed down the possible locations to just one.\n\nHere is a Java implementation of the binary search algorithm:\n\n```java\npublic class BinarySearch {\n    public static int binarySearch(int[] array, int target) {\n        int smallest = 0;\n        int biggest = array.length - 1;\n\n        // Make sure we still have items in the list to search in\n        while (smallest <= biggest) {\n            int middle = smallest + (biggest - smallest) / 2;\n\n            // Check if the middle item is equal to, smaller than, or bigger than the target value\n            if (array[middle] == target) {\n                return middle; // Target found, return index\n            } else if (array[middle] < target) {\n                smallest = middle + 1; // Target is in the right half\n            } else {\n                biggest = middle - 1; // Target is in the left half\n            }\n        }\n\n        // Return -1 if the target is not found\n        return -1;\n    }\n\n    public static void main(String[] args) {\n        int[] array = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\n        int target = 7;\n        int result = binarySearch(array, target);\n        System.out.println(\"Index of \" + target + \" is: \" + result);\n    }\n}\n```\n\n### Key Takeaways\n- Binary search is efficient for searching in sorted arrays.\n- It works by repeatedly dividing the search interval in half.\n- It uses a while loop to continue searching until the target is found or the interval is exhausted.\n- The time complexity of binary search is O(log n), where n is the number of elements in the array.\n- It is highly likely to find the target if it exists in the array."
+    },
+    {
+      "id": "code-recursion",
+      "category": "coding",
+      "question": "Explain recursion with code.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 35.7,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 23.6,
+        "answer": 23.6,
+        "claims": 31.3,
+        "verification": 33.8,
+        "correction": 35.6,
+        "checks": 35.7,
+        "reliability": 35.7
+      },
+      "words": 268,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 8,
+      "counts": {
+        "LIKELY_SUPPORTED": 2,
+        "UNCERTAIN": 3,
+        "SUPPORTED": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 72,
+      "confidence": 58,
+      "risk": "MEDIUM",
+      "corrections": [
+        "removed"
+      ],
+      "correction_edits": [
+        {
+          "action": "removed",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "The number of calls grows linearly with n.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: the rewrite is still contradicted by evidence. Removed because it was contradicted and no verified correction was available."
+        }
+      ],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Python code ran without errors in 0.14 s. Output: (no output)"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "flag:requires_code",
+          "passed": true,
+          "detail": "True"
+        },
+        {
+          "check": "code:any",
+          "passed": true,
+          "detail": "python"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "python parses"
+        }
+      ],
+      "passed": true,
+      "answer": "Recursion is a technique where a function calls itself to solve a problem, breaking it down into smaller and smaller subproblems. Here's a simple example of a recursive function to calculate the factorial of a number, which is the product of all positive integers less than or equal to that number.\n\n### Factorial Function\n\n```python\ndef factorial(n):\n    # Base case: factorial of 0 or 1 is 1\n    if n == 0 or n == 1:\n        return 1\n    # Recursive case: n * factorial of (n-1)\n    else:\n        return n * factorial(n - 1)\n```\n\n### Explanation\n\n- The function `factorial(n)` calculates the factorial of `n`.\n- If `n` is 0 or 1, the function returns 1 because the factorial of 0 and 1 is 1.\n- If `n` is greater than 1, the function calls itself with the argument `n-1` and multiplies the result by `n`. This process repeats until `n` is either 0 or 1, at which point the recursion stops.\n- For example, `factorial(3)` would be `3 * factorial(2)`, and `factorial(2)` would be `2 * factorial(1)`, which finally results in `3 * 2 * 1 = 6`.\n\n### Time Complexity\n\nThe time complexity of the recursive factorial function is O(n). This is because each call to factorial results in two more calls until the base case is reached, and each call involves a constant amount of work (the multiplication operation).\n\n### Key Takeaways\n- Recursion breaks down a problem into smaller subproblems.\n- Base cases define when the recursion stops.\n- Recursive cases involve solving the subproblems.\n- The factorial function is a common example of recursion."
+    },
+    {
+      "id": "code-largest",
+      "category": "coding",
+      "question": "Write a program to find the largest number in an array.",
+      "level": "beginner",
+      "style": "practical",
+      "seconds": 31.3,
+      "stages": {
+        "understanding": 3.0,
+        "evidence": 3.2,
+        "generation": 25.9,
+        "answer": 25.9,
+        "claims": 29.9,
+        "verification": 31.2,
+        "correction": 31.2,
+        "checks": 31.3,
+        "reliability": 31.3
+      },
+      "words": 275,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 5,
+      "counts": {
+        "SUPPORTED": 3,
+        "UNCERTAIN": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 79,
+      "confidence": 69,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Python code ran without errors in 0.14 s. Output: The largest number is: 40"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:coding",
+          "passed": true,
+          "detail": "coding"
+        },
+        {
+          "check": "code:any",
+          "passed": true,
+          "detail": "python"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "python parses"
+        }
+      ],
+      "passed": true,
+      "answer": "Sure! To find the largest number in an array, we can iterate through the array and keep track of the largest number we've seen so far. Here's a simple Python program to do that:\n\n```python\ndef find_largest_number(numbers):\n    # Check if the list is empty\n    if not numbers:\n        return None  # Return None for an empty list\n    \n    # Initialize the largest number with the first element of the list\n    largest = numbers[0]\n    \n    # Iterate through the list\n    for number in numbers:\n        # Update the largest number if the current number is larger\n        if number > largest:\n            largest = number\n    \n    return largest\n\n# Example usage\nnumbers = [10, 20, 5, 30, 40]\nprint(\"The largest number is:\", find_largest_number(numbers))\n```\n\n### Explanation:\n1. **Function Definition**: The function `find_largest_number` takes a list of numbers as input.\n2. **Check for Empty List**: If the list is empty, the function returns `None` because there are no numbers to compare.\n3. **Initialize Largest**: We start by assuming the first number in the list is the largest.\n4. **Iterate Through List**: We loop through each number in the list.\n5. **Update Largest**: If a number is found that is larger than the current largest, we update the largest number.\n6. **Return Largest**: After iterating through the list, we return the largest number found.\n\n### Example Usage:\nIf you run this program with the list `[10, 20, 5, 30, 40]`, it will output the largest number, which is `40`.\n\n### Key Takeaways:\n- The program iterates through the list only once, making it efficient.\n- It handles the case of an empty list by returning `None`.\n- The function is straightforward and easy to understand."
+    },
+    {
+      "id": "math-linear",
+      "category": "math",
+      "question": "Solve 2x + 3 = 11.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 35.5,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.8,
+        "generation": 21.5,
+        "answer": 21.5,
+        "claims": 31.0,
+        "verification": 35.2,
+        "correction": 35.2,
+        "checks": 35.5,
+        "reliability": 35.5
+      },
+      "words": 226,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "mathematics",
+      "claims": 14,
+      "counts": {
+        "SUPPORTED": 11,
+        "UNCERTAIN": 1,
+        "LIKELY_SUPPORTED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 89,
+      "confidence": 92,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": "correct",
+        "math_summary": "The final result (x = 4) matches SymPy's solution. 8 of 8 written steps recomputed correctly.",
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:mathematics",
+          "passed": true,
+          "detail": "mathematics"
+        },
+        {
+          "check": "number:4",
+          "passed": true,
+          "detail": "looked for 4"
+        }
+      ],
+      "passed": true,
+      "answer": "The equation 2x + 3 = 11 is a simple linear equation. To solve it, we need to isolate x. Here's how we do it step by step:\n\n### Explanation\nThis equation represents a balance where we have 2x + 3 on one side and 11 on the other. We need to get x by itself on one side of the equation.\n\n### Everyday Analogy\nImagine you have 2 groups of objects, and each group has x objects. You also have 3 extra objects. If you add these together, you get 11 objects in total. How many objects are in each group? \n\n### Concrete Example\nLet's solve it step by step:\n1. Subtract 3 from both sides to isolate the term with x: 2x + 3 - 3 = 11 - 3, resulting in 2x = 8.\n2. Now, divide both sides by 2 to solve for x: \\frac{2x}{2} = \\frac{8}{2}, which simplifies to x = 4.\n\n### Calculation\n- Start with 2x + 3 = 11\n- Subtract 3 from both sides: 2x = 8\n- Divide both sides by 2: x = 4\n\n### Key Takeaways\n- The equation 2x + 3 = 11 is solved by isolating x.\n- Subtracting 3 from both sides simplifies the equation to 2x = 8.\n- Dividing both sides by 2 gives the solution x = 4."
+    },
+    {
+      "id": "math-percent",
+      "category": "math",
+      "question": "Calculate 15% of 240.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 14.3,
+      "stages": {
+        "understanding": 2.4,
+        "evidence": 2.4,
+        "generation": 11.9,
+        "answer": 11.9,
+        "claims": 12.7,
+        "verification": 14.0,
+        "correction": 14.0,
+        "checks": 14.3,
+        "reliability": 14.3
+      },
+      "words": 83,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "mathematics",
+      "claims": 5,
+      "counts": {
+        "SUPPORTED": 3,
+        "UNCERTAIN": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 79,
+      "confidence": 66,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": "correct",
+        "math_summary": "The final result (36) matches SymPy's solution. 2 of 2 written steps recomputed correctly.",
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:mathematics",
+          "passed": true,
+          "detail": "mathematics"
+        },
+        {
+          "check": "number:36",
+          "passed": true,
+          "detail": "looked for 36"
+        }
+      ],
+      "passed": true,
+      "answer": "To find 15% of 240, you multiply 240 by 15/100. Here's the calculation:\n\n15% of 240 = 240 × 15/100 = 36\n\nSo, 15% of 240 is 36.\n\n### Key Takeaways\n- To find a percentage of a number, multiply the number by the percentage (in decimal form).\n- 15% of 240 is 36.\n- The percentage change calculation is not needed for this specific question, but it's a useful formula to know: (new value − old value) / old value × 100."
+    },
+    {
+      "id": "math-dice",
+      "category": "math",
+      "question": "What is the probability of rolling a 4 on a fair six-sided die?",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 30.0,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.7,
+        "generation": 17.0,
+        "answer": 17.0,
+        "claims": 27.5,
+        "verification": 30.0,
+        "correction": 30.0,
+        "checks": 30.0,
+        "reliability": 30.0
+      },
+      "words": 178,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "mathematics",
+      "claims": 10,
+      "counts": {
+        "SUPPORTED": 6,
+        "LIKELY_SUPPORTED": 3,
+        "UNCERTAIN": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 80,
+      "confidence": 85,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": "No calculation could be read from the question or the answer.",
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "number:1/6",
+          "passed": true,
+          "detail": "looked for 1/6"
+        }
+      ],
+      "passed": true,
+      "answer": "The probability of rolling a 4 on a fair six-sided die is 1/6. This is because there is one favorable outcome (rolling a 4) and six possible outcomes (rolling a 1, 2, 3, 4, 5, or 6). In percentage terms, this is 16.67%.\n\n### Example\nImagine you have a bag with six slips of paper, each with a different number from 1 to 6 written on it. If you randomly pick one slip, the chance that it has the number 4 on it is the same as having one slip that says 4 and five slips that say something else. The probability is calculated by dividing the number of favorable outcomes (1) by the total number of possible outcomes (6), which gives you 1/6 or approximately 16.67%.\n\n### Key Takeaways\n- The probability of rolling a 4 on a fair six-sided die is 1/6.\n- This can also be expressed as 16.67%.\n- The probability of rolling any specific number (like 4) is always 1 out of the total number of sides on the die (which is 6)."
+    },
+    {
+      "id": "math-probability",
+      "category": "math",
+      "question": "Explain probability.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 39.2,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.7,
+        "generation": 18.1,
+        "answer": 18.1,
+        "claims": 36.3,
+        "verification": 39.2,
+        "correction": 39.2,
+        "checks": 39.2,
+        "reliability": 39.2
+      },
+      "words": 194,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "explanation",
+      "claims": 11,
+      "counts": {
+        "SUPPORTED": 7,
+        "LIKELY_SUPPORTED": 3,
+        "UNCERTAIN": 1
+      },
+      "self_contradictions": 1,
+      "reliability": 76,
+      "confidence": 82,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:explanation",
+          "passed": true,
+          "detail": "explanation"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 76"
+        }
+      ],
+      "passed": true,
+      "answer": "Probability measures how likely an event is, on a scale from 0 (impossible) to 1 (certain). It can also be written as a percentage from 0% to 100%. For example, if you roll a fair six-sided die, the probability of getting a 4 is 1 out of 6, or about 16.7%, because there is one favorable outcome (rolling a 4) and six possible outcomes (rolling a 1, 2, 3, 4, 5, or 6).\n\nAn everyday analogy for probability is flipping a coin. When you flip a coin, there are two possible outcomes: heads or tails. The probability of getting heads is 1 out of 2, or 50%, because there is one favorable outcome (heads) and two possible outcomes (heads or tails).\n\n### Key Takeaways\n- Probability measures the likelihood of an event occurring.\n- It can be expressed as a fraction, a percentage, or a decimal.\n- The probability of an event happening is always between 0 and 1.\n- For example, the probability of rolling a 4 on a fair six-sided die is 1/6 or approximately 16.7%.\n- Probability is often used to predict the likelihood of future events based on past data."
+    },
+    {
+      "id": "compare-tcp-udp",
+      "category": "comparison",
+      "question": "Compare TCP and UDP.",
+      "level": "beginner",
+      "style": "visual",
+      "seconds": 35.1,
+      "stages": {
+        "understanding": 2.4,
+        "evidence": 2.4,
+        "generation": 21.8,
+        "answer": 21.8,
+        "claims": 30.3,
+        "verification": 35.1,
+        "correction": 35.1,
+        "checks": 35.1,
+        "reliability": 35.1
+      },
+      "words": 282,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 14,
+        "LIKELY_SUPPORTED": 3,
+        "UNCERTAIN": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 86,
+      "confidence": 81,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:comparison",
+          "passed": true,
+          "detail": "comparison"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 10 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 86"
+        }
+      ],
+      "passed": true,
+      "answer": "TCP and UDP are both protocols used in the transport layer of the internet to send data between computers. The main difference is that TCP is a connection-oriented protocol, meaning it sets up a connection before sending data, while UDP is connectionless, meaning it sends data without setting up a connection first. TCP ensures that data is sent reliably and in the correct order, but this comes with a higher overhead, which means it can be slower. UDP, on the other hand, is more efficient and faster, but it doesn't guarantee the order or reliability of the data. Think of TCP as a postal service that makes sure your letters get to the right address and in the right order, while UDP is more like a carrier pigeon that just drops the message in the right place, but might get there out of order or not at all.\n\n### Comparison Table\n\n| Feature                     | TCP (Transmission Control Protocol) | UDP (User Datagram Protocol) |\n|------------------------------|---------------------------------------|---------------------------------|\n| Connection                    | Established connection               | No established connection       |\n| Data Delivery Guarantee       | Reliable, ordered delivery             | No guarantees on delivery      |\n| Overhead                      | Higher, for reliability and order      | Lower, for efficiency          |\n| Latency                        | Higher, due to overhead              | Lower, no overhead             |\n| Applications                   | Email, file transfer, web browsing    | Streaming video, VoIP, games    |\n\n### Key Takeaways\n- TCP is used for applications that require reliable data transfer.\n- UDP is suitable for applications where speed is more important than reliability.\n- TCP has a higher overhead, making it slower for less critical tasks.\n- UDP is connectionless, which makes it faster and more efficient for real-time applications."
+    },
+    {
+      "id": "compare-ai-ml",
+      "category": "comparison",
+      "question": "What is the difference between AI and ML?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 75.1,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.6,
+        "generation": 59.9,
+        "answer": 59.9,
+        "claims": 70.4,
+        "verification": 75.1,
+        "correction": 75.1,
+        "checks": 75.1,
+        "reliability": 75.1
+      },
+      "words": 513,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 20,
+      "counts": {
+        "UNCERTAIN": 13,
+        "SUPPORTED": 5,
+        "NOT_VERIFIED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 61,
+      "confidence": 33,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "flag:requires_comparison",
+          "passed": true,
+          "detail": "True"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 3 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 61"
+        }
+      ],
+      "passed": true,
+      "answer": "### Explanation\nAI and ML are often used interchangeably, but they represent different stages in the field of machine learning. AI focuses on creating systems that can perform tasks that typically require human intelligence, such as visual perception, speech recognition, decision-making, and language translation. ML, on the other hand, is a subset of AI that involves training algorithms with data to make predictions or decisions without being explicitly programmed.\n\n### How it works, step by step\n1. **AI**:\n   - AI systems are designed to perform complex tasks that require understanding and reasoning, often by simulating human intelligence.\n   - Example: A self-driving car uses AI to perceive its environment, make decisions, and navigate safely.\n\n2. **ML**:\n   - ML involves training models using large datasets to recognize patterns and make predictions.\n   - Example: A spam filter uses ML to learn from emails labeled as spam or not spam and predict whether new emails are spam.\n\n### Realistic Example\n**AI**: A chatbot that can understand and respond to a wide variety of user queries, including those that are not explicitly programmed into the system.\n\n**ML**: A spam filter that, over time, learns to recognize patterns in emails that are likely to be spam and filters them out.\n\n### Common Mistakes or Misconceptions\n- **AI = ML**: This is a common misconception. AI is a broader concept that includes ML, but ML is a subset of AI.\n- **ML = AI**: This is incorrect as well. ML is a part of AI, but AI encompasses more than just ML.\n\n### Key Takeaways\n- AI is broader and includes various techniques for intelligent behavior.\n- ML is a subset of AI that focuses on training models to make decisions based on data.\n- AI systems can use ML components, but they can also incorporate other methods.\n- AI and ML are not mutually exclusive; they can work together to create more sophisticated systems.\n\n### Comparison Table\n| Feature               | AI                                 | ML                                  |\n|-----------------------|------------------------------------|-------------------------------------|\n| **Scope**             | Broad, encompasses various techniques | Narrow, focuses on learning from data |\n| **Example**           | Self-driving cars, virtual assistants | Spam filters, recommendation systems |\n| **Nature**            | Complex tasks, reasoning, perception | Pattern recognition, decision making |\n| **Training**          | Explicit programming, rule-based systems | Data-driven, machine learning algorithms |\n| **Purpose**           | Intelligent behavior, understanding human tasks | Making predictions, decisions based on data |\n\n### Common Mistakes or Misconceptions\n- **AI = ML**: This is a common misconception. AI is a broader concept that includes ML, but ML is a subset of AI.\n- **ML = AI**: This is incorrect as well. ML is a part of AI, but AI encompasses more than just ML.\n\n### Key Takeaways\n- AI is broader and includes various techniques for intelligent behavior.\n- ML is a subset of AI that focuses on training models to make decisions based on data.\n- AI systems can use ML components, but they can also incorporate other methods.\n- AI and ML are not mutually exclusive; they can work together to create more sophisticated systems."
+    },
+    {
+      "id": "compare-stack-queue",
+      "category": "comparison",
+      "question": "Stack vs Queue",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 34.0,
+      "stages": {
+        "understanding": 2.4,
+        "evidence": 2.5,
+        "generation": 25.6,
+        "answer": 25.6,
+        "claims": 30.4,
+        "verification": 34.0,
+        "correction": 34.0,
+        "checks": 34.0,
+        "reliability": 34.0
+      },
+      "words": 144,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 10,
+      "counts": {
+        "SUPPORTED": 6,
+        "UNCERTAIN": 4
+      },
+      "self_contradictions": 0,
+      "reliability": 78,
+      "confidence": 76,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:comparison",
+          "passed": true,
+          "detail": "comparison"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 6 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 78"
+        }
+      ],
+      "passed": true,
+      "answer": "### Stack vs Queue\n\nHere's a comparison table for stack and queue:\n\n| Feature               | Stack                                 | Queue                                 |\n|-----------------------|---------------------------------------|----------------------------------------|\n| Order of Access       | Last In, First Out (LIFO)            | First In, First Out (FIFO)            |\n| Operations             | Push (add to top), Pop (remove from top) | Enqueue (add to end), Dequeue (remove from front) |\n| Example                | Last book you put on a shelf          | First customer in line at the store     |\n\n### Key Takeaways\n- Stacks and queues are both used to manage collections of items.\n- Stacks work like a stack of plates, where you can only add or remove from the top.\n- Queues work like waiting in line, where you can only add to the end and remove from the front.\n- Both data structures are used in various computer programs to organize data efficiently."
+    },
+    {
+      "id": "explain-overfitting",
+      "category": "explanation",
+      "question": "Why does overfitting happen?",
+      "level": "intermediate",
+      "style": "practical",
+      "seconds": 58.3,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.5,
+        "generation": 38.9,
+        "answer": 38.9,
+        "claims": 48.0,
+        "verification": 52.0,
+        "correction": 58.3,
+        "checks": 58.3,
+        "reliability": 58.3
+      },
+      "words": 512,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "why",
+      "claims": 20,
+      "counts": {
+        "UNCERTAIN": 12,
+        "CONTRADICTED": 1,
+        "SUPPORTED": 4,
+        "LIKELY_SUPPORTED": 2,
+        "NOT_VERIFIED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 60,
+      "confidence": 35,
+      "risk": "HIGH",
+      "corrections": [
+        "kept",
+        "rewritten"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "This means the model memorizes the training data instead of learning the underlying pattern.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: the rewrite is not supported by the evidence."
+        },
+        {
+          "action": "rewritten",
+          "kinds": [
+            "absolute"
+          ],
+          "original": "If the data has a complex underlying relationship that cannot be captured by a linear model, the model will try to fit this relationship perfectly, including all the noise and random fluctuations in the data.",
+          "revised": "If the data has a complex underlying relationship that cannot be captured by a linear model, the model will attempt to fit this relationship as closely as possible, including all the noise and random fluctuations in the data.",
+          "reasons": [
+            "Uses absolute wording (perfectly) that the evidence does not support."
+          ],
+          "note": ""
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "The model memorizes the training data instead of learning the underlying pattern.",
+          "evidence": "Machine learning (ML) is a branch of artificial intelligence in which systems learn patterns from data in order to make predictions or decisions, instead of following only explicitly programmed rules. A machine learning model is trained on examples and then applied to new, unseen data.",
+          "source": "Machine Learning > Definition"
+        }
+      ],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:why",
+          "passed": true,
+          "detail": "why"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "1 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 60"
+        }
+      ],
+      "passed": true,
+      "answer": "Overfitting happens when a machine learning model learns the training data too closely, including its noise and random quirks. This means the model memorizes the training data instead of learning the underlying pattern. Overfitting is more likely when the model is very complex relative to the amount of training data or when there are many irrelevant features in the dataset. This can lead to a large gap between the training accuracy and the validation accuracy, indicating that the model performs well on the training data but poorly on new, unseen data. \n\nTo understand this better, let's consider a simple example with a linear regression model. If the data has a complex underlying relationship that cannot be captured by a linear model, the model will attempt to fit this relationship as closely as possible, including all the noise and random fluctuations in the data. As a result, the model will perform well on the training data but will not generalize well to new data.\n\nOverfitting can be reduced by several methods. One common method is to collect more training data, as having more data helps the model learn the underlying pattern rather than just memorizing the noise. Another method is to use a simpler model, which can prevent the model from overfitting by not allowing it to capture too much complexity. Regularization is another technique that can be used to reduce overfitting by adding a penalty to the loss function for large coefficients, effectively discouraging the model from learning overly complex patterns. Dropout is a regularization technique used in neural networks, where randomly selected neurons are dropped out during training, which helps prevent the model from relying too heavily on any single feature. Early stopping is another method where training is stopped when the performance on the validation set starts to degrade, preventing the model from overfitting. Data augmentation involves creating additional training data by applying random transformations to the existing data, which can help the model generalize better. Lastly, cross-validation is a technique where the training data is split into multiple subsets, and the model is trained and validated multiple times, each time using a different subset of the data. This helps ensure that the model is not overfitting to any particular subset of the data.\n\n### Common Mistakes or Misconceptions\n- **Misconception**: Overfitting is always a bad thing. **Correct Understanding**: Overfitting can sometimes be beneficial, such as in scenarios where the underlying pattern is very complex, and a simple model would not capture it well.\n- **Misconception**: More training data always prevents overfitting. **Correct Understanding**: While more data can help, it is not a guaranteed solution. The model's complexity and the quality of the data are also crucial factors.\n- **Misconception**: Regularization and dropout are the same. **Correct Understanding**: Regularization penalizes large coefficients, while dropout randomly drops out neurons, which can help prevent the model from relying too heavily on any single feature.\n- **Misconception**: Overfitting is only a problem for neural networks. **Correct Understanding**: Overfitting can occur in any type of model, including linear models, decision trees, and ensemble methods."
+    },
+    {
+      "id": "explain-compiler",
+      "category": "explanation",
+      "question": "How does a compiler work?",
+      "level": "advanced",
+      "style": "simple",
+      "seconds": 52.0,
+      "stages": {
+        "understanding": 3.2,
+        "evidence": 3.2,
+        "generation": 37.7,
+        "answer": 37.7,
+        "claims": 49.1,
+        "verification": 51.9,
+        "correction": 51.9,
+        "checks": 52.0,
+        "reliability": 52.0
+      },
+      "words": 452,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "how",
+      "claims": 14,
+      "counts": {
+        "SUPPORTED": 5,
+        "UNCERTAIN": 7,
+        "NOT_VERIFIED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 67,
+      "confidence": 37,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Python code ran without errors in 0.14 s. Output: {'type': 'program', 'body': [\"print('Hello,\", \"World!')\"]}"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:how",
+          "passed": true,
+          "detail": "how"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 67"
+        }
+      ],
+      "passed": true,
+      "answer": "A compiler works by translating high-level programming language code into machine code or another form of code that can be executed directly by a computer. This process involves several stages including lexical analysis, syntactic analysis, semantic analysis, optimization, and code generation. The compiler first breaks down the source code into smaller units (lexemes), then checks the structure and syntax (syntactic analysis), and finally verifies the meaning and context (semantic analysis). After these checks, the compiler optimizes the code to make it more efficient, and finally generates the target code (machine code, bytecode, etc.). The target code is then executed by the computer's runtime environment.\n\n### Edge Cases and Limitations\nCompilers face challenges with certain edge cases such as handling recursive functions, managing large data structures, and dealing with very large numbers. Additionally, they may struggle with certain features of programming languages like macros, inline assembly, or certain forms of metaprogramming. They also have limitations in terms of performance and memory usage, as they need to maintain a complex internal representation of the source code.\n\n### Trade-offs\nThe trade-off between the compiler's optimization capabilities and the programmer's ability to control the generated code is significant. While optimization can lead to more efficient code, it may sometimes introduce bugs or make the code harder to understand. On the other hand, the programmer can have fine-grained control over the generated code, but this often requires more manual effort and can lead to less efficient or less maintainable code.\n\n### Example: A Simple Compiler for a Small Language\nHere is a simplified example of how a compiler might work for a small language, such as a hypothetical language called \"SimpleLang\":\n\n```python\ndef compile_simplelang(source_code):\n    # Step 1: Lexical Analysis\n    tokens = tokenize(source_code)\n    \n    # Step 2: Syntactic Analysis\n    tree = parse(tokens)\n    \n    # Step 3: Semantic Analysis\n    tree = check_semantics(tree)\n    \n    # Step 4: Optimization\n    optimized_tree = optimize(tree)\n    \n    # Step 5: Code Generation\n    machine_code = generate_code(optimized_tree)\n    \n    return machine_code\n\ndef tokenize(source_code):\n    # Simple tokenizer that splits the source code into tokens\n    return source_code.split()\n\ndef parse(tokens):\n    # Simple parser that constructs a tree from the tokens\n    return {'type': 'program', 'body': tokens}\n\ndef check_semantics(tree):\n    # Simple semantic checker that ensures the tree is valid\n    return tree\n\ndef optimize(tree):\n    # Simple optimizer that does nothing (for simplicity)\n    return tree\n\ndef generate_code(tree):\n    # Simple code generator that generates machine code\n    return tree\n\n# Example usage\nsource_code = \"print('Hello, World!')\"\ncompiled_code = compile_simplelang(source_code)\nprint(compiled_code)\n```\n\n### Key Takeaways\n- Compilers perform lexical analysis, syntactic analysis, semantic analysis, optimization, and code generation.\n- They handle edge cases like recursion and large data structures.\n- There is a trade-off between optimization and programmer control.\n- Compilers can be implemented for small languages or as part of larger systems."
+    },
+    {
+      "id": "explain-normalization",
+      "category": "explanation",
+      "question": "Why do we use normalization?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 53.6,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.6,
+        "generation": 39.6,
+        "answer": 39.6,
+        "claims": 50.9,
+        "verification": 53.6,
+        "correction": 53.6,
+        "checks": 53.6,
+        "reliability": 53.6
+      },
+      "words": 469,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "why",
+      "claims": 13,
+      "counts": {
+        "UNCERTAIN": 8,
+        "SUPPORTED": 3,
+        "LIKELY_SUPPORTED": 1,
+        "NOT_VERIFIED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 60,
+      "confidence": 40,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:why",
+          "passed": true,
+          "detail": "why"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 60"
+        }
+      ],
+      "passed": true,
+      "answer": "Normalization in databases is used to reduce data redundancy and improve data consistency. By organizing tables in a way that minimizes data duplication and ensures that each piece of data is stored only once, normalization helps to prevent anomalies such as insertion, update, and deletion anomalies. This leads to more efficient and reliable data storage and retrieval.\n\n### How it works, step by step\nNormalization involves applying a series of normal forms to a database schema. The first normal form (1NF) requires that each column in a table contains atomic values (i.e., indivisible data elements). The second normal form (2NF) ensures that no partial dependencies exist within a table, meaning that every non-key attribute is fully dependent on the primary key. Third normal form (3NF) further ensures that no transitive dependencies exist, meaning that non-key attributes are not dependent on other non-key attributes.\n\n### Realistic Example (with code)\nLet's consider a simple example of a database schema for a library system. Initially, the schema might look like this:\n\n```sql\nCREATE TABLE Books (\n    BookID INT PRIMARY KEY,\n    Title VARCHAR(100),\n    Author VARCHAR(100),\n    ISBN VARCHAR(13)\n);\n```\n\nThis schema has a problem with redundancy. If we want to add a column for the number of copies available, we would need to duplicate the `BookID` column in the `Copies` table:\n\n```sql\nCREATE TABLE Copies (\n    CopyID INT PRIMARY KEY,\n    BookID INT,\n    Copies INT,\n    FOREIGN KEY (BookID) REFERENCES Books(BookID)\n);\n```\n\nInstead, we can normalize this schema to 1NF, 2NF, and 3NF:\n\n#### 1NF: Each column contains atomic values.\n```sql\nCREATE TABLE Books (\n    BookID INT PRIMARY KEY,\n    Title VARCHAR(100)\n);\n\nCREATE TABLE Copies (\n    CopyID INT PRIMARY KEY,\n    BookID INT,\n    Copies INT,\n    FOREIGN KEY (BookID) REFERENCES Books(BookID)\n);\n```\n\n#### 2NF: No partial dependencies.\n```sql\nCREATE TABLE Books (\n    BookID INT PRIMARY KEY,\n    Title VARCHAR(100)\n);\n\nCREATE TABLE Copies (\n    CopyID INT PRIMARY KEY,\n    BookID INT,\n    Copies INT,\n    FOREIGN KEY (BookID) REFERENCES Books(BookID)\n);\n```\n\n#### 3NF: No transitive dependencies.\n```sql\nCREATE TABLE Books (\n    BookID INT PRIMARY KEY,\n    Title VARCHAR(100)\n);\n\nCREATE TABLE Copies (\n    CopyID INT PRIMARY KEY,\n    BookID INT,\n    Copies INT,\n    FOREIGN KEY (BookID) REFERENCES Books(BookID)\n);\n```\n\n### Common Mistakes or Misconceptions\n- **Misconception**: Normalization always means making the database more complex and slower to query.\n- **Correction**: Normalization can improve the efficiency and reliability of data storage and retrieval, but the degree of normalization (e.g., 1NF, 2NF, 3NF) should be chosen based on the specific requirements and usage patterns of the database.\n\n### Key Takeaways\n- Normalization reduces data redundancy and ensures data consistency.\n- It is applied in stages (1NF, 2NF, 3NF) to improve database design.\n- Proper normalization can lead to more efficient and reliable data storage and retrieval.\n- The degree of normalization should be chosen based on the specific needs of the database."
+    },
+    {
+      "id": "broad-photosynthesis",
+      "category": "broad",
+      "question": "Explain photosynthesis in simple terms.",
+      "level": "beginner",
+      "style": "story-based",
+      "seconds": 41.1,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 25.4,
+        "answer": 25.4,
+        "claims": 37.5,
+        "verification": 41.1,
+        "correction": 41.1,
+        "checks": 41.1,
+        "reliability": 41.1
+      },
+      "words": 355,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "explanation",
+      "claims": 13,
+      "counts": {
+        "UNCERTAIN": 6,
+        "LIKELY_SUPPORTED": 2,
+        "SUPPORTED": 4,
+        "NOT_VERIFIED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 68,
+      "confidence": 54,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 68"
+        },
+        {
+          "check": "story",
+          "passed": true,
+          "detail": "story section present"
+        }
+      ],
+      "passed": true,
+      "answer": "### A Quick Story\nImagine you have a garden where you grow some plants. One day, you notice that your plants are growing much better after you start putting some sunlight through a special light bulb. This is because plants use sunlight to make their food, a process called photosynthesis. Let's learn more about this!\n\n### Photosynthesis in Simple Terms\nPhotosynthesis is like a recipe that plants use to make their food. They take sunlight, water from the soil, and carbon dioxide from the air. Using these ingredients, plants make a type of sugar called glucose, which they use for energy. In the process, they also make oxygen, which is the air we need to breathe. So, photosynthesis is like a magical recipe that plants use to make their food and help us breathe at the same time.\n\n### An Everyday Analogy\nThink of photosynthesis as a recipe for making cookies. You need ingredients like flour, sugar, and eggs (which we can think of as carbon dioxide and water from the air). When you put these ingredients in a bowl and mix them with a little sunlight (our recipe's \"sunlight\"), you get cookies (our plants' food). The cookies are like the glucose, and the extra air you get after mixing is like the oxygen that plants make.\n\n### A Concrete Example\nLet's say you have a small plant in your room. This plant uses sunlight to make its food. If you put this plant in a room with no sunlight, the plant won't be able to make its food properly, just like how you can't bake cookies without any ingredients. So, photosynthesis is crucial for plants to grow and stay healthy, just like how ingredients are crucial for baking cookies.\n\n### Key Takeaways\n- Photosynthesis is a process plants use to make their food and produce oxygen.\n- It uses sunlight, water, and carbon dioxide as ingredients.\n- The main product is glucose, which the plant uses for energy.\n- Oxygen is a byproduct of photosynthesis.\n- It's essential for plants to grow and survive, just like how we need food and air to live."
+    },
+    {
+      "id": "broad-inflation",
+      "category": "broad",
+      "question": "Why does inflation occur?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 39.9,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.5,
+        "generation": 30.8,
+        "answer": 30.8,
+        "claims": 35.1,
+        "verification": 39.9,
+        "correction": 39.9,
+        "checks": 39.9,
+        "reliability": 39.9
+      },
+      "words": 410,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "why",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 14,
+        "LIKELY_SUPPORTED": 2,
+        "UNCERTAIN": 4
+      },
+      "self_contradictions": 0,
+      "reliability": 83,
+      "confidence": 73,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:why",
+          "passed": true,
+          "detail": "why"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 83"
+        }
+      ],
+      "passed": true,
+      "answer": "Inflation occurs due to an increase in the money supply relative to the goods and services available in the economy. This can happen through various mechanisms, including demand-pull inflation, cost-push inflation, and monetary policy actions by central banks. Let's break down these causes step by step.\n\n### Causes of Inflation\n\n1. **Demand-Pull Inflation**: This type of inflation happens when there is an increase in demand for goods and services that exceeds the economy's ability to produce them. For example, if consumer spending, government spending, or easy credit (low interest rates) leads to more demand for goods and services than the economy can supply, prices tend to rise. \n\n2. **Cost-Push Inflation**: This occurs when the cost of producing goods and services (input costs) increases, and businesses pass these higher costs onto consumers by raising prices. For instance, if there is a significant increase in the cost of raw materials or labor, businesses might raise their prices to maintain profit margins.\n\n3. **Monetary Policy**: Central banks often use monetary policy to control inflation. By raising interest rates, they make borrowing more expensive, which can reduce demand and help control inflation. Conversely, lowering interest rates can stimulate demand, potentially leading to inflation if the economy is already at full capacity.\n\n### Example\n\nLet's consider an example of demand-pull inflation:\n\n- **Scenario**: A country's central bank lowers interest rates, making borrowing cheaper. As a result, consumers and businesses increase their spending, leading to higher demand for goods and services.\n- **Impact**: The economy's supply of goods and services may not be able to keep up with this increased demand, causing prices to rise.\n- **Result**: Inflation occurs as prices for goods and services go up.\n\n### Common Mistakes or Misconceptions\n\n- **Misconception 1**: Inflation is caused solely by rising prices. While rising prices are a symptom of inflation, it is not the cause. Inflation is primarily caused by an increase in the money supply relative to the economy's productive capacity.\n- **Misconception 2**: Inflation is always bad. While inflation can erode the value of savings and fixed incomes, it can also stimulate economic growth by increasing demand and encouraging spending. However, very high or unpredictable inflation can be harmful.\n\n### Key Takeaways\n\n- Inflation occurs when the money supply increases faster than the economy's ability to produce goods and services.\n- Causes include demand-pull inflation, cost-push inflation, and monetary policy actions.\n- Understanding these causes helps in formulating appropriate economic policies to manage inflation."
+    },
+    {
+      "id": "broad-neural",
+      "category": "broad",
+      "question": "How does a neural network learn?",
+      "level": "intermediate",
+      "style": "visual",
+      "seconds": 53.4,
+      "stages": {
+        "understanding": 2.8,
+        "evidence": 2.9,
+        "generation": 40.3,
+        "answer": 40.3,
+        "claims": 48.5,
+        "verification": 53.4,
+        "correction": 53.4,
+        "checks": 53.4,
+        "reliability": 53.4
+      },
+      "words": 487,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "how",
+      "claims": 21,
+      "counts": {
+        "UNCERTAIN": 12,
+        "LIKELY_SUPPORTED": 4,
+        "SUPPORTED": 5
+      },
+      "self_contradictions": 0,
+      "reliability": 65,
+      "confidence": 46,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "not_run"
+        ],
+        "code_summaries": [
+          "Python code parses; not run because it evaluates generated code."
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:how",
+          "passed": true,
+          "detail": "how"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 65"
+        }
+      ],
+      "passed": true,
+      "answer": "A neural network learns by adjusting the weights of its connections based on the error it makes in its predictions. It does this through a process called backpropagation, which involves comparing the network's output to the actual data and adjusting the weights to minimize the difference. Here's a step-by-step explanation of how this works:\n\n### How It Works, Step by Step\n1. **Forward Pass**: The input data is fed into the network, and the network computes an output. This output is compared to the actual output (the expected result).\n2. **Error Calculation**: The difference between the network's output and the actual output is calculated. This difference is the error.\n3. **Backward Pass**: The error is then propagated backward through the network, and the weights of the connections are adjusted to reduce the error. This is done using an optimization algorithm, such as gradient descent, which calculates the gradient of the error with respect to the weights.\n4. **Weight Update**: The weights are updated in the direction that reduces the error, and this process is repeated for each training example and for many epochs (full passes through the training set).\n\n### Realistic Example (with Code)\nLet's consider a simple example using a neural network for a binary classification problem. We'll use Python and the Keras library to build and train a neural network.\n\n```python\nimport numpy as np\nfrom keras.models import Sequential\nfrom keras.layers import Dense\nfrom keras.optimizers import Adam\n\n# Example: Binary classification problem\nX = np.array([[0, 0], [0, 1], [1, 0], [1, 1]], dtype=float)\ny = np.array([0, 1, 1, 0], dtype=int)\n\n# Build the model\nmodel = Sequential()\nmodel.add(Dense(2, input_dim=2, activation='sigmoid'))  # Hidden layer\nmodel.add(Dense(1, activation='sigmoid'))  # Output layer\n\n# Compile the model\nmodel.compile(optimizer=Adam(), loss='binary_crossentropy', metrics=['accuracy'])\n\n# Train the model\nmodel.fit(X, y, epochs=1000, verbose=0)\n\n# Predict\npredictions = model.predict(X)\npredictions = [1 if pred > 0.5 else 0 for pred in predictions]\nprint(predictions)\n```\n\n### Common Mistakes or Misconceptions\n- **Overfitting**: Neural networks can easily overfit to the training data, especially if the model is too complex. Techniques like dropout, early stopping, and regularization can help mitigate this.\n- **Underfitting**: If the model is too simple, it may underfit the data, meaning it won't capture the underlying patterns. Increasing the model complexity or adding more layers can help.\n- **Learning Rate**: The learning rate determines how much the weights are updated during each iteration. If it's too high, the model might overshoot the minimum error and diverge. If it's too low, the model will take too many iterations to converge, making training slow.\n\n### Key Takeaways\n- Neural networks learn by minimizing the difference between predicted outputs and actual outputs.\n- The process involves forward and backward passes, error calculation, and weight updates.\n- Techniques like normalization and regularization help improve the performance and stability of the network.\n- Overfitting and underfitting are common issues that can be addressed with appropriate model complexity and training techniques."
+    },
+    {
+      "id": "broad-cloud",
+      "category": "broad",
+      "question": "What are the advantages and disadvantages of cloud computing?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 69.5,
+      "stages": {
+        "understanding": 2.9,
+        "evidence": 2.9,
+        "generation": 53.2,
+        "answer": 53.2,
+        "claims": 65.2,
+        "verification": 69.5,
+        "correction": 69.5,
+        "checks": 69.5,
+        "reliability": 69.5
+      },
+      "words": 635,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "advantages_disadvantages",
+      "claims": 20,
+      "counts": {
+        "UNCERTAIN": 12,
+        "LIKELY_SUPPORTED": 4,
+        "NOT_VERIFIED": 1,
+        "SUPPORTED": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 58,
+      "confidence": 34,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "intent:advantages_disadvantages",
+          "passed": true,
+          "detail": "advantages_disadvantages"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 58"
+        }
+      ],
+      "passed": true,
+      "answer": "### Advantages of Cloud Computing\nCloud computing provides several benefits, making it a popular choice for businesses and individuals. One of the primary advantages is the reduction in upfront hardware costs. Instead of purchasing and maintaining expensive servers and storage systems, users can rent these resources on a pay-as-you-go basis. This model turns capital expenses into operating expenses, which can be more predictable and manageable.\n\nAnother significant advantage is the ability to scale resources quickly to match demand. Cloud providers allow users to easily add or remove computing resources like servers, storage, and bandwidth, all without needing to invest in additional hardware. This flexibility is particularly useful for businesses that experience fluctuating workloads, as it can help avoid over-provisioning, which can lead to wasted resources and increased costs.\n\nCloud computing also offers convenience and accessibility. Users can access their cloud-based services from anywhere with an internet connection, using any device with a web browser. This eliminates the need for users to maintain their own servers and software, reducing the complexity and maintenance overhead. Additionally, cloud providers often offer services in multiple regions, which can improve availability and reach, ensuring that users can access their data and applications even when they are geographically dispersed.\n\n### Disadvantages of Cloud Computing\nDespite its benefits, cloud computing also comes with some disadvantages. One of the most notable is the dependency on internet connectivity. Cloud services rely on stable and fast internet connections, which can lead to unexpected cost increases if the user's internet service is unreliable or if the provider's network experiences outages. This can be particularly problematic for businesses that require a high level of uptime for their cloud services.\n\nAnother disadvantage is the potential for higher costs compared to owning and maintaining hardware. While cloud services can be cost-effective for some workloads, they may not be the most economical for others, especially for steady, predictable workloads. In such cases, the cost of cloud services might exceed the cost of purchasing and maintaining hardware, which can be a significant drawback.\n\nCustomers also have less direct control over the infrastructure. While cloud providers manage much of the hardware maintenance, users are responsible for configuring their own resources, data, and access. This can be a challenge, especially for those who are not familiar with the technical aspects of cloud computing. Additionally, moving between different cloud providers can be difficult, a process known as vendor lock-in. This can limit a user's flexibility and make it harder to switch to a different provider if needed.\n\nSecurity and compliance are also shared responsibilities. While cloud providers secure the underlying infrastructure, users are responsible for configuring their own resources, data, and access correctly. This can lead to security vulnerabilities if users do not follow best practices for securing their cloud environments. Furthermore, outages at a provider can affect many customers at once, which can disrupt services and cause significant downtime.\n\n### Common Mistakes or Misconceptions\n- **Overlooking Costs**: Users often underestimate the potential cost implications of cloud computing, especially for workloads that do not scale efficiently. This can lead to unexpected expenses and financial strain.\n- **Ignoring Security**: The shared responsibility model for security can lead to misconceptions about who is responsible for protecting data and applications. Users might assume that cloud providers handle all security concerns, which can be a false sense of security.\n- **Ignoring Vendor Lock-In**: The difficulty of switching between cloud providers can be overlooked, leading to a lack of flexibility and potential long-term financial commitments.\n- **Overlooking Control**: Users might underestimate their need for control over their cloud environment, which can lead to security and compliance issues if not managed properly.\n\nBy understanding both the advantages and disadvantages of cloud computing, users can make informed decisions and mitigate potential risks, ensuring a more effective and secure cloud computing experience."
+    },
+    {
+      "id": "level-beginner",
+      "category": "personalization",
+      "question": "What is recursion?",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 33.1,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 19.5,
+        "answer": 19.5,
+        "claims": 30.9,
+        "verification": 33.1,
+        "correction": 33.1,
+        "checks": 33.1,
+        "reliability": 33.1
+      },
+      "words": 258,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 9,
+      "counts": {
+        "SUPPORTED": 3,
+        "UNCERTAIN": 5,
+        "LIKELY_SUPPORTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 64,
+      "confidence": 47,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 64"
+        }
+      ],
+      "passed": true,
+      "answer": "Recursion is when a function or method solves a problem by solving a smaller version of the same problem. It's like solving a puzzle by breaking it down into smaller pieces and solving each piece. For example, imagine you have a big pile of blocks, and you want to count them. Instead of counting each block one by one, you could count smaller piles of blocks and then add them up. That's a simple way to think about recursion.\n\n### Everyday Analogy\nThink of a game where you have to draw a picture of a house. Instead of drawing the whole house at once, you could draw the house, then draw a smaller house inside it, and then draw a tiny house inside that. You keep doing this until you can't draw any smaller houses. This way, you're using recursion to draw the house.\n\n### Concrete Example\nLet's say you want to calculate the factorial of a number. The factorial of a number is the product of all positive integers less than or equal to that number. For example, the factorial of 5 (written as 5!) is 5 × 4 × 3 × 2 × 1 = 120. A recursive way to calculate the factorial is to say that the factorial of a number n is n times the factorial of (n-1). So, to find 5!, you would calculate 5 × 4!, and to find 4!, you would calculate 4 × 3!, and so on, until you reach a number you know, like 1! which is just 1."
+    },
+    {
+      "id": "level-intermediate",
+      "category": "personalization",
+      "question": "What is recursion?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 64.3,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 49.2,
+        "answer": 49.2,
+        "claims": 59.8,
+        "verification": 63.1,
+        "correction": 63.1,
+        "checks": 64.3,
+        "reliability": 64.3
+      },
+      "words": 527,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 19,
+      "counts": {
+        "SUPPORTED": 5,
+        "UNCERTAIN": 10,
+        "NOT_VERIFIED": 2,
+        "LIKELY_SUPPORTED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 64,
+      "confidence": 41,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran",
+          "ran"
+        ],
+        "code_summaries": [
+          "Python code ran without errors in 0.18 s. Output: (no output)",
+          "Java code ran without errors in 0.22 s. Output: 120"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 64"
+        }
+      ],
+      "passed": true,
+      "answer": "Recursion is a technique in programming where a function or method solves a problem by calling itself with a smaller or simpler version of the same problem. This process continues until a base case is reached, which is a problem simple enough to solve without further recursion. Recursion is often used to break down complex problems into smaller, more manageable parts.\n\n### How Recursion Works\nLet's consider a simple example of a recursive function to calculate the factorial of a number. The factorial of a non-negative integer n, denoted by n!, is the product of all positive integers less than or equal to n. For instance, 5! = 5 × 4 × 3 × 2 × 1 = 120.\n\nHere’s how we can implement a recursive function to calculate the factorial of a number:\n\n```python\ndef factorial(n):\n    # Base case: if n is 0 or 1, return 1\n    if n == 0 or n == 1:\n        return 1\n    # Recursive case: n! = n * (n-1)!\n    else:\n        return n * factorial(n - 1)\n```\n\n### Example in Python\nThe above code defines a recursive function `factorial(n)`. When called with an integer `n`, it checks if `n` is 0 or 1, in which case it returns 1. If `n` is greater than 1, the function calls itself with `n-1`, multiplying the result by `n`. This process continues until `n` reaches 1, at which point the recursion stops and the function returns the final result.\n\n### Realistic Example in Java\nIn Java, a recursive method to calculate the factorial of a number might look like this:\n\n```java\npublic class Factorial {\n    public static void main(String[] args) {\n        System.out.println(factorial(5)); // Output: 120\n    }\n\n    public static int factorial(int n) {\n        if (n == 0 || n == 1) {\n            return 1;\n        } else {\n            return n * factorial(n - 1);\n        }\n    }\n}\n```\n\n### Common Mistakes or Misconceptions\n- **Overuse of Recursion:** Recursion can be less efficient than iterative solutions because of the overhead of function calls. It can also lead to stack overflow errors if the recursion depth is too large.\n- **Incorrect Base Case:** Failing to define an appropriate base case can result in infinite recursion, where the function calls itself indefinitely without reaching a stopping point.\n- **Complexity Increase:** Recursive solutions might be more complex to understand and implement compared to iterative solutions, especially for beginners.\n- **Performance Issues:** Recursive algorithms can be slower than iterative ones, particularly for large inputs, due to the overhead of function calls and potential stack overflow issues.\n- **Misunderstanding of Recursive vs. Iterative:** Some people might think that every problem can be solved recursively, which is not always the case. Some problems are better suited for iterative solutions, as they avoid the overhead of function calls and can be more efficient.\n\n### Conclusion\nRecursion is a powerful technique in programming that allows functions to solve problems by breaking them down into smaller, simpler problems. While it can be a very elegant and concise way to solve certain problems, it is important to understand when and how to use it effectively to avoid common pitfalls such as infinite recursion, inefficiency, and complexity."
+    },
+    {
+      "id": "level-advanced",
+      "category": "personalization",
+      "question": "What is recursion?",
+      "level": "advanced",
+      "style": "simple",
+      "seconds": 33.0,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.7,
+        "generation": 21.0,
+        "answer": 21.0,
+        "claims": 30.8,
+        "verification": 33.0,
+        "correction": 33.0,
+        "checks": 33.0,
+        "reliability": 33.0
+      },
+      "words": 236,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 12,
+      "counts": {
+        "UNCERTAIN": 6,
+        "NOT_VERIFIED": 2,
+        "SUPPORTED": 4
+      },
+      "self_contradictions": 0,
+      "reliability": 65,
+      "confidence": 39,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "checks": [
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 65"
+        }
+      ],
+      "passed": true,
+      "answer": "Recursion is a powerful programming technique where a function or method solves a problem by breaking it down into smaller instances of the same problem. This process involves the function calling itself with a modified input until a base case is reached. The base case is a condition where the function does not call itself and the recursion stops. Understanding recursion is crucial because it allows for elegant and concise solutions to problems that can be naturally divided into similar subproblems. In Java, a recursive method is one that calls itself directly or indirectly. This technique is often used in algorithms for tasks such as traversing tree structures, searching, and sorting. Recursion can be implemented in various ways, including using base cases, recursive calls, and sometimes, helper functions or iterative solutions to avoid stack overflow errors. Recursion is not always the most efficient approach, especially for problems that can be solved iteratively. For instance, a naive recursive Fibonacci implementation recomputes the same values many times, leading to exponential time complexity. Therefore, optimization techniques such as memoization (caching results) or using an iterative approach can be applied to improve performance. Edge cases, such as handling edge values or null inputs, are also important to consider in recursive functions to ensure they behave correctly and safely. Recursion is a fundamental concept in computer science and is used in many areas, including algorithm design, functional programming, and mathematical proofs."
+    }
+  ]
+}

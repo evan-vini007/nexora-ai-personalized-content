@@ -26,6 +26,7 @@ import tempfile
 import time
 
 RUN_TIMEOUT_SECONDS = 10
+TIMED_OUT = "did not finish within"
 COMPILE_TIMEOUT_SECONDS = 60
 MAX_OUTPUT_CHARS = 1200
 MAX_BLOCKS = 3
@@ -46,7 +47,8 @@ NOT_RUN_PATTERNS = {
          r"pathlib|ctypes|multiprocessing|threading|asyncio|signal|pickle|tempfile|"
          r"glob|webbrowser|smtplib|ftplib)\b", "uses system, file or network modules"),
         (r"\bopen\s*\(", "opens files"),
-        (r"\b(eval|exec|compile|__import__)\s*\(", "evaluates generated code"),
+        # Built-ins only: Keras's model.compile(...) is not compile().
+        (r"(?<![\w.])(?<!def )(eval|exec|compile|__import__)\s*\(", "evaluates generated code"),
         (r"\binput\s*\(", "waits for keyboard input"),
         (r"\bwhile\s+True\b", "has an unbounded loop"),
     ],
@@ -59,14 +61,18 @@ NOT_RUN_PATTERNS = {
     ],
     "javascript": [
         (r"\brequire\s*\(|\bimport\s+.*\bfrom\b|\bprocess\.|\bfetch\s*\(", "uses modules, the process or the network"),
-        (r"\beval\s*\(|\bFunction\s*\(", "evaluates generated code"),
+        (r"(?<![\w.])eval\s*\(|\bnew\s+Function\s*\(", "evaluates generated code"),
         (r"\bwhile\s*\(\s*true\s*\)", "has an unbounded loop"),
     ],
 }
 
 
+LOCAL_PATH = re.compile(r"""\s*\(?(?:[A-Za-z]:\\|/(?:home|Users|usr)/)[^)'"\n]*\)?""")
+
+
 def _clip(text):
-    text = (text or "").strip()
+    # File paths would reveal the user's folders (and user name) on the page.
+    text = LOCAL_PATH.sub("", text or "").strip()
     return text if len(text) <= MAX_OUTPUT_CHARS else text[:MAX_OUTPUT_CHARS] + " …"
 
 
@@ -74,7 +80,11 @@ def _environment():
     """Minimal environment: enough for the interpreter, nothing else."""
 
     keep = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "JAVA_HOME", "LANG")
-    return {k: v for k, v in os.environ.items() if k.upper() in keep}
+    env = {k: v for k, v in os.environ.items() if k.upper() in keep}
+    # Plots are drawn off-screen: plt.show() must not open a window on
+    # the machine running Nexora (it would also block until closed).
+    env["MPLBACKEND"] = "Agg"
+    return env
 
 
 def _run(command, folder, timeout):
@@ -86,7 +96,7 @@ def _run(command, folder, timeout):
         )
         return done.returncode, done.stdout, done.stderr, round(time.perf_counter() - started, 2)
     except subprocess.TimeoutExpired as error:
-        return None, error.stdout or "", f"stopped after {timeout} s", timeout
+        return None, error.stdout or "", f"{TIMED_OUT} {timeout} s", timeout
 
 
 def _strip_path(line, offset=0):
@@ -148,6 +158,28 @@ JAVA_METHOD = re.compile(r"^\s*(?:(?:public|private|protected|static|final|abstr
                          r"[\w<>\[\],\s]+\s+\w+\s*\([^)]*\)\s*(?:throws[\w\s,]+)?\{", re.MULTILINE)
 
 
+TOP_LEVEL_PUBLIC = re.compile(
+    r"^public\s+((?:abstract\s+|final\s+|sealed\s+)*(?:class|interface|enum|record)\s+(\w+))",
+    re.MULTILINE,
+)
+
+
+def _one_public_type(code):
+    """
+    Tutorial snippets often put several public classes in one block
+    (Animal, Dog, Main); Java wants one file each. Only the class with
+    main (or the first) stays public, which changes nothing else.
+    """
+
+    types = TOP_LEVEL_PUBLIC.findall(code)
+    if len(types) < 2:
+        return code
+
+    keep = _java_main_class(code, types[0][1])
+    return TOP_LEVEL_PUBLIC.sub(
+        lambda m: m.group(0) if m.group(2) == keep else m.group(1), code)
+
+
 def _java_sources(code):
     """
     The source to compile, as (label, source, line_offset) attempts.
@@ -193,7 +225,7 @@ def _check_java(code, folder, execute):
         result["compiled"] = {"ok": None, "detail": "javac is not installed"}
         return result
 
-    attempts = _java_sources(code)
+    attempts = _java_sources(_one_public_type(code))
     first_error = None
 
     for label, source, offset in attempts:
@@ -319,6 +351,9 @@ def check_code(markdown, execute=True):
     return results
 
 
+MISSING_MODULE = re.compile(r"ModuleNotFoundError: No module named '([\w.]+)'")
+
+
 def _summarise(block):
 
     syntax, compiled, executed = block["syntax"], block["compiled"], block["executed"]
@@ -331,6 +366,17 @@ def _summarise(block):
     elif executed and executed.get("ok") is True:
         out = executed.get("output") or "(no output)"
         block.update(status="ran", summary=f"{label} code ran without errors in {executed['seconds']} s. Output: {out}")
+    elif executed and executed.get("exit_code") is None and TIMED_OUT in (executed.get("error") or ""):
+        block.update(status="not_run",
+                     summary=f"{label} code {'compiles' if compiled else 'parses'}; it {executed['error']} "
+                             "and was stopped, so whether it runs correctly is not judged.")
+    elif executed and executed.get("ok") is False and MISSING_MODULE.search(executed.get("error") or ""):
+        # A library missing on this machine says nothing about the code;
+        # a missing name in an installed library (ImportError) does.
+        module = MISSING_MODULE.search(executed["error"]).group(1)
+        block.update(status="not_run",
+                     summary=f"{label} code parses; it could not be run here because it needs "
+                             f"'{module}', which is not installed.")
     elif executed and executed.get("ok") is False:
         why = executed.get("error") or f"exit code {executed.get('exit_code')}"
         started = "compiled" if block["language"] == "java" else "parsed"

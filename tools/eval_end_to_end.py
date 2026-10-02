@@ -292,6 +292,8 @@ def main():
         for c in claims:
             counts[c.get("status")] = counts.get(c.get("status"), 0) + 1
         correction = data.get("correction") or {}
+        app_checks = (content.get("checks") if isinstance(content, dict) else None) or {}
+        math = app_checks.get("math") or {}
 
         outcomes = []
         if error:
@@ -327,6 +329,15 @@ def main():
                  "source": (c.get("evidence") or {}).get("heading")}
                 for c in claims if c.get("status") == "CONTRADICTED"
             ],
+            # The app's own code and maths checks (backend/deterministic.py),
+            # recorded to compare with the evaluation's independent checks.
+            "app_checks": {
+                "code": [b.get("status") for b in app_checks.get("code", [])],
+                "code_summaries": [b.get("summary") for b in app_checks.get("code", [])],
+                "math_final": (math.get("final") or {}).get("status"),
+                "math_summary": math.get("summary"),
+                "wrong_steps": len(math.get("wrong_steps") or []),
+            },
             "checks": outcomes,
             "passed": all(o["passed"] for o in outcomes),
             "answer": answer,
@@ -353,6 +364,15 @@ def main():
     write_report(llm.model, results, group, gpu, tag=args.tag)
 
 
+def exact_text(app_checks):
+    parts = [f"code {status}" for status in app_checks.get("code") or []]
+    if app_checks.get("math_final"):
+        parts.append(f"result {app_checks['math_final']}")
+    if app_checks.get("wrong_steps"):
+        parts.append(f"{app_checks['wrong_steps']} wrong steps")
+    return ", ".join(parts) or "-"
+
+
 def write_report(model, results, group, gpu=None, partial=False, tag=""):
 
     out_dir = os.path.join(ROOT, "evaluation")
@@ -372,8 +392,8 @@ def write_report(model, results, group, gpu=None, partial=False, tag=""):
         f"{'PARTIAL RUN: ' if partial else ''}{passed} of {len(results)} questions passed every check. "
         f"GPU at start: {gpu or 'unknown'} (shared with any other running Nexora server).",
         "",
-        "| Question | Category | Checks | Time | Words | Claims (S/L/U/C/N) | Reliability | Confidence | Risk | Corrections |",
-        "|---|---|---|---|---|---|---|---|---|---|",
+        "| Question | Category | Checks | Time | Words | Claims (S/L/U/C/N) | Reliability | Confidence | Risk | Corrections | Code & maths (app) |",
+        "|---|---|---|---|---|---|---|---|---|---|---|",
     ]
     for r in results:
         c = r["counts"]
@@ -386,7 +406,7 @@ def write_report(model, results, group, gpu=None, partial=False, tag=""):
             f"| {r['question']} ({r['level']}, {r['style']}) | {r['category']} | {checks} | "
             f"{r['seconds']} s | {r['words']} | {r['claims']} ({counts}) | "
             f"{r['reliability']} | {r['confidence']} | {r['risk']} | "
-            f"{', '.join(r['corrections']) or '-'} |")
+            f"{', '.join(r['corrections']) or '-'} | {exact_text(r.get('app_checks') or {})} |")
 
     if group:
         lines += ["", f"Personalization: {group['check']}: "

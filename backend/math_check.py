@@ -24,12 +24,13 @@ from fractions import Fraction
 import sympy
 from sympy.parsing.sympy_parser import (
     convert_xor,
+    factorial_notation,
     implicit_multiplication_application,
     parse_expr,
     standard_transformations,
 )
 
-TRANSFORMS = standard_transformations + (implicit_multiplication_application, convert_xor)
+TRANSFORMS = standard_transformations + (implicit_multiplication_application, convert_xor, factorial_notation)
 
 MAX_STEPS = 40
 PARSE_MAX_CHARS = 120
@@ -98,7 +99,7 @@ def parse(expression, variables=(), evaluate=True):
 
 # A run of maths: numbers, single-letter variables, operators, brackets.
 MATH_RUN = re.compile(
-    r"(?:(?<![A-Za-z])(?:sqrt|[a-z])(?![A-Za-z])|\d+(?:\.\d+)?|[ \t+\-*/^()=≈.])+"
+    r"(?:(?<![A-Za-z])(?:sqrt|[a-z])(?![A-Za-z])|\d+(?:\.\d+)?!?|[ \t+\-*/^()=≈.])+"
 )
 
 
@@ -111,7 +112,8 @@ ADJACENT_OPERANDS = re.compile(r"(?<=[\w)])\s+(?=[\w(])")
 def math_runs(line):
     for match in MATH_RUN.finditer(line):
         for run in ADJACENT_OPERANDS.split(match.group(0)):
-            run = run.strip(" \t.")
+            # A "!" ending the run is punctuation ("so x = 4!"), not 4!.
+            run = run.strip(" \t.").rstrip("!").strip()
             if "=" in run or "≈" in run:
                 yield run
 
@@ -263,6 +265,9 @@ def without_code(answer):
     return CODE_SPAN.sub(lambda m: " " * len(m.group(0)), answer or "")
 
 
+LIST_NUMBER = re.compile(r"(?m)^\s*\d{1,2}[.)]\s+(?=\S)")
+
+
 def find_steps(answer, variables=()):
     """
     Every "left = right" written in the answer that parses as maths:
@@ -271,7 +276,8 @@ def find_steps(answer, variables=()):
     """
 
     steps = []
-    text = normalise(without_code(answer))
+    # "1. 2x + 3 = 11": list numbers are not part of the maths.
+    text = LIST_NUMBER.sub(lambda m: " " * len(m.group(0)), normalise(without_code(answer)))
 
     for line_start, line in _lines(text):
         for run in math_runs(line):
@@ -370,6 +376,13 @@ def check_steps(steps):
     return correct, wrong
 
 
+def _same_number(a, b):
+    try:
+        return abs(complex(sympy.N(a)) - complex(sympy.N(b))) <= 1e-9 * max(1.0, abs(complex(sympy.N(b))))
+    except (TypeError, ValueError):
+        return a == b
+
+
 def check_equation_steps(steps, problem):
     """Rearranged equations must keep the original solutions."""
 
@@ -392,7 +405,9 @@ def check_equation_steps(steps, problem):
         except Exception:  # noqa: BLE001
             continue
         entry = {"text": step["text"], "position": step["position"]}
-        if expected <= found or found == expected:
+        # Compared as numbers: 4.0 from "1.5x = 6" is the solution 4.
+        if all(any(_same_number(e, f) for f in found) for e in expected) and \
+                all(any(_same_number(f, e) for e in expected) for f in found):
             correct.append(entry)
         else:
             entry["correct_value"] = ", ".join(f"{x} = {pretty(v)}" for v in sorted(expected, key=str))

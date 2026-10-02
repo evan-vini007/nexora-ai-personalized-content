@@ -69,8 +69,9 @@ def test_long_running_code_is_stopped(monkeypatch):
     [block] = check_code(fence("python", "x = 0\nwhile x >= 0:\n    x += 1"))
 
     assert block["executed"]["ok"] is False
-    assert "stopped after 1 s" in block["executed"]["error"]
-    assert block["status"] == "failed"
+    assert "did not finish within 1 s" in block["executed"]["error"]
+    # Slow is not wrong: the run is inconclusive, not a failure.
+    assert block["status"] == "not_run"
 
 
 def test_code_runs_in_an_empty_temporary_folder():
@@ -316,3 +317,56 @@ def test_generate_reports_checks_for_an_answer_with_code(client):
     assert checks["code"], "the rule-based Java answer contains code"
     exact = [c for c in data["claims"]["claims"] if c.get("method") == "deterministic"]
     assert len(exact) == len(checks["code"])
+
+
+def test_library_methods_named_like_builtins_are_not_screened():
+    [block] = check_code(fence("python", "class M:\n    def compile(self, **k):\n        return 'ok'\nprint(M().compile(loss='mse'))"))
+    assert block["status"] == "ran"
+    assert block["executed"]["output"] == "ok"
+
+
+def test_missing_library_is_not_run_but_missing_name_is_a_failure():
+    [block] = check_code(fence("python", "import nexora_no_such_module\nprint(1)"))
+    assert block["status"] == "not_run"
+    assert "nexora_no_such_module" in block["summary"]
+    [claim] = code_claims([block])
+    assert claim["status"] == "SUPPORTED" and "valid Python" in claim["text"]
+
+    [block] = check_code(fence("python", "from json import load_spam"))
+    assert block["status"] == "failed"
+
+
+def test_factorials_are_read_but_a_final_exclamation_is_not():
+    result = check_math("Explain dice odds",
+                        "The chance is 6/6 × 5/5 × 4/4 × 3/3 × 2/2 × 1/1 = 1/6 × 5!/4! = 5/6.")
+    assert [s["text"] for s in result["wrong_steps"]][0].endswith("5!/4!")
+
+    assert check_math("Solve 2x + 3 = 11", "So x = 4!")["final"]["status"] == "correct"
+
+
+def test_plots_do_not_open_windows():
+    pytest.importorskip("matplotlib")
+    code = "import matplotlib.pyplot as plt\nplt.plot([1, 2])\nplt.show()\nprint('done')"
+    [block] = check_code(fence("python", code))
+    assert block["status"] == "ran" and block["executed"]["output"] == "done"
+
+
+@pytest.mark.skipif(not shutil.which("javac"), reason="javac not installed")
+def test_several_public_classes_in_one_snippet_compile():
+    code = (
+        'public class Animal { void sound() { System.out.println("..."); } }\n'
+        'public class Dog extends Animal { void sound() { System.out.println("Woof"); } }\n'
+        'public class Main { public static void main(String[] a) { new Dog().sound(); } }'
+    )
+    [block] = check_code(fence("java", code))
+    assert block["status"] == "ran" and block["executed"]["output"] == "Woof"
+
+
+def test_list_numbers_are_not_read_as_maths():
+    answer = "### Steps\n\n1. 2x + 3 = 11\n2. Subtract 3: 2x = 8\n3. Divide by 2: x = 4"
+    result = check_math("Solve 2x + 3 = 11.", answer)
+    assert result["wrong_steps"] == []
+    assert result["final"]["status"] == "correct"
+    assert check_sentence("Solve 2x + 3 = 11.", "1. 2x + 3 = 11")["wrong"] == []
+
+
