@@ -216,6 +216,31 @@ def test_model_claims_with_new_content_are_rejected():
     assert result["claims"][0]["extraction"] == "rules"
 
 
+def test_simple_sentences_are_not_sent_to_the_model():
+    llm = SplitLLM({"items": []})
+
+    result = extract_claims(
+        "UDP has an eight byte header. DNS usually runs over UDP.",
+        subject="UDP", llm=llm)
+
+    assert llm.calls == 0
+    assert len(result["claims"]) == 2
+
+
+@pytest.mark.parametrize("sentence", [
+    "It retransmits lost segments.",
+    "TCP is reliable; UDP is not.",
+    "TCP is connection-oriented and uses a three-way handshake.",
+    "TCP establishes a connection, meaning both sides agree first.",
+])
+def test_compound_or_referring_sentences_are_sent(sentence):
+    llm = SplitLLM({"items": []})
+
+    extract_claims(sentence, subject="TCP", llm=llm)
+
+    assert llm.calls == 1
+
+
 def test_invalid_model_output_falls_back_to_rules():
     result = extract_claims(ANSWER, subject="TCP", llm=SplitLLM("not json"))
 

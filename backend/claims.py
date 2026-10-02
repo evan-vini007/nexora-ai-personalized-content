@@ -341,6 +341,33 @@ MIN_GROUNDED_WORDS = 0.75
 MIN_SENTENCE_COVERAGE = 0.6
 
 
+LEADING_REFERENCE = re.compile(
+    r"^(it|its|this|these|that|those|they|their|them|both|he|she|"
+    r"such|the latter|the former)\b",
+    re.IGNORECASE
+)
+
+COMPOUND = re.compile(r";|, (and|but|while|whereas|which|meaning|ensuring)\b|\band also\b")
+
+
+def needs_decomposition(sentence):
+    """
+    True when a sentence is unlikely to be a single self-contained
+    claim: it starts with a reference to something earlier, joins
+    several statements, or is long.
+    """
+
+    words = len(sentence.split())
+
+    return bool(
+        LEADING_REFERENCE.search(sentence)
+        or COMPOUND.search(sentence)
+        # "X is A and does B": two facts joined without a comma.
+        or (words >= 8 and re.search(r"\band\b", sentence))
+        or words > 22
+    )
+
+
 def model_decomposition(sentences, subject, llm):
     """
     Returns {sentence_index: [claims]} for the sentences the model
@@ -466,11 +493,16 @@ def extract_claims(markdown, subject="", llm=None):
             else:
                 candidates.append((sentence, section, block, None))
 
-    # Model decomposition for prose sentences (table rows are already
-    # one claim per cell).
+    # Model decomposition only for prose sentences that need it (table
+    # rows are already one claim per cell, and short self-contained
+    # sentences are atomic already). On a laptop GPU this step costs
+    # about half a second per sentence.
     model_claims = {}
     model_error = None
-    prose = [i for i, c in enumerate(candidates) if c[3] is None]
+    prose = [
+        i for i, c in enumerate(candidates)
+        if c[3] is None and needs_decomposition(c[0])
+    ]
 
     if llm is not None and prose:
         try:

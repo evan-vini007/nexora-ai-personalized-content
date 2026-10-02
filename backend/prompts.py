@@ -18,24 +18,40 @@ ACCURACY_RULES = """Accuracy rules (these override everything else):
 - Stories, analogies and interest-based examples are illustrations: they must not add facts that the explanation does not support."""
 
 
+# Word range per level. Enforced after generation: an answer far below
+# its minimum is regenerated once (see answering.py).
+LEVEL_WORDS = {
+    "beginner": (250, 400),
+    "intermediate": (350, 550),
+    "advanced": (450, 700),
+}
+
+# Each level lists what the answer must contain, not just how long it
+# is: small models ignore length targets but follow checklists better.
 LEVEL_GUIDANCE = {
     "beginner": (
         "Audience: a beginner. Use simple, everyday vocabulary and define "
-        "every technical term the first time it appears. Include one "
-        "everyday analogy and one concrete example. Avoid formulas and "
-        "jargon unless the question needs them. Length: about 250-400 words."
+        "every technical term the first time it appears. Avoid formulas "
+        "and jargon unless the question needs them.\n"
+        "The answer must include: (1) a plain-language explanation of what "
+        "it is; (2) one everyday analogy; (3) one concrete example."
     ),
     "intermediate": (
         "Audience: an intermediate learner who knows the basics of the "
-        "field. Use correct technical terminology with short definitions, "
-        "explain how it works, give a realistic example, and mention one "
-        "or two common mistakes. Length: about 350-550 words."
+        "field. Use correct technical terminology with short definitions.\n"
+        "The answer must include: (1) a precise explanation; (2) how it "
+        "works, step by step; (3) a realistic example (with code if the "
+        "topic is programming); (4) one or two common mistakes or "
+        "misconceptions."
     ),
     "advanced": (
-        "Audience: an advanced learner. Be technically precise: cover the "
-        "underlying mechanism, edge cases, trade-offs, limitations and, "
-        "where relevant, complexity or performance characteristics. Skip "
-        "basic definitions. Length: about 450-700 words."
+        "Audience: an advanced learner. Be technically precise and skip "
+        "basic definitions. A short summary is not enough.\n"
+        "The answer must include: (1) the underlying mechanism in depth "
+        "(how it works internally or is implemented); (2) edge cases and "
+        "limitations; (3) trade-offs, including performance or complexity "
+        "where relevant; (4) an example, with code if the topic is "
+        "programming."
     ),
 }
 
@@ -55,17 +71,20 @@ STYLE_GUIDANCE = {
         "Markdown table, to show the structure of the idea."
     ),
     "simple": (
-        "Style: simple. Explain directly in short paragraphs with no "
-        "story or extra framing."
+        "Style: simple. Explain directly in plain paragraphs, with no story "
+        "or decorative framing. Simple style changes the presentation "
+        "only; still cover everything the audience level requires."
     ),
 }
 
 # Output token budget per level: the word targets above plus room
 # for code, tables and Markdown syntax.
+# Measured with qwen2.5:3b: a 600-word intermediate answer with code
+# needed more than 900 tokens and was cut off.
 MAX_TOKENS = {
-    "beginner": 700,
-    "intermediate": 900,
-    "advanced": 1200,
+    "beginner": 800,
+    "intermediate": 1150,
+    "advanced": 1400,
 }
 
 
@@ -77,9 +96,9 @@ def format_guidance(understanding):
     if intent == "claim_assessment":
         rules.append(
             "The user wrote a statement, not a question. Assess whether "
-            "it is accurate. Begin with a clear verdict (accurate, "
-            "partly accurate, or inaccurate), then explain why with "
-            "the correct, nuanced version."
+            "it is accurate. Begin with exactly \"**Verdict: Accurate.**\", "
+            "\"**Verdict: Partly accurate.**\" or \"**Verdict: Inaccurate.**\", "
+            "then explain why with the correct, nuanced version."
         )
 
     if understanding.get("requires_comparison"):
@@ -166,7 +185,8 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
 
     layout = [
         "Layout:",
-        "- Start with a direct answer of 1-2 sentences, with no heading.",
+        "- Start with a direct answer of 1-2 sentences, with no heading and "
+        "no filler such as \"Certainly!\" or \"Great question\".",
         "- Organize the rest with ### headings.",
     ]
 
@@ -175,6 +195,10 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
     layout.append(
         "- End with \"### Key Takeaways\" containing 3-5 short bullet points."
     )
+
+    if length_applies(understanding):
+        low, high = LEVEL_WORDS.get(level, LEVEL_WORDS["beginner"])
+        layout.append(f"- Length: {low}-{high} words. This is required.")
 
     parts.append("\n".join(layout))
 
@@ -185,6 +209,39 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
         {"role": "system", "content": "\n\n".join(parts)},
         {"role": "user", "content": question}
     ]
+
+
+# Calculations and short factual questions are complete when they are
+# short; padding them to a word count would only add filler.
+SHORT_ANSWER_INTENTS = ("mathematics", "factual", "claim_assessment")
+
+
+def length_applies(understanding):
+    return understanding.get("intent") not in SHORT_ANSWER_INTENTS
+
+
+def minimum_words(understanding, preferences):
+    """Words below which an answer is regenerated, or 0 for no check."""
+
+    if not length_applies(understanding):
+        return 0
+
+    low, _ = LEVEL_WORDS.get(preferences.get("level"), LEVEL_WORDS["beginner"])
+
+    # Well below the target, not just short of it: retries cost time.
+    return int(low * 0.6)
+
+
+def too_short_message(words, preferences):
+    level = preferences.get("level", "beginner")
+    low, high = LEVEL_WORDS.get(level, LEVEL_WORDS["beginner"])
+
+    return (
+        f"That answer has only {words} words, which is too short for a "
+        f"{level} learner. Rewrite the complete answer, covering every "
+        f"required point for this level, in {low}-{high} words. Follow "
+        "all the earlier rules."
+    )
 
 
 def max_tokens_for(preferences):

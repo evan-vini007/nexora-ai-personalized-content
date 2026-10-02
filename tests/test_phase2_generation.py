@@ -193,7 +193,7 @@ def test_claim_statement_asks_for_verdict():
 
     prompt = system_prompt("q", understanding, {"level": "beginner"})
 
-    assert "verdict" in prompt
+    assert "**Verdict: Inaccurate.**" in prompt
 
 
 # ------------------------------------------------------------
@@ -241,7 +241,9 @@ def test_repeated_question_is_served_from_cache():
 
     assert first["cached"] is False
     assert second["cached"] is True
-    assert len(llm.calls) == 2  # one classification + one answer
+    # classification + answer + one length retry (the fake answer is
+    # one word); nothing more for the cached second request
+    assert len(llm.calls) == 3
 
 
 def test_different_preferences_are_not_shared_in_cache():
@@ -259,3 +261,71 @@ def test_fallbacks_are_not_cached():
     result = answering.answer_question("What is TCP?", {}, llm=FakeLLM())
 
     assert result["generator"]["backend"] == "fake"
+
+
+# ------------------------------------------------------------
+# Level depth is enforced
+# ------------------------------------------------------------
+
+class SequenceLLM(FakeLLM):
+    """Returns the given answers in order."""
+
+    def __init__(self, answers, **kwargs):
+        super().__init__(**kwargs)
+        self.answers = list(answers)
+
+    def chat(self, messages, temperature=0.3, max_tokens=800, json_schema=None):
+        if json_schema is None and not self.fail_answer:
+            self.answer = self.answers.pop(0) if self.answers else self.answer
+        return super().chat(messages, temperature, max_tokens, json_schema)
+
+
+def answer_calls(llm):
+    return [c for c in llm.calls if c["json_schema"] is None]
+
+
+def test_advanced_prompt_requires_depth_not_just_length():
+    understanding = understand_question("What is polymorphism in Java?", None)
+
+    prompt = system_prompt("q", understanding,
+                           {"level": "advanced", "style": "simple"})
+
+    assert "underlying mechanism" in prompt
+    assert "edge cases and limitations" in prompt
+    assert "Length: 450-700 words" in prompt
+    assert "still cover everything the audience level requires" in prompt
+
+
+def test_too_short_answer_is_regenerated_once():
+    long_answer = "Polymorphism detail. " * 200
+    llm = SequenceLLM(["Too short.", long_answer], classification={
+        "domain": "Computer Science", "subdomain": "OOP",
+        "subject": "polymorphism", "difficulty": "basic", "intent": "definition"})
+
+    result = answering.answer_question(
+        "What is polymorphism in Java?", {"level": "advanced"}, llm=llm)
+
+    assert result["content"] == long_answer
+    assert result["generator"]["retried_for_length"] is True
+    retry_prompt = answer_calls(llm)[1]["messages"][-1]["content"]
+    assert "only 2 words" in retry_prompt and "advanced" in retry_prompt
+
+
+def test_retry_happens_at_most_once():
+    llm = SequenceLLM(["Short.", "Still short."])
+
+    result = answering.answer_question(
+        "What is polymorphism in Java?", {"level": "advanced"}, llm=llm)
+
+    assert result["content"] == "Still short."
+    assert len(answer_calls(llm)) == 2
+
+
+def test_calculations_are_not_padded():
+    llm = SequenceLLM(["15% of 240 is **36**."])
+
+    result = answering.answer_question(
+        "Calculate 15% of 240.", {"level": "advanced"}, llm=llm)
+
+    assert result["generator"]["retried_for_length"] is False
+    assert len(answer_calls(llm)) == 1

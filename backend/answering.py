@@ -15,7 +15,12 @@ import evidence as evidence_layer
 from claims import extract_claims
 from generator import generate_content as rule_based_generate
 from llm import LLMUnavailable, get_backend
-from prompts import build_answer_messages, max_tokens_for
+from prompts import (
+    build_answer_messages,
+    max_tokens_for,
+    minimum_words,
+    too_short_message
+)
 from understanding import understand_question
 
 
@@ -158,14 +163,35 @@ def answer_question(question, preferences, llm="default"):
     else:
         understanding = understand_question(question, llm)
 
+        messages = build_answer_messages(
+            question, understanding, preferences, evidence
+        )
+        retried = False
+
         try:
             generation = llm.chat(
-                build_answer_messages(
-                    question, understanding, preferences, evidence
-                ),
+                messages,
                 temperature=0.3,
                 max_tokens=max_tokens_for(preferences)
             )
+
+            # Small models often ignore length targets; an answer far too
+            # short for the learner's level is regenerated once.
+            words = len(generation.text.split())
+
+            if words < minimum_words(understanding, preferences):
+                first_latency = generation.latency_ms
+                generation = llm.chat(
+                    messages + [
+                        {"role": "assistant", "content": generation.text},
+                        {"role": "user",
+                         "content": too_short_message(words, preferences)}
+                    ],
+                    temperature=0.3,
+                    max_tokens=max_tokens_for(preferences)
+                )
+                generation.latency_ms += first_latency
+                retried = True
 
         except LLMUnavailable as error:
             result = _rule_based_answer(
@@ -192,7 +218,8 @@ def answer_question(question, preferences, llm="default"):
                     "output_tokens": generation.output_tokens,
                     "truncated": generation.metadata.get("done_reason") == "length",
                     "fallback_reason": None,
-                    "evidence_in_prompt": len(evidence)
+                    "evidence_in_prompt": len(evidence),
+                    "retried_for_length": retried
                 }
             }
 
