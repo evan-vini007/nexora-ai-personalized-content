@@ -139,6 +139,28 @@ def _describe_counts(counts):
     return " · ".join(parts) or "no claims"
 
 
+def _chat(llm, messages, **kwargs):
+    """llm.chat, passing on_token only to backends that accept it."""
+
+    try:
+        return llm.chat(messages, **kwargs)
+    except TypeError as error:
+        if "on_token" not in str(error):
+            raise
+        kwargs.pop("on_token", None)
+        return llm.chat(messages, **kwargs)
+
+
+def _short_problem(problem):
+    if "too short" in problem:
+        return "too short for the level"
+    if "comparison table" in problem:
+        return "adding the comparison table"
+    if "no code" in problem:
+        return "adding the code"
+    return problem[:60]
+
+
 def answer_question(question, preferences, llm="default", progress=None):
     """
     progress: optional callable(stage, status, detail) receiving live
@@ -205,11 +227,16 @@ def answer_question(question, preferences, llm="default", progress=None):
         )
         retried = False
 
+        # Each piece of the answer goes to the page as it is written.
+        def on_token(piece):
+            emit("generation", "token", piece)
+
         try:
-            generation = llm.chat(
+            generation = _chat(llm,
                 messages,
                 temperature=0.3,
-                max_tokens=max_tokens_for(preferences)
+                max_tokens=max_tokens_for(preferences),
+                on_token=on_token
             )
 
             # Small models often ignore instructions (length, comparison
@@ -218,13 +245,16 @@ def answer_question(question, preferences, llm="default", progress=None):
 
             if problems:
                 first_latency = generation.latency_ms
-                generation = llm.chat(
+                emit("generation", "revising",
+                     "revising: " + "; ".join(_short_problem(p) for p in problems))
+                generation = _chat(llm,
                     messages + [
                         {"role": "assistant", "content": generation.text},
                         {"role": "user", "content": revision_message(problems)}
                     ],
                     temperature=0.3,
-                    max_tokens=max_tokens_for(preferences)
+                    max_tokens=max_tokens_for(preferences),
+                    on_token=on_token
                 )
                 generation.latency_ms += first_latency
                 retried = True
@@ -258,6 +288,10 @@ def answer_question(question, preferences, llm="default", progress=None):
 
     result["evidence"] = evidence
     result["evidence_error"] = evidence_error
+
+    # The finished answer is shown before it is checked; claim checking
+    # then runs while the reader starts reading.
+    emit("answer", "ready", result.get("content", ""))
 
     generator = result["generator"]
     words = len(str(result.get("content", "")).split())

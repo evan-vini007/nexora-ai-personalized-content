@@ -93,3 +93,21 @@ def test_pipeline_failure_becomes_an_error_event(client, monkeypatch):
     events = read_events(client.post("/generate/stream", json={"topic": "What is TCP?"}))
 
     assert events[-1] == ("error", {"message": "model crashed"})
+
+
+
+def test_health_reports_model_readiness(client):
+    data = client.get("/health").get_json()
+
+    assert data["llm"]["warm"] in ("off", "loading", "ready", "failed")
+    assert data["verifier"]["warm"] in ("off", "loading", "ready", "failed")
+    assert "installed" in data["verifier"]
+
+
+def test_answer_is_announced_before_checking(client, monkeypatch):
+    events = read_events(client.post("/generate/stream",
+                                     json={"topic": "What is inheritance in Java?"}))
+    order = [(d["stage"], d["status"]) for e, d in events if e == "stage"]
+
+    assert ("answer", "ready") in order
+    assert order.index(("answer", "ready")) < order.index(("verification", "active"))

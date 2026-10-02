@@ -364,3 +364,29 @@ def test_dev_set_is_well_formed():
             assert status in verification.STATUSES
     expected = {item["expected"] for item in items}
     assert {"SUPPORTED", "CONTRADICTED", "NOT_VERIFIED"} <= expected
+
+
+
+def test_nli_moves_to_cpu_when_the_gpu_is_out_of_memory():
+    from nli import NLIModel
+
+    model = NLIModel("unused")
+    model.model = object()
+    model.device = "cuda"
+    calls = []
+
+    def fake_predict(pairs):
+        calls.append(model.device)
+        if model.device == "cuda":
+            raise RuntimeError("CUDA out of memory. Tried to allocate 20.00 MiB")
+        return [{"entailment": 1.0, "neutral": 0.0, "contradiction": 0.0}]
+
+    def fake_move():
+        model.device = "cpu"
+
+    model.load = lambda: None
+    model._predict = fake_predict
+    model.move_to_cpu = fake_move
+
+    assert model.predict([("a", "b")])[0]["entailment"] == 1.0
+    assert calls == ["cuda", "cpu"]

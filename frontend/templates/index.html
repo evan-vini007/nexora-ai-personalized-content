@@ -39,9 +39,9 @@
         </div>
     </div>
 
-    <div class="nav-status">
-        <span class="status-dot"></span>
-        Local AI System
+    <div class="nav-status" role="status" aria-live="polite">
+        <span id="statusDot" class="status-dot loading" aria-hidden="true"></span>
+        <span id="statusText">Connecting to local models…</span>
     </div>
 </nav>
 
@@ -110,32 +110,32 @@
 
         <div class="quick-prompts" role="group" aria-label="Example questions">
 
-            <button class="quick-btn" data-question="What is recursion in Java?">
-                Java Recursion
+            <button class="quick-btn" data-question="Compare TCP and UDP.">
+                Compare TCP &amp; UDP
             </button>
 
-            <button class="quick-btn" data-question="What is inheritance in Java?">
-                Java Inheritance
+            <button class="quick-btn" data-question="TCP is always faster than UDP.">
+                Fact-check a claim
             </button>
 
-            <button class="quick-btn" data-question="What is encapsulation in Java?">
-                Encapsulation
+            <button class="quick-btn" data-question="Write binary search in Java.">
+                Write code
             </button>
 
-            <button class="quick-btn" data-question="What is polymorphism in Java?">
-                Polymorphism
+            <button class="quick-btn" data-question="Solve 2x + 3 = 11.">
+                Solve an equation
             </button>
 
-            <button class="quick-btn" data-question="What are the advantages of machine learning?">
-                ML Advantages
+            <button class="quick-btn" data-question="Explain photosynthesis in simple terms.">
+                Photosynthesis
             </button>
 
-            <button class="quick-btn" data-question="What is artificial intelligence?">
-                AI Definition
+            <button class="quick-btn" data-question="Why does inflation occur?">
+                Inflation
             </button>
 
-            <button class="quick-btn" data-question="What is cybersecurity?">
-                Cybersecurity
+            <button class="quick-btn" data-question="How does a neural network learn?">
+                Neural networks
             </button>
 
         </div>

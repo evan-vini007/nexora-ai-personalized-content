@@ -22,6 +22,9 @@ from llm import LLMUnavailable
 
 
 MAX_CLAIMS = 20
+
+# Sentences sent to the model for splitting into atomic claims.
+MAX_MODEL_SENTENCES = 5
 # Subject, verb, object: "TCP is reliable." is a complete claim.
 MIN_CLAIM_WORDS = 3
 
@@ -628,6 +631,20 @@ def extract_claims(markdown, subject="", llm=None):
         i for i, c in enumerate(candidates)
         if c[3] is None and needs_decomposition(c[0])
     ]
+
+    # At most MAX_MODEL_SENTENCES go to the model (claim splitting was
+    # the slowest checking step, 18 s median in the end-to-end
+    # evaluation). Sentences opening with a pronoun come first, since an
+    # unresolved "it" hurts verification most, then the longest ones.
+    # The rest are verified as whole sentences.
+    if len(prose) > MAX_MODEL_SENTENCES:
+        ranked = sorted(
+            prose,
+            key=lambda i: (bool(LEADING_REFERENCE.search(candidates[i][0])),
+                           len(candidates[i][0].split())),
+            reverse=True
+        )
+        prose = sorted(ranked[:MAX_MODEL_SENTENCES])
 
     if llm is not None and prose:
         try:

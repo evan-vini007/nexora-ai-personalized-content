@@ -16,7 +16,13 @@ const state = {
 
     lastQuestion: "",
 
-    lastResponse: null
+    lastResponse: null,
+
+    // Results already on screen from the live answer stream; the final
+    // render then updates in place instead of scrolling again.
+    streamingShown: false,
+
+    streamText: ""
 
 };
 
@@ -164,6 +170,60 @@ document.querySelectorAll(".option").forEach(button => {
 });
 
 
+/* ================= MODEL STATUS ================= */
+
+async function pollModelStatus() {
+
+    const dot = document.getElementById("statusDot");
+    const text = document.getElementById("statusText");
+    let delay = 30000;
+
+    try {
+
+        const health =
+            await (await fetch("/health")).json();
+
+        const llm = health.llm || {};
+        const verifier = health.verifier || {};
+        const loading = llm.warm === "loading" || verifier.warm === "loading";
+
+        dot.classList.remove("loading", "offline");
+
+        if (loading) {
+            dot.classList.add("loading");
+            text.textContent = "Loading local models…";
+            delay = 3000;
+        }
+        else if (!llm.available) {
+            dot.classList.add("offline");
+            text.textContent = "Language model offline: rule-based answers";
+        }
+        else if (!verifier.installed) {
+            dot.classList.add("offline");
+            text.textContent = `Ready · ${llm.model} · claims not verified`;
+        }
+        else {
+            text.textContent = `Ready · ${llm.model}`;
+        }
+
+    }
+
+    catch (error) {
+
+        dot.classList.remove("loading");
+        dot.classList.add("offline");
+        text.textContent = "Server not reachable";
+        delay = 5000;
+
+    }
+
+    setTimeout(pollModelStatus, delay);
+
+}
+
+pollModelStatus();
+
+
 /* ================= QUICK PROMPTS ================= */
 
 document.querySelectorAll(".quick-btn").forEach(button => {
@@ -234,6 +294,9 @@ const STAGE_ACTIVE_TEXT = {
 
 
 function resetPipeline() {
+
+    state.streamingShown = false;
+    state.streamText = "";
 
     STAGE_ORDER.forEach(stage => {
 
@@ -373,7 +436,21 @@ async function runPipeline(payload) {
             const data = JSON.parse(fields.data);
 
             if (fields.event === "stage") {
-                updateStage(data);
+
+                if (data.status === "token") {
+                    appendAnswerToken(data.detail);
+                }
+                else if (data.status === "revising") {
+                    restartAnswerStream(data.detail);
+                    updateStage({ ...data, status: "active" });
+                }
+                else if (data.stage === "answer") {
+                    showFinishedAnswer(data.detail);
+                }
+                else {
+                    updateStage(data);
+                }
+
             }
             else if (fields.event === "result") {
                 result = data;
@@ -391,6 +468,155 @@ async function runPipeline(payload) {
     }
 
     return result;
+
+}
+
+
+/* ================= LIVE ANSWER ================= */
+
+let streamFrame = null;
+
+
+function setPending(id, text) {
+    const element = document.getElementById(id);
+    if (element) {
+        element.innerHTML = text ? `<span class="pending-note">${escapeHtml(text)}</span>` : "";
+    }
+}
+
+
+/*
+ * Shows the results area as soon as the answer starts arriving, with
+ * every checking section marked as pending until the backend reports
+ * its real result.
+ */
+function beginStreamingView() {
+
+    if (state.streamingShown) {
+        return;
+    }
+
+    state.streamingShown = true;
+    state.streamText = "";
+
+    hideLoading();
+
+    document.getElementById("resultTopic").textContent =
+        cleanDisplayTopic(state.lastQuestion);
+    document.getElementById("resultLevel").textContent = capitalize(state.level);
+    document.getElementById("resultStyle").textContent = capitalize(state.style);
+    document.getElementById("resultInterest").textContent =
+        state.interests.length ? state.interests.join(" · ") : "General";
+    document.getElementById("resultQuestionType").textContent = "Analysing…";
+
+    ["uDomain", "uIntent", "uDifficulty", "uAnswerType"].forEach(id => {
+        document.getElementById(id).textContent = "…";
+    });
+    document.getElementById("uSubdomain").textContent = "";
+    document.getElementById("uFlags").innerHTML = "";
+    document.getElementById("generatorNote").textContent = "The local model is writing the answer…";
+
+    document.getElementById("claimAnalysisCard").style.display = "none";
+
+    const answer = document.getElementById("answerBody");
+    answer.classList.add("streaming");
+    answer.setAttribute("aria-busy", "true");
+    answer.innerHTML = "";
+
+    // Reliability analysis and claims: honestly pending, no numbers yet.
+    document.getElementById("gaugeValue").textContent = "…";
+    document.getElementById("gaugeFill").setAttribute("stroke-dasharray", "0 100");
+    document.getElementById("gaugeRisk").textContent = "CHECKING";
+    document.getElementById("confValue").textContent = "…";
+    document.getElementById("confFill").style.width = "0";
+    document.getElementById("confCaption").textContent = "";
+    document.getElementById("statusBar").innerHTML = "";
+    document.getElementById("breakdownTotal").textContent = "";
+    document.getElementById("statusLegend").innerHTML =
+        `<tr><td><span class="pending-note">Claims are checked once the answer is complete.</span></td></tr>`;
+    document.getElementById("factorList").innerHTML = "";
+    document.getElementById("warningBox").hidden = true;
+
+    setPending("correctionSummary", "Waiting for claim verification…");
+    document.getElementById("correctionList").innerHTML = "";
+    document.getElementById("originalAnswerBox").hidden = true;
+
+    setPending("claimsNote", "Extracting and checking claims…");
+    document.getElementById("claimList").innerHTML = "";
+    document.getElementById("claimCounts").hidden = true;
+    document.getElementById("skippedBox").hidden = true;
+
+    setPending("evidenceNote", "Collecting the passages used…");
+    document.getElementById("evidenceList").innerHTML = "";
+
+    document.getElementById("reliabilityScore").textContent = "…";
+    document.getElementById("riskLevel").textContent = "CHECKING";
+    document.getElementById("verificationConfidence").textContent = "—";
+    document.getElementById("verificationLabel").textContent = "";
+
+    results.classList.add("show");
+
+    results.scrollIntoView({
+        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
+        block: "start"
+    });
+
+}
+
+
+function renderStream() {
+
+    streamFrame = null;
+
+    document.getElementById("answerBody").innerHTML =
+        renderMarkdown(state.streamText);
+
+}
+
+
+function appendAnswerToken(piece) {
+
+    beginStreamingView();
+
+    state.streamText += piece;
+
+    if (streamFrame === null) {
+        streamFrame = requestAnimationFrame(renderStream);
+    }
+
+}
+
+
+function restartAnswerStream(detail) {
+
+    beginStreamingView();
+
+    state.streamText = "";
+    document.getElementById("generatorNote").textContent =
+        `The model is revising its answer (${detail.replace(/^revising: /, "")})…`;
+
+}
+
+
+function showFinishedAnswer(markdown) {
+
+    beginStreamingView();
+
+    if (streamFrame !== null) {
+        cancelAnimationFrame(streamFrame);
+        streamFrame = null;
+    }
+
+    state.streamText = markdown;
+
+    const answer = document.getElementById("answerBody");
+    answer.classList.remove("streaming");
+    answer.setAttribute("aria-busy", "false");
+
+    renderAnswer(markdown);
+
+    document.getElementById("generatorNote").textContent =
+        "Answer complete. Checking its claims against the evidence…";
 
 }
 
@@ -1242,7 +1468,7 @@ function renderEvidence(evidence, generator, evidenceError) {
         note.textContent =
             `Found by keyword search (BM25) in the local knowledge base` +
             (usedByModel ? " and given to the model as reference material" : "") +
-            ". These passages have not yet been compared claim by claim with the answer.";
+            ". Each claim was also checked against evidence of its own; see Claim Verification.";
 
     }
 
@@ -2184,6 +2410,15 @@ function renderResults(data) {
 
     results.classList.add("show");
 
+    const answerBody = document.getElementById("answerBody");
+    answerBody.classList.remove("streaming");
+    answerBody.setAttribute("aria-busy", "false");
+
+    // When the answer was already streamed in, the reader is reading it:
+    // update in place instead of jumping back to the top.
+    if (state.streamingShown) {
+        return;
+    }
 
     setTimeout(() => {
 

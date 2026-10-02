@@ -1,0 +1,124 @@
+# Nexora
+
+**A local AI tutor that checks its own answers.** Nexora answers
+educational questions in the learner's level and style, then breaks its
+answer into individual factual claims, checks each claim against a local
+knowledge base, corrects or removes what the evidence contradicts, and
+shows exactly which parts are supported, uncertain or wrong.
+
+Everything runs on the local machine: no hosted AI service is used.
+
+```
+question → understanding → evidence → answer (streamed live)
+         → claims → verification against evidence → self-correction
+         → reliability + verification confidence → dashboard
+```
+
+## What it does
+
+| Step | How |
+|---|---|
+| Understanding | Rules detect intent (definition, comparison, coding, maths, statement to fact-check, …); the local model classifies domain and difficulty |
+| Evidence | Keyword search (SQLite FTS5, BM25) over curated notes, Simple English Wikipedia (157,745 articles) and documents you upload |
+| Answer | Local model (`qwen2.5:3b` via Ollama), personalised by level (depth), style (framing) and interests (examples); revised once if it misses a required table, code block or length |
+| Claims | The answer is split into factual claims; stories, instructions, code and sentences about the answer's own code are set aside, each with a reason |
+| Verification | A local NLI model (DeBERTa-v3, trained on MNLI, FEVER and ANLI) compares each claim with evidence sentences: supported, likely supported, uncertain, contradicted or not verified |
+| Self-correction | Strongly contradicted sentences are rewritten from the evidence (the rewrite must itself be supported) or removed; unsupported absolute wording is qualified |
+| Reliability | Expected share of correct claims, reported next to verification confidence (how much the evidence could decide). Explained in [RELIABILITY.md](RELIABILITY.md) |
+
+Every number on the dashboard is computed from the claim verdicts. Claims
+with no evidence are never shown as supported.
+
+## Requirements
+
+* Windows, macOS or Linux, Python 3.12
+* [Ollama](https://ollama.com) for the answer model
+* 16 GB RAM; an NVIDIA GPU with 4 GB is enough (the answer model and the
+  verifier share it). Close other heavy applications for a demo.
+
+## Setup
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt   # see the file for the CUDA build of torch
+
+ollama pull qwen2.5:3b
+```
+
+Download the verification model into
+`models/nli-deberta-v3-base-mnli-fever-anli/` as described in
+[models/README.md](models/README.md).
+
+Build the evidence index (curated notes and your documents are indexed
+automatically on start; Wikipedia is optional but strongly recommended):
+
+```bash
+# https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles.xml.bz2
+python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-articles.xml.bz2
+```
+
+## Run
+
+```bash
+python backend/app.py
+```
+
+Open http://127.0.0.1:5000. The header shows **Loading local models…**
+for up to about a minute after start, then **Ready · qwen2.5:3b**. Wait for
+"Ready" before the first question.
+
+Settings are environment variables (see `backend/config.py`), for example
+`NEXORA_LLM_MODEL=llama3.2:3b`, `NEXORA_NLI_ENABLED=0` or `NEXORA_DEBUG=1`.
+
+## Demo script (about 5 minutes)
+
+The buttons under the question box run each of these.
+
+1. **Fact-check a claim**: *TCP is always faster than UDP.* The statement
+   itself is marked contradicted, with the exact evidence sentence; the
+   answer opens with a verdict.
+2. **Compare TCP & UDP**: watch the pipeline steps light up as the
+   backend completes them and the answer appear word by word; the
+   comparison table's cells are checked one by one.
+3. **Write code**: *Write binary search in Java.* Sentences describing
+   the code are set aside (checking them needs execution); facts about the
+   algorithm are checked.
+4. **Solve an equation**: *Solve 2x + 3 = 11.*
+5. **Photosynthesis** with the *Story-based* style, then **Adapt
+   Content** with *Advanced*: same facts, different depth and framing.
+6. Open the **Reliability Analysis**: the gauge, verification confidence,
+   verdict bar, and *Why this score*. Expand any claim's **Evidence**.
+7. **Add your own reference document** (.md or .txt) and ask about it.
+
+Answers take about 30-60 s end to end on a laptop GPU; the answer starts
+appearing after a few seconds and the checks finish while it is read.
+
+## Evaluation
+
+Measured, not asserted: see [evaluation/README.md](evaluation/README.md).
+On 40 claims written after all tuning, the verifier marked 94% of its
+"supported" and 100% of its "contradicted" verdicts correctly (first run;
+after a safety fix it marks no false claim as supported, at the cost of
+more "uncertain" verdicts). End to end, 25 of 27 questions from the
+project brief passed every automatic check with qwen2.5:3b.
+
+```bash
+pytest                                             # unit tests (no models needed)
+python tools/eval_verification.py --set holdout_v2  # verifier accuracy
+python tools/eval_end_to_end.py                    # full pipeline, real models
+```
+
+## Known limitations
+
+* Verification is only as broad as the knowledge base. Claims it cannot
+  match stay **uncertain**, so reliability is often in the 60-80% range for
+  correct answers; verification confidence says how much was decided.
+* Evidence search is by keywords: paraphrases can be missed. The NLI
+  model can be fooled by sentences about a related but different thing;
+  several rules guard against this (see RELIABILITY.md), and a few false
+  alarms remain.
+* Code is syntax-checked in the evaluation but not executed by the app,
+  and calculations are not recomputed: both are shown as "not checked
+  yet" rather than given a score.
+* `qwen2.5:3b` is under the Qwen Research License (non-commercial use).

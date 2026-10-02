@@ -36,7 +36,8 @@ class LLMBackend:
         messages,
         temperature=0.3,
         max_tokens=800,
-        json_schema=None
+        json_schema=None,
+        on_token=None
     ):
         """
         Runs one chat completion.
@@ -44,6 +45,9 @@ class LLMBackend:
         messages: [{"role": "system"|"user"|"assistant", "content": str}]
         json_schema: when given, the output is constrained to JSON
                      matching this schema.
+        on_token: optional callable receiving each piece of text as it
+                  is generated (for showing the answer while it is
+                  being written).
 
         Returns an LLMResult. Raises LLMUnavailable on failure.
         """

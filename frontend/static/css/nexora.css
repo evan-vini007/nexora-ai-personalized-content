@@ -126,6 +126,17 @@
         box-shadow: 0 0 0 4px rgba(53, 163, 109, 0.12);
     }
 
+    .status-dot.loading {
+        background: #e8a33d;
+        box-shadow: 0 0 0 4px rgba(232, 163, 61, 0.18);
+        animation: step-pulse 1.4s ease-in-out infinite;
+    }
+
+    .status-dot.offline {
+        background: #a79bc8;
+        box-shadow: 0 0 0 4px rgba(167, 155, 200, 0.2);
+    }
+
     /* ================= HERO ================= */
 
     .hero {
@@ -866,6 +877,31 @@
         .understanding-grid {
             grid-template-columns: repeat(2, minmax(0, 1fr));
         }
+    }
+
+    /* ================= STREAMING ================= */
+
+    .answer-body.streaming::after {
+        content: "";
+        display: inline-block;
+        width: 8px;
+        height: 1.1em;
+        margin-left: 2px;
+        vertical-align: text-bottom;
+        background: var(--purple);
+        animation: caret-blink 1s steps(2, start) infinite;
+    }
+
+    @keyframes caret-blink {
+        to {
+            visibility: hidden;
+        }
+    }
+
+    .pending-note {
+        font-size: 13px;
+        color: var(--muted);
+        font-style: italic;
     }
 
     /* ================= RELIABILITY ANALYSIS ================= */

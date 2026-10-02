@@ -327,3 +327,20 @@ def test_table_cells_become_sentences():
         "TCP's security is not encrypted by itself.",
         "UDP's security is not encrypted by itself.",
     ]
+
+
+
+def test_at_most_five_sentences_are_sent_to_the_model():
+    sentences = " ".join(
+        f"Protocol {i} sends data in order and it checks every packet carefully." for i in range(12)
+    )
+    sent = []
+
+    class CountingLLM(SplitLLM):
+        def chat(self, messages, **kwargs):
+            sent.append(messages[-1]["content"].count("\n") + 1)
+            return super().chat(messages, **kwargs)
+
+    extract_claims(sentences, subject="protocols", llm=CountingLLM({"items": []}))
+
+    assert sent == [5]

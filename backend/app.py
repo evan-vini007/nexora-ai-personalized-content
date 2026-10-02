@@ -78,24 +78,39 @@ app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 # model. Doing both in the background at startup keeps that delay off
 # the first question.
 
+# What the page shows while models load: "loading", "ready", "failed"
+# or "off" for each model.
+WARM_STATE = {"llm": "off", "nli": "off"}
+
+
 def warm_up_models():
 
+    nli = get_nli()
+    llm = get_backend()
+
+    if nli is not None and nli.is_installed():
+        WARM_STATE["nli"] = "loading"
+    if llm is not None and llm.is_available():
+        WARM_STATE["llm"] = "loading"
+
     def run():
-        nli = get_nli()
-        if nli is not None and nli.is_installed():
+        if WARM_STATE["nli"] == "loading":
             try:
                 nli.warm_up()
+                WARM_STATE["nli"] = "ready"
                 print(f"NLI model ready on {nli.device}.")
             except Exception as error:  # noqa: BLE001 - reported per request later
+                WARM_STATE["nli"] = "failed"
                 print("NLI warm-up failed:", error)
 
-        llm = get_backend()
-        if llm is not None and llm.is_available():
+        if WARM_STATE["llm"] == "loading":
             try:
                 llm.chat([{"role": "user", "content": "Reply with OK."}],
                          max_tokens=2)
+                WARM_STATE["llm"] = "ready"
                 print(f"Language model {llm.model} ready.")
             except Exception as error:  # noqa: BLE001
+                WARM_STATE["llm"] = "failed"
                 print("Language model warm-up failed:", error)
 
     threading.Thread(target=run, name="model-warm-up", daemon=True).start()
@@ -119,13 +134,22 @@ def health():
 
     llm = get_backend()
 
+    nli = get_nli()
+
     return jsonify({
         "status": "success",
         "message": "AI Personalized Content System is running!",
         "llm": {
             "backend": llm.name if llm else "rules",
             "model": llm.model if llm else None,
-            "available": llm.is_available() if llm else False
+            "available": llm.is_available() if llm else False,
+            "warm": WARM_STATE["llm"],
+        },
+        "verifier": {
+            "installed": bool(nli and nli.is_installed()),
+            "loaded": bool(nli and nli.loaded),
+            "device": nli.device if nli else None,
+            "warm": WARM_STATE["nli"],
         },
         "knowledge": evidence.get_store().stats()
     })

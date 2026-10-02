@@ -111,16 +111,45 @@ class NLIModel:
             self._torch = torch
             self.load_ms = round((time.perf_counter() - started) * 1000)
 
+    @property
+    def loaded(self):
+        return self.model is not None
+
+    def move_to_cpu(self):
+        """Fallback when the GPU runs out of memory."""
+
+        torch = self._torch
+        self.model = self.model.to("cpu").float()
+        self.device = "cpu"
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+
     def predict(self, pairs):
         """
         pairs: [(premise, hypothesis), ...]
         Returns [{"entailment": p, "neutral": p, "contradiction": p}, ...]
+
+        If the GPU runs out of memory (it is shared with the language
+        model), the model moves to the CPU and the batch is retried:
+        slower, but the claims are still checked.
         """
 
         if not pairs:
             return []
 
         self.load()
+
+        try:
+            return self._predict(pairs)
+        except RuntimeError as error:
+            if "out of memory" not in str(error).lower() or self.device == "cpu":
+                raise
+            print("NLI: GPU out of memory, continuing on the CPU.")
+            self.move_to_cpu()
+            return self._predict(pairs)
+
+    def _predict(self, pairs):
+
         torch = self._torch
         results = []
 

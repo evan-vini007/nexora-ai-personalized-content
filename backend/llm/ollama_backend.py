@@ -94,7 +94,8 @@ class OllamaBackend(LLMBackend):
         messages,
         temperature=0.3,
         max_tokens=800,
-        json_schema=None
+        json_schema=None,
+        on_token=None
     ):
 
         payload = {
@@ -158,7 +159,11 @@ class OllamaBackend(LLMBackend):
                     if chunk.get("error"):
                         raise LLMUnavailable(f"Ollama error: {chunk['error']}")
 
-                    parts.append(chunk.get("message", {}).get("content", ""))
+                    piece = chunk.get("message", {}).get("content", "")
+                    parts.append(piece)
+
+                    if on_token is not None and piece:
+                        on_token(piece)
 
                     if chunk.get("done"):
                         data = chunk
