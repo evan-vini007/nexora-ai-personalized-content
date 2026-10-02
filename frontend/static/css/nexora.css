@@ -380,8 +380,54 @@
 
     .steps {
         display: grid;
-        grid-template-columns: repeat(5, 1fr);
-        gap: 10px;
+        grid-template-columns: repeat(7, minmax(0, 1fr));
+        gap: 8px;
+    }
+
+    .pipeline-note {
+        margin: -12px 0 16px;
+        font-size: 12.5px;
+        color: var(--muted);
+    }
+
+    .step-detail {
+        margin-top: 4px;
+        font-size: 11.5px;
+        line-height: 1.4;
+        color: #4a4560;
+        overflow-wrap: anywhere;
+    }
+
+    .step-time {
+        margin-top: 3px;
+        font-size: 11px;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .step.skipped {
+        border-style: dashed;
+        background: #faf9fc;
+    }
+
+    .step.skipped .step-number {
+        background: #d9d4e8;
+        color: #5f5a74;
+    }
+
+    .step.failed {
+        border-color: #f0c4ca;
+        background: #fdf2f3;
+    }
+
+    .step.active .step-number {
+        animation: step-pulse 1.4s ease-in-out infinite;
+    }
+
+    @keyframes step-pulse {
+        50% {
+            box-shadow: 0 0 0 6px rgba(118, 87, 217, 0.18);
+        }
     }
 
     .step {
@@ -822,6 +868,301 @@
         }
     }
 
+    /* ================= RELIABILITY ANALYSIS ================= */
+
+    .dashboard-card {
+        padding: 25px;
+        scroll-margin-top: 16px;
+    }
+
+    .dashboard-card h3 {
+        font-size: 17px;
+        margin-bottom: 16px;
+        color: #322c45;
+    }
+
+    .dashboard-card h4 {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 10px;
+    }
+
+    .dash-grid {
+        display: grid;
+        grid-template-columns: 240px minmax(0, 1fr);
+        gap: 28px;
+        align-items: start;
+    }
+
+    .dash-gauge {
+        text-align: center;
+    }
+
+    .gauge {
+        width: 100%;
+        max-width: 230px;
+        display: block;
+        margin: 0 auto;
+        overflow: visible;
+    }
+
+    .gauge-track,
+    .gauge-fill {
+        fill: none;
+        stroke-width: 16;
+        stroke-linecap: round;
+    }
+
+    .gauge-track {
+        stroke: var(--purple-light);
+    }
+
+    .gauge-fill {
+        stroke: var(--gauge-color, var(--purple));
+        transition: stroke-dasharray 0.8s ease;
+    }
+
+    /* Hero figure: same sans, proportional digits, one per view. */
+    .gauge-value {
+        margin-top: -58px;
+        font-size: 52px;
+        line-height: 1;
+        font-weight: 800;
+        color: #27233a;
+    }
+
+    .gauge-caption {
+        margin-top: 10px;
+        font-size: 12px;
+        line-height: 1.4;
+        color: var(--muted);
+    }
+
+    .dash-gauge .risk {
+        margin-top: 10px;
+    }
+
+    .meter-block + .breakdown-block {
+        margin-top: 22px;
+    }
+
+    .meter-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 13px;
+        font-weight: 700;
+        color: #322c45;
+        margin-bottom: 7px;
+    }
+
+    .meter-value {
+        font-weight: 800;
+    }
+
+    .meter-track {
+        height: 12px;
+        border-radius: 6px;
+        background: var(--purple-light);
+        overflow: hidden;
+    }
+
+    .meter-track span {
+        display: block;
+        height: 100%;
+        width: 0;
+        border-radius: 6px;
+        background: var(--purple);
+        transition: width 0.8s ease;
+    }
+
+    .meter-caption {
+        margin-top: 6px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .status-bar {
+        display: flex;
+        gap: 2px;
+        height: 22px;
+    }
+
+    .status-segment {
+        background: var(--st-line);
+        min-width: 6px;
+        cursor: default;
+    }
+
+    .status-segment:first-child {
+        border-radius: 4px 0 0 4px;
+    }
+
+    .status-segment:last-child {
+        border-radius: 0 4px 4px 0;
+    }
+
+    .status-segment:only-child {
+        border-radius: 4px;
+    }
+
+    .status-segment:focus-visible {
+        outline: 2px solid #27233a;
+        outline-offset: 2px;
+    }
+
+    .status-legend {
+        width: 100%;
+        margin-top: 10px;
+        border-collapse: collapse;
+        font-size: 13px;
+        color: #322c45;
+    }
+
+    .status-legend td {
+        padding: 4px 0;
+    }
+
+    .status-legend .legend-count {
+        text-align: right;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        width: 3em;
+    }
+
+    .status-legend .legend-share {
+        text-align: right;
+        color: var(--muted);
+        font-variant-numeric: tabular-nums;
+        width: 4em;
+    }
+
+    .legend-swatch {
+        display: inline-block;
+        width: 10px;
+        height: 10px;
+        border-radius: 3px;
+        margin-right: 7px;
+        background: var(--st-line);
+        vertical-align: -1px;
+    }
+
+    .legend-icon {
+        display: inline-block;
+        width: 1.2em;
+        color: #4a4560;
+        font-weight: 800;
+    }
+
+    .dash-section {
+        margin-top: 24px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+    }
+
+    .dash-section[hidden] {
+        display: none;
+    }
+
+    .dashboard-card .factor-list {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 12px 24px;
+    }
+
+    .dash-warnings ul {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+    }
+
+    .dash-warnings li {
+        font-size: 13px;
+        line-height: 1.5;
+        color: #4a4560;
+        padding: 8px 12px;
+        border-radius: 10px;
+        background: #fff8ec;
+        border: 1px solid #f3dfb8;
+    }
+
+    .dash-method {
+        margin-top: 18px;
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .chart-tooltip {
+        position: fixed;
+        z-index: 50;
+        pointer-events: none;
+        background: #27233a;
+        color: #ffffff;
+        font-size: 12.5px;
+        line-height: 1.4;
+        padding: 7px 10px;
+        border-radius: 8px;
+        box-shadow: var(--shadow);
+        max-width: 240px;
+    }
+
+    .chart-tooltip[hidden] {
+        display: none;
+    }
+
+    .visually-hidden {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        overflow: hidden;
+        clip: rect(0 0 0 0);
+        white-space: nowrap;
+    }
+
+    @media (max-width: 760px) {
+        .dash-grid {
+            grid-template-columns: 1fr;
+        }
+
+        .dashboard-card .factor-list {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    @media (max-width: 980px) {
+        .steps {
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+        }
+    }
+
+    @media (max-width: 560px) {
+        .steps {
+            grid-template-columns: 1fr;
+        }
+
+        .step {
+            display: grid;
+            grid-template-columns: 30px 1fr auto;
+            column-gap: 10px;
+            align-items: center;
+            text-align: left;
+        }
+
+        .step-number {
+            margin: 0;
+            grid-row: span 2;
+        }
+
+        .step-detail {
+            grid-column: 2 / 4;
+            margin-top: 0;
+        }
+    }
+
     /* ================= SELF-CORRECTION ================= */
 
     .correction-card {
@@ -1034,11 +1375,16 @@
 
     /* Verification statuses: tinted backgrounds with dark text keep
        every pill above 4.5:1 contrast. */
-    .status-supported { --st-bg: #e6f6ee; --st-fg: #1d6a43; --st-line: var(--green); }
-    .status-likely { --st-bg: #eef8f2; --st-fg: #2a6f4c; --st-line: #7cc6a0; }
-    .status-uncertain { --st-bg: #fff3e0; --st-fg: #8a5a12; --st-line: var(--orange); }
-    .status-contradicted { --st-bg: #fdecee; --st-fg: #a3303d; --st-line: var(--red); }
-    .status-unverified { --st-bg: #f1eff6; --st-fg: #5f5a74; --st-line: #c9c3da; }
+    /* Status marks: validated with the dataviz palette checker in the
+       stacked-bar order supported, likely, uncertain, contradicted,
+       not verified (adjacent normal-vision dE >= 16.9, CVD dE >= 8.5).
+       "Not verified" is a deliberate neutral, so it sits below the
+       chroma floor; text never uses these colours. */
+    .status-supported { --st-bg: #e6f6ee; --st-fg: #1d6a43; --st-line: #237a4f; }
+    .status-likely { --st-bg: #eef8f2; --st-fg: #2a6f4c; --st-line: #6cc08a; }
+    .status-uncertain { --st-bg: #fff3e0; --st-fg: #8a5a12; --st-line: #e8a33d; }
+    .status-contradicted { --st-bg: #fdecee; --st-fg: #a3303d; --st-line: #cf4456; }
+    .status-unverified { --st-bg: #f1eff6; --st-fg: #5f5a74; --st-line: #a79bc8; }
 
     .claim-item[class*="status-"] {
         border-left: 3px solid var(--st-line);
@@ -1454,6 +1800,25 @@
         letter-spacing: 1.2px;
         color: var(--muted);
         margin-bottom: 18px;
+    }
+
+    .score.score-compact {
+        font-size: 34px;
+        font-weight: 800;
+    }
+
+    .glance-link {
+        display: inline-block;
+        margin-top: 16px;
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--purple-dark);
+    }
+
+    .glance-link:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+        border-radius: 6px;
     }
 
     .score {

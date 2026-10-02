@@ -212,63 +212,185 @@ topicInput.addEventListener("input", () => {
 
 /* ================= PIPELINE ================= */
 
+const STAGE_ORDER = [
+    "understanding",
+    "evidence",
+    "generation",
+    "claims",
+    "verification",
+    "correction",
+    "reliability"
+];
+
+const STAGE_ACTIVE_TEXT = {
+    understanding: "Understanding your question…",
+    evidence: "Searching the knowledge base…",
+    generation: "Writing the answer with the local model…",
+    claims: "Extracting factual claims…",
+    verification: "Checking each claim against the evidence…",
+    correction: "Correcting risky sentences…",
+    reliability: "Calculating reliability…"
+};
+
+
 function resetPipeline() {
 
-    for (let i = 1; i <= 5; i++) {
+    STAGE_ORDER.forEach(stage => {
 
         const step =
-            document.getElementById(`step${i}`);
+            document.getElementById(`step-${stage}`);
 
-        step.classList.remove("active");
-        step.classList.remove("done");
+        step.className = "step";
         step.removeAttribute("aria-current");
 
+        document.getElementById(`detail-${stage}`).textContent = "";
+        document.getElementById(`time-${stage}`).textContent = "";
+
+    });
+
+}
+
+
+function updateStage(event) {
+
+    const step =
+        document.getElementById(`step-${event.stage}`);
+
+    if (!step) {
+        return;
+    }
+
+    step.classList.remove("active", "done", "skipped", "failed");
+    step.classList.add(event.status);
+
+    if (event.status === "active") {
+        step.setAttribute("aria-current", "step");
+        loadingText.textContent =
+            STAGE_ACTIVE_TEXT[event.stage] || "Working…";
+    }
+
+    else {
+        step.removeAttribute("aria-current");
+        document.getElementById(`time-${event.stage}`).textContent =
+            `${(event.elapsed_ms / 1000).toFixed(1)} s`;
+    }
+
+    if (event.detail) {
+        document.getElementById(`detail-${event.stage}`).textContent =
+            event.detail;
     }
 
 }
 
 
-function setPipelineStep(number) {
+function markActiveStageFailed() {
 
-    for (let i = 1; i < number; i++) {
+    STAGE_ORDER.forEach(stage => {
 
-        document
-            .getElementById(`step${i}`)
-            .classList.remove("active");
+        const step =
+            document.getElementById(`step-${stage}`);
 
-        document
-            .getElementById(`step${i}`)
-            .classList.add("done");
+        if (step.classList.contains("active")) {
+            step.classList.remove("active");
+            step.classList.add("failed");
+            step.removeAttribute("aria-current");
+        }
 
-        document
-            .getElementById(`step${i}`)
-            .removeAttribute("aria-current");
-
-    }
-
-
-    const current =
-        document.getElementById(`step${number}`);
-
-    current.classList.add("active");
-
-    current.setAttribute("aria-current", "step");
+    });
 
 }
 
 
-function completePipeline() {
+/*
+ * Runs the pipeline through /generate/stream and returns the final
+ * result. Stage events update the pipeline as the backend reports
+ * them; nothing here is simulated.
+ */
+async function runPipeline(payload) {
 
-    for (let i = 1; i <= 5; i++) {
+    const response =
+        await fetch("/generate/stream", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+        });
 
-        const step =
-            document.getElementById(`step${i}`);
+    if (!response.ok) {
 
-        step.classList.remove("active");
-        step.classList.add("done");
-        step.removeAttribute("aria-current");
+        let message = `Server returned ${response.status}`;
+
+        try {
+            message = (await response.json()).message || message;
+        }
+        catch (error) {
+            // keep the status message
+        }
+
+        throw new Error(message);
 
     }
+
+    const reader =
+        response.body.getReader();
+
+    const decoder =
+        new TextDecoder();
+
+    let buffer = "";
+    let result = null;
+
+    while (true) {
+
+        const { value, done } =
+            await reader.read();
+
+        if (done) {
+            break;
+        }
+
+        buffer += decoder.decode(value, { stream: true });
+
+        let boundary;
+
+        while ((boundary = buffer.indexOf("\n\n")) >= 0) {
+
+            const block = buffer.slice(0, boundary);
+            buffer = buffer.slice(boundary + 2);
+
+            const fields = {};
+
+            block.split("\n").forEach(line => {
+                const colon = line.indexOf(": ");
+                if (colon > 0) {
+                    fields[line.slice(0, colon)] = line.slice(colon + 2);
+                }
+            });
+
+            if (!fields.event || !fields.data) {
+                continue;
+            }
+
+            const data = JSON.parse(fields.data);
+
+            if (fields.event === "stage") {
+                updateStage(data);
+            }
+            else if (fields.event === "result") {
+                result = data;
+            }
+            else if (fields.event === "error") {
+                throw new Error(data.message);
+            }
+
+        }
+
+    }
+
+    if (!result) {
+        throw new Error("The connection closed before the answer was ready.");
+    }
+
+    return result;
 
 }
 
@@ -1500,6 +1622,225 @@ function renderInputClaimAnalysis(data) {
 
 /* ================= RELIABILITY PANEL ================= */
 
+const RISK_GAUGE_COLOR = {
+    LOW: "#237a4f",
+    MEDIUM: "#e8a33d",
+    HIGH: "#cf4456",
+    INSUFFICIENT_EVIDENCE: "#a79bc8",
+    UNVERIFIED: "#a79bc8"
+};
+
+const RISK_LABEL = {
+    LOW: "LOW RISK",
+    MEDIUM: "MEDIUM RISK",
+    HIGH: "HIGH RISK",
+    INSUFFICIENT_EVIDENCE: "INSUFFICIENT EVIDENCE",
+    UNVERIFIED: "NOT VERIFIED"
+};
+
+
+function setRiskBadge(element, risk) {
+
+    element.textContent = RISK_LABEL[risk] || risk;
+    element.classList.remove("risk-medium", "risk-high");
+
+    if (["MEDIUM", "UNVERIFIED", "INSUFFICIENT_EVIDENCE"].includes(risk)) {
+        element.classList.add("risk-medium");
+    }
+    else if (risk === "HIGH") {
+        element.classList.add("risk-high");
+    }
+
+}
+
+
+function renderGauge(reliability) {
+
+    const score =
+        reliability.reliability_score;
+
+    const risk =
+        reliability.risk_level || "UNVERIFIED";
+
+    const fill =
+        document.getElementById("gaugeFill");
+
+    const value =
+        typeof score === "number" ? Math.max(0, Math.min(100, score)) : 0;
+
+    fill.setAttribute("stroke-dasharray", `${value} 100`);
+    fill.style.setProperty("--gauge-color", RISK_GAUGE_COLOR[risk] || "#7657d9");
+    fill.style.visibility = value > 0 ? "visible" : "hidden";
+
+    document.getElementById("gaugeValue").textContent =
+        typeof score === "number" ? `${score}%` : "—";
+
+    setRiskBadge(document.getElementById("gaugeRisk"), risk);
+
+}
+
+
+function renderConfidenceMeter(reliability) {
+
+    const value =
+        reliability.verification_confidence;
+
+    const checked =
+        typeof value === "number";
+
+    document.getElementById("confValue").textContent =
+        checked ? `${value}%` : "—";
+
+    document.getElementById("confFill").style.width =
+        checked ? `${value}%` : "0";
+
+    const meter =
+        document.getElementById("confMeter");
+
+    if (checked) {
+        meter.setAttribute("aria-valuenow", value);
+    }
+    else {
+        meter.removeAttribute("aria-valuenow");
+    }
+
+    document.getElementById("confCaption").textContent =
+        reliability.verification_label
+            ? `${reliability.verification_label}: how much of the answer the evidence could decide`
+            : "";
+
+}
+
+
+function showTooltip(text, target) {
+
+    const tooltip =
+        document.getElementById("chartTooltip");
+
+    tooltip.textContent = text;
+    tooltip.hidden = false;
+
+    const box = target.getBoundingClientRect();
+    const tip = tooltip.getBoundingClientRect();
+
+    const left =
+        Math.min(
+            Math.max(8, box.left + box.width / 2 - tip.width / 2),
+            window.innerWidth - tip.width - 8
+        );
+
+    tooltip.style.left = `${left}px`;
+    tooltip.style.top = `${Math.max(8, box.top - tip.height - 8)}px`;
+
+}
+
+
+function hideTooltip() {
+    document.getElementById("chartTooltip").hidden = true;
+}
+
+
+function renderStatusBreakdown(claims) {
+
+    const bar =
+        document.getElementById("statusBar");
+
+    const legend =
+        document.getElementById("statusLegend");
+
+    const total =
+        claims.length;
+
+    const counts = {};
+
+    claims.forEach(claim => {
+        const status = claim.status || "NOT_VERIFIED";
+        counts[status] = (counts[status] || 0) + 1;
+    });
+
+    document.getElementById("breakdownTotal").textContent =
+        `${total} claim${total === 1 ? "" : "s"}`;
+
+    bar.innerHTML = "";
+    legend.innerHTML = "";
+
+    if (!total) {
+        legend.innerHTML = `<tr><td>No factual claims to check.</td></tr>`;
+        return;
+    }
+
+    STATUS_ORDER
+        .filter(status => counts[status])
+        .forEach(status => {
+
+            const info = STATUS_INFO[status];
+            const count = counts[status];
+            const share = Math.round((count / total) * 100);
+            const description =
+                `${info.label}: ${count} claim${count === 1 ? "" : "s"} (${share}%)`;
+
+            const segment = document.createElement("span");
+            segment.className = `status-segment status-${info.css}`;
+            segment.style.flex = `${count} 1 0`;
+            segment.tabIndex = 0;
+            segment.setAttribute("role", "img");
+            segment.setAttribute("aria-label", description);
+
+            segment.addEventListener("mouseenter", () => showTooltip(description, segment));
+            segment.addEventListener("focus", () => showTooltip(description, segment));
+            segment.addEventListener("mouseleave", hideTooltip);
+            segment.addEventListener("blur", hideTooltip);
+
+            bar.appendChild(segment);
+
+            const row = document.createElement("tr");
+            row.className = `status-${info.css}`;
+            row.innerHTML = `
+                <td>
+                    <span class="legend-swatch" aria-hidden="true"></span>
+                    <span class="legend-icon" aria-hidden="true">${info.icon}</span>
+                    ${info.label}
+                </td>
+                <td class="legend-count">${count}</td>
+                <td class="legend-share">${share}%</td>
+            `;
+            legend.appendChild(row);
+
+        });
+
+}
+
+
+function renderWarnings(warnings) {
+
+    const box =
+        document.getElementById("warningBox");
+
+    const items =
+        warnings || [];
+
+    box.hidden = items.length === 0;
+
+    document.getElementById("warningList").innerHTML =
+        items.map(w => `<li>${escapeHtml(w)}</li>`).join("");
+
+}
+
+
+function renderDashboard(data) {
+
+    const reliability =
+        data.reliability || {};
+
+    renderGauge(reliability);
+    renderConfidenceMeter(reliability);
+    renderStatusBreakdown(data.claims?.claims || []);
+    renderFactors(reliability.factors || []);
+    renderWarnings(reliability.warnings);
+
+}
+
+
 function renderConfidence(reliability) {
 
     const value =
@@ -1685,6 +2026,16 @@ function renderResults(data) {
         data.input_claim_analysis?.evidence_check
     );
 
+    // Only shown when there is something to say about the input.
+    const inputAnalysis =
+        data.input_claim_analysis || {};
+
+    document.getElementById("claimAnalysisCard").style.display =
+        (String(inputAnalysis.risk || "LOW").toUpperCase() === "LOW" &&
+         !inputAnalysis.evidence_check)
+            ? "none"
+            : "";
+
 
     /*
      * =========================
@@ -1776,41 +2127,10 @@ function renderResults(data) {
             : "—";
 
 
-    const riskElement =
-        document.getElementById(
-            "riskLevel"
-        );
-
-    const riskUpper =
-        String(risk).toUpperCase();
-
-    riskElement.textContent =
-        riskUpper === "UNVERIFIED"
-            ? "NOT VERIFIED"
-            : riskUpper === "INSUFFICIENT_EVIDENCE"
-                ? "INSUFFICIENT EVIDENCE"
-                : `${riskUpper} RISK`;
-
-    riskElement.classList.remove(
-        "risk-medium",
-        "risk-high"
+    setRiskBadge(
+        document.getElementById("riskLevel"),
+        String(risk).toUpperCase()
     );
-
-    if (
-        riskUpper === "MEDIUM" ||
-        riskUpper === "UNVERIFIED" ||
-        riskUpper === "INSUFFICIENT_EVIDENCE"
-    ) {
-
-        riskElement.classList.add("risk-medium");
-
-    }
-
-    else if (riskUpper !== "LOW") {
-
-        riskElement.classList.add("risk-high");
-
-    }
 
 
     document.getElementById(
@@ -1841,49 +2161,9 @@ function renderResults(data) {
      * =========================
      */
 
-    const issuesBox =
-        document.getElementById(
-            "issues"
-        );
-
-
-    const issueList =
-        reliability.warnings ||
-        [];
-
-
-    if (
-        issueList &&
-        issueList.length > 0
-    ) {
-
-        issuesBox.innerHTML =
-            issueList
-                .map(issue => `
-
-                    <div class="issue-item">
-                        ${formatInlineMarkdown(
-                            typeof issue === "string"
-                                ? issue
-                                : JSON.stringify(issue)
-                        )}
-                    </div>
-
-                `)
-                .join("");
-
-
-        issuesBox.classList.add("show");
-
-    }
-
-    else {
-
-        issuesBox.innerHTML = "";
-
-        issuesBox.classList.remove("show");
-
-    }
+    renderDashboard(
+        data
+    );
 
 
     /*
@@ -1955,7 +2235,6 @@ async function generateContent() {
     const question =
         topicInput.value.trim();
 
-
     if (!question) {
 
         showFieldError(
@@ -1968,184 +2247,44 @@ async function generateContent() {
 
     }
 
-
     hideFieldError();
-
     hideError();
-
     resetPipeline();
 
-
-    state.lastQuestion =
-        question;
-
-
+    state.lastQuestion = question;
     generateBtn.disabled = true;
 
-
-    showLoading(
-        "Understanding your question..."
-    );
-
+    showLoading(STAGE_ACTIVE_TEXT.understanding);
 
     try {
 
-        /*
-         * STEP 1
-         */
-
-        setPipelineStep(1);
-
-        loadingText.textContent =
-            "Understanding your question...";
-
-
-        await delay(250);
-
-
-        /*
-         * STEP 2
-         */
-
-        setPipelineStep(2);
-
-        loadingText.textContent =
-            "Applying your learning preferences...";
-
-
-        await delay(250);
-
-
-        /*
-         * STEP 3
-         */
-
-        setPipelineStep(3);
-
-        loadingText.textContent =
-            "Generating personalized content...";
-
-
-        /*
-         * BACKEND REQUEST
-         */
-
-        const response =
-            await fetch(
-                "/generate",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-
-                    body: JSON.stringify({
-
-                        topic: question,
-
-                        preferences: {
-
-                            level:
-                                state.level,
-
-                            style:
-                                state.style,
-
-                            interests:
-                                state.interests
-
-                        }
-
-                    })
-
-                }
-            );
-
-
-        if (!response.ok) {
-
-            const errorText =
-                await response.text();
-
-            throw new Error(
-                `Server returned ${response.status}: ${errorText}`
-            );
-
-        }
-
-
         const data =
-            await response.json();
-
-
-        console.log(
-            "Backend data:",
-            data
-        );
-
-
-        /*
-         * STEP 4
-         */
-
-        setPipelineStep(4);
-
-        loadingText.textContent =
-            "Checking input claims and generated content...";
-
-
-        await delay(350);
-
-
-        /*
-         * STEP 5
-         */
-
-        setPipelineStep(5);
-
-        loadingText.textContent =
-            "Calculating reliability score...";
-
-
-        await delay(350);
-
-
-        /*
-         * COMPLETE
-         */
-
-        completePipeline();
+            await runPipeline({
+                topic: question,
+                preferences: {
+                    level: state.level,
+                    style: state.style,
+                    interests: state.interests
+                }
+            });
 
         hideLoading();
-
-
         renderResults(data);
 
     }
 
     catch (error) {
 
-        console.error(
-            "NEXORA generation error:",
-            error
-        );
-
-
+        console.error("NEXORA generation error:", error);
+        markActiveStageFailed();
         hideLoading();
-
-
-        showError(
-            `Unable to generate content. ${error.message}`
-        );
+        showError(`Unable to generate content. ${error.message}`);
 
     }
 
     finally {
 
-        generateBtn.disabled =
-            false;
+        generateBtn.disabled = false;
 
     }
 
@@ -2154,157 +2293,62 @@ async function generateContent() {
 
 /* ================= ADAPT ================= */
 
+/*
+ * Regenerates the last question with the current level, style and
+ * interests.
+ */
 async function adaptContent() {
 
     if (!state.lastQuestion) {
-
         return;
-
     }
 
-
     hideError();
-
     resetPipeline();
 
-
     const button =
-        document.getElementById(
-            "adaptBtn"
-        );
-
+        document.getElementById("adaptBtn");
 
     const buttonLabel =
-        document.getElementById(
-            "adaptBtnLabel"
-        );
-
+        document.getElementById("adaptBtnLabel");
 
     button.disabled = true;
+    buttonLabel.textContent = "Adapting...";
 
-    buttonLabel.textContent =
-        "Adapting...";
-
-
-    showLoading(
-        "Adapting the explanation to your learning style..."
-    );
-
+    showLoading(STAGE_ACTIVE_TEXT.understanding);
 
     try {
 
-        setPipelineStep(1);
-
-        await delay(200);
-
-        setPipelineStep(2);
-
-        await delay(200);
-
-        setPipelineStep(3);
-
-
-        const response =
-            await fetch(
-                "/adapt",
-                {
-                    method: "POST",
-
-                    headers: {
-                        "Content-Type":
-                            "application/json"
-                    },
-
-                    body: JSON.stringify({
-
-                        topic:
-                            state.lastQuestion,
-
-                        preferences: {
-
-                            level:
-                                state.level,
-
-                            style:
-                                state.style,
-
-                            interests:
-                                state.interests
-
-                        }
-
-                    })
-
-                }
-            );
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                `Server returned ${response.status}`
-            );
-
-        }
-
-
         const data =
-            await response.json();
-
-
-        setPipelineStep(4);
-
-        await delay(250);
-
-        setPipelineStep(5);
-
-        await delay(250);
-
-        completePipeline();
+            await runPipeline({
+                topic: state.lastQuestion,
+                preferences: {
+                    level: state.level,
+                    style: state.style,
+                    interests: state.interests
+                }
+            });
 
         hideLoading();
-
         renderResults(data);
 
     }
 
     catch (error) {
 
-        console.error(
-            "Adapt error:",
-            error
-        );
-
-
+        console.error("Adapt error:", error);
+        markActiveStageFailed();
         hideLoading();
-
-
-        showError(
-            `Unable to adapt content. ${error.message}`
-        );
+        showError(`Unable to adapt content. ${error.message}`);
 
     }
 
     finally {
 
-        button.disabled =
-            false;
-
-        buttonLabel.textContent =
-            "Adapt Content";
+        button.disabled = false;
+        buttonLabel.textContent = "Adapt Content";
 
     }
-
-}
-
-
-/* ================= DELAY ================= */
-
-function delay(ms) {
-
-    return new Promise(
-        resolve => setTimeout(resolve, ms)
-    );
 
 }
 

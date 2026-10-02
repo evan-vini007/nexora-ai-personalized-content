@@ -319,41 +319,53 @@
             NEXORA Intelligence Pipeline
         </h2>
 
+        <p class="pipeline-note">
+            Each step lights up as the backend actually completes it.
+        </p>
+
         <ol class="steps" aria-labelledby="pipelineLabel">
 
-            <li class="step" id="step1">
+            <li class="step" id="step-understanding" data-stage="understanding">
                 <div class="step-number" aria-hidden="true">1</div>
-                <div class="step-title">
-                    Question Understanding
-                </div>
+                <div class="step-title">Understanding</div>
+                <div class="step-detail" id="detail-understanding"></div>
+                <div class="step-time" id="time-understanding"></div>
             </li>
-
-            <li class="step" id="step2">
+            <li class="step" id="step-evidence" data-stage="evidence">
                 <div class="step-number" aria-hidden="true">2</div>
-                <div class="step-title">
-                    Personalization
-                </div>
+                <div class="step-title">Evidence retrieval</div>
+                <div class="step-detail" id="detail-evidence"></div>
+                <div class="step-time" id="time-evidence"></div>
             </li>
-
-            <li class="step" id="step3">
+            <li class="step" id="step-generation" data-stage="generation">
                 <div class="step-number" aria-hidden="true">3</div>
-                <div class="step-title">
-                    Content Generation
-                </div>
+                <div class="step-title">Answer generation</div>
+                <div class="step-detail" id="detail-generation"></div>
+                <div class="step-time" id="time-generation"></div>
             </li>
-
-            <li class="step" id="step4">
+            <li class="step" id="step-claims" data-stage="claims">
                 <div class="step-number" aria-hidden="true">4</div>
-                <div class="step-title">
-                    Hallucination Detection
-                </div>
+                <div class="step-title">Claim extraction</div>
+                <div class="step-detail" id="detail-claims"></div>
+                <div class="step-time" id="time-claims"></div>
             </li>
-
-            <li class="step" id="step5">
+            <li class="step" id="step-verification" data-stage="verification">
                 <div class="step-number" aria-hidden="true">5</div>
-                <div class="step-title">
-                    Reliability Score
-                </div>
+                <div class="step-title">Claim verification</div>
+                <div class="step-detail" id="detail-verification"></div>
+                <div class="step-time" id="time-verification"></div>
+            </li>
+            <li class="step" id="step-correction" data-stage="correction">
+                <div class="step-number" aria-hidden="true">6</div>
+                <div class="step-title">Self-correction</div>
+                <div class="step-detail" id="detail-correction"></div>
+                <div class="step-time" id="time-correction"></div>
+            </li>
+            <li class="step" id="step-reliability" data-stage="reliability">
+                <div class="step-number" aria-hidden="true">7</div>
+                <div class="step-title">Reliability</div>
+                <div class="step-detail" id="detail-reliability"></div>
+                <div class="step-time" id="time-reliability"></div>
             </li>
 
         </ol>
@@ -605,6 +617,121 @@
                 </div>
 
 
+                <!-- RELIABILITY ANALYSIS -->
+
+                <section
+                    id="dashboard"
+                    class="card dashboard-card"
+                    aria-labelledby="dashboardTitle"
+                >
+
+                    <h3 id="dashboardTitle">
+                        Reliability Analysis
+                    </h3>
+
+                    <div class="dash-grid">
+
+                        <div class="dash-gauge">
+                            <svg
+                                class="gauge"
+                                viewBox="0 0 200 112"
+                                aria-hidden="true"
+                            >
+                                <path
+                                    class="gauge-track"
+                                    d="M 16 100 A 84 84 0 0 1 184 100"
+                                    pathLength="100"
+                                ></path>
+                                <path
+                                    id="gaugeFill"
+                                    class="gauge-fill"
+                                    d="M 16 100 A 84 84 0 0 1 184 100"
+                                    pathLength="100"
+                                    stroke-dasharray="0 100"
+                                ></path>
+                            </svg>
+                            <div
+                                id="gaugeValue"
+                                class="gauge-value"
+                            >—</div>
+                            <div class="gauge-caption">
+                                Reliability: expected share of correct claims
+                            </div>
+                            <div
+                                id="gaugeRisk"
+                                class="risk"
+                            ></div>
+                        </div>
+
+                        <div class="dash-side">
+
+                            <div class="meter-block">
+                                <div class="meter-head">
+                                    <span>Verification confidence</span>
+                                    <span id="confValue" class="meter-value">—</span>
+                                </div>
+                                <div
+                                    class="meter-track"
+                                    role="meter"
+                                    id="confMeter"
+                                    aria-label="Verification confidence"
+                                    aria-valuemin="0"
+                                    aria-valuemax="100"
+                                >
+                                    <span id="confFill"></span>
+                                </div>
+                                <div
+                                    id="confCaption"
+                                    class="meter-caption"
+                                ></div>
+                            </div>
+
+                            <div class="breakdown-block">
+                                <div class="meter-head">
+                                    <span>Claim verdicts</span>
+                                    <span id="breakdownTotal" class="meter-value"></span>
+                                </div>
+                                <div
+                                    id="statusBar"
+                                    class="status-bar"
+                                    role="group"
+                                    aria-label="Share of claims by verdict"
+                                ></div>
+                                <table class="status-legend">
+                                    <caption class="visually-hidden">Claims by verdict</caption>
+                                    <tbody id="statusLegend"></tbody>
+                                </table>
+                            </div>
+
+                        </div>
+
+                    </div>
+
+                    <div class="dash-section">
+                        <h4>Why this score</h4>
+                        <ul
+                            id="factorList"
+                            class="factor-list"
+                        ></ul>
+                    </div>
+
+                    <div
+                        id="warningBox"
+                        class="dash-section dash-warnings"
+                        hidden
+                    >
+                        <h4>What to be careful about</h4>
+                        <ul id="warningList"></ul>
+                    </div>
+
+                    <p class="dash-method">
+                        Every number here is computed from the claim verdicts below;
+                        nothing is a fixed or default value.
+                    </p>
+
+                </section>
+
+
                 <!-- SELF-CORRECTION -->
 
                 <section
@@ -750,12 +877,12 @@
                 <div class="card trust-card">
 
                     <div class="trust-title">
-                        Content Reliability
+                        At a glance
                     </div>
 
                     <div
                         id="reliabilityScore"
-                        class="score"
+                        class="score score-compact"
                     >
                         100
                     </div>
@@ -824,21 +951,9 @@
                     </div>
 
 
-                    <div class="factor-block">
-                        <div class="factor-title">
-                            Why this score
-                        </div>
-                        <ul
-                            id="factorList"
-                            class="factor-list"
-                        ></ul>
-                    </div>
-
-                    <div
-                        id="issues"
-                        class="issues"
-                    >
-                    </div>
+                    <a class="glance-link" href="#dashboard">
+                        See the full reliability analysis
+                    </a>
 
                 </div>
 
@@ -877,6 +992,8 @@
 <script src="{{ url_for('static', filename='vendor/marked.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/purify.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/highlight.min.js') }}"></script>
+<div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
+
 <script src="{{ url_for('static', filename='js/nexora.js') }}"></script>
 
 </body>

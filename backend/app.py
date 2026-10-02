@@ -1,8 +1,11 @@
-from flask import Flask, request, jsonify, render_template
+from flask import Flask, Response, jsonify, render_template, request, stream_with_context
 from flask_cors import CORS
-import sys
+import json
 import os
+import queue
+import sys
 import threading
+import time
 
 
 # ============================================================
@@ -96,9 +99,6 @@ def warm_up_models():
                 print("Language model warm-up failed:", error)
 
     threading.Thread(target=run, name="model-warm-up", daemon=True).start()
-
-
-warm_up_models()
 
 
 # ============================================================
@@ -224,10 +224,12 @@ def upload_too_large(_error):
 # COMMON GENERATION FUNCTION
 # ============================================================
 
-def process_generation(topic, preferences):
+def process_generation(topic, preferences, progress=None):
     """
     question -> understanding -> answer -> claims -> verification
              -> reliability
+
+    progress: optional callable(stage, status, detail) for live updates.
     """
 
     # Wording signals in the user's own input (absolute terms, numbers,
@@ -235,7 +237,7 @@ def process_generation(topic, preferences):
     # input when the input is a statement.
     input_claim_result = analyze_input_claim(topic, topic)
 
-    generated_content = answer_question(topic, preferences)
+    generated_content = answer_question(topic, preferences, progress=progress)
 
     if not isinstance(generated_content, dict):
         raise ValueError("Generator returned invalid content format.")
@@ -264,6 +266,12 @@ def process_generation(topic, preferences):
         }
 
     input_claim_result["evidence_check"] = generated_content.get("input_claim")
+
+    if progress is not None:
+        score = reliability_result.get("reliability_score")
+        progress("reliability", "done",
+                 f"{score}% · {reliability_result['risk_level'].replace('_', ' ').lower()}"
+                 if score is not None else "no score: nothing could be checked")
 
     return {
         "content": generated_content,
@@ -422,13 +430,88 @@ def adapt():
 
 
 # ============================================================
+# STREAMING GENERATION
+# ============================================================
+# The same pipeline as /generate and /adapt, reported live as
+# Server-Sent Events so the page can show each real stage:
+#
+#   event: stage   data: {"stage", "status", "detail", "elapsed_ms"}
+#   event: result  data: {...same body as /generate...}
+#   event: error   data: {"message"}
+
+def _sse(event, payload):
+    return f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+
+@app.route("/generate/stream", methods=["POST"])
+def generate_stream():
+
+    try:
+        topic, raw_preferences, data = read_request()
+        adaptation = data.get("adaptation", "")
+        preferences = apply_adaptation(
+            personalize_preferences(raw_preferences), adaptation
+        )
+    except (RequestError, ValueError) as e:
+        return error_response(str(e), 400)
+
+    events = queue.Queue()
+    started = time.perf_counter()
+
+    def progress(stage, status, detail=""):
+        events.put(("stage", {
+            "stage": stage, "status": status, "detail": detail,
+            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+        }))
+
+    def run():
+        try:
+            result = process_generation(topic, preferences, progress=progress)
+            events.put(("result", {
+                "status": "success", "topic": topic,
+                "adaptation": adaptation, "preferences": preferences,
+                **result,
+            }))
+        except Exception as e:  # noqa: BLE001 - reported to the client
+            print("STREAM ERROR:", str(e))
+            events.put(("error", {"message": str(e)}))
+        finally:
+            events.put(None)
+
+    threading.Thread(target=run, name="generation", daemon=True).start()
+
+    def stream():
+        while True:
+            item = events.get()
+            if item is None:
+                return
+            yield _sse(*item)
+
+    return Response(
+        stream_with_context(stream()),
+        mimetype="text/event-stream",
+        headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
+    )
+
+
+# ============================================================
 # RUN SERVER
 # ============================================================
 
 if __name__ == "__main__":
 
+    # Debug mode is opt-in (NEXORA_DEBUG=1). Its reloader runs this file
+    # twice and restarts on every save, which loaded torch and the NLI
+    # model into the GPU twice and re-loaded them after each edit.
+    debug = os.environ.get("NEXORA_DEBUG", "0") == "1"
+
+    # Warm the models only in the process that serves requests, not in
+    # the reloader's watcher process.
+    if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
+        warm_up_models()
+
     app.run(
         host="127.0.0.1",
         port=5000,
-        debug=True
+        debug=debug
     )

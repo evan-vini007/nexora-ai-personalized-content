@@ -513,6 +513,11 @@ def check_consistency(claims, nli):
             # produced false self-contradictions.
             if claims[i].get("block") == claims[j].get("block") == "table_row":
                 continue
+            # Parts of one sentence restate it; a model split of "depends
+            # on A, B and C" was judged to contradict itself.
+            if claims[i].get("source_sentence") and \
+                    claims[i].get("source_sentence") == claims[j].get("source_sentence"):
+                continue
             shared = len(stems[i] & stems[j])
             if shared >= CONSISTENCY_MIN_SHARED:
                 candidates.append((shared, i, j))

@@ -4,9 +4,9 @@
 #
 # generate -> check -> find risky claims -> fix them -> check again
 #
-# Risky claims are those the evidence contradicts, the weaker side of
-# a self-contradiction, and absolute statements ("always", "100%") the
-# evidence does not support. Merely uncertain claims are left alone:
+# Risky claims are those the evidence contradicts and absolute
+# statements ("always", "100%") the evidence does not support.
+# Self-contradictions are reported, not rewritten. Merely uncertain claims are left alone:
 # rewriting everything the knowledge base cannot confirm would remove
 # most of a correct answer.
 #
@@ -18,7 +18,8 @@
 #     small set of qualifiers (no new facts),
 #   * it no longer uses absolute wording where that was the problem,
 #   * re-checked against the evidence, none of its claims is
-#     contradicted.
+#     contradicted, and, when the sentence was contradicted, every
+#     claim of the rewrite is supported.
 #
 # A contradicted sentence whose rewrite fails is removed instead; an
 # absolute sentence whose rewrite fails is kept and stays flagged.
@@ -38,7 +39,7 @@ from claims import (
     strip_inline_markdown,
 )
 from llm import LLMUnavailable
-from reliability import calculate_reliability, claim_decisiveness
+from reliability import calculate_reliability
 from verification import check_consistency, verify_claims
 
 
@@ -108,16 +109,11 @@ def find_problems(claims, conflicts):
             add(claim, "absolute",
                 f"Uses absolute wording ({terms}) that the evidence does not support.")
 
-    # For a self-contradiction, the claim with weaker evidence is fixed.
-    for conflict in conflicts or []:
-        a, b = by_id.get(conflict["a"]), by_id.get(conflict["b"])
-        if not a or not b:
-            continue
-        weaker, stronger = (a, b) if claim_decisiveness(a) <= claim_decisiveness(b) else (b, a)
-        if "source_sentence" in weaker:
-            add(weaker, "self_contradiction",
-                f"Contradicts another statement in the answer: \"{stronger['text']}\"",
-                stronger["text"], removable=True)
+    # Self-contradictions are not corrected here. They stay visible as a
+    # warning and in the consistency factor, but a conflict between two
+    # claims does not say which one is right: on a real answer, the
+    # false claim of a pair was handed to the model as "evidence" and
+    # copied into a correct sentence.
 
     return sentences
 
@@ -341,6 +337,12 @@ def self_correct(result, subject, question_evidence, llm, nli, search=None):
                     recheck = _recheck_sentence(candidate, subject, question_evidence, nli, search)
                     if any(c["status"] == "CONTRADICTED" for c in recheck):
                         checks.append("the rewrite is still contradicted by evidence")
+                    # Fixing a contradicted claim means the evidence now
+                    # supports it; a paraphrase of the same error is
+                    # merely "uncertain" and is not a correction.
+                    elif "contradicted" in kinds and not all(
+                            c["status"] in POSITIVE for c in recheck):
+                        checks.append("the rewrite is not supported by the evidence")
 
                 if checks:
                     edit["note"] = "Rewrite rejected: " + "; ".join(checks) + "."

@@ -118,8 +118,32 @@ def _rule_based_answer(question, preferences, understanding, reason):
     return result
 
 
-def answer_question(question, preferences, llm="default"):
+# Pipeline stages, in order. Each is reported through progress() as
+# "active" when it starts and "done" when it finishes, with a short
+# human-readable detail built from the actual result.
+STAGES = (
+    "understanding", "evidence", "generation", "claims",
+    "verification", "correction",
+)
+
+
+def _describe_counts(counts):
+    parts = []
+    for status, label in (("SUPPORTED", "supported"),
+                          ("LIKELY_SUPPORTED", "likely supported"),
+                          ("UNCERTAIN", "uncertain"),
+                          ("CONTRADICTED", "contradicted"),
+                          ("NOT_VERIFIED", "not verified")):
+        if counts.get(status):
+            parts.append(f"{counts[status]} {label}")
+    return " · ".join(parts) or "no claims"
+
+
+def answer_question(question, preferences, llm="default", progress=None):
     """
+    progress: optional callable(stage, status, detail) receiving live
+    pipeline progress (see STAGES).
+
     Returns the generated answer and how it was produced:
 
     {
@@ -136,30 +160,46 @@ def answer_question(question, preferences, llm="default"):
     key = _cache_key(question, preferences)
     cached = _cache_get(key)
 
+    def emit(stage, status, detail=""):
+        if progress is not None:
+            progress(stage, status, detail)
+
     if cached is not None:
+        for stage in STAGES:
+            emit(stage, "done", "reused from an identical earlier question")
         return {**cached, "cached": True}
 
     started = time.perf_counter()
 
+    model_ready = llm is not None and llm.is_available()
+
+    emit("understanding", "active")
+    understanding = understand_question(question, llm if model_ready else None)
+    emit("understanding", "done", " · ".join(
+        part for part in (understanding["domain"] if understanding["domain"] != "Unclassified" else "",
+                          understanding["intent"].replace("_", " ")) if part
+    ))
+
+    emit("evidence", "active")
     evidence, evidence_error = retrieve_evidence(question)
+    emit("evidence", "done",
+         evidence_error or f"{len(evidence)} passage{'s' if len(evidence) != 1 else ''} found")
+
+    emit("generation", "active")
 
     if llm is None:
-        understanding = understand_question(question, None)
         result = _rule_based_answer(
             question, preferences, understanding,
             "Rule-based generation selected in configuration."
         )
 
-    elif not llm.is_available():
-        understanding = understand_question(question, None)
+    elif not model_ready:
         result = _rule_based_answer(
             question, preferences, understanding,
             f"Local model '{llm.model}' is not available."
         )
 
     else:
-        understanding = understand_question(question, llm)
-
         messages = build_answer_messages(
             question, understanding, preferences, evidence
         )
@@ -220,6 +260,17 @@ def answer_question(question, preferences, llm="default"):
     result["evidence"] = evidence
     result["evidence_error"] = evidence_error
 
+    generator = result["generator"]
+    words = len(str(result.get("content", "")).split())
+    if generator["backend"] == "rules":
+        emit("generation", "done", f"rule-based fallback · {words} words")
+    else:
+        emit("generation", "done",
+             f"{generator['model']} · {words} words · "
+             f"{generator['latency_ms'] / 1000:.1f} s")
+
+    emit("claims", "active")
+
     # Claims are extracted from whatever was actually shown. The model
     # refines them only if it is the one that wrote the answer; for
     # fallback text the deterministic rules are enough.
@@ -239,8 +290,13 @@ def answer_question(question, preferences, llm="default"):
             llm=llm if used_model else None
         )
 
+    n_claims = len(result["claims"]["claims"])
+    emit("claims", "done", f"{n_claims} claim{'s' if n_claims != 1 else ''} found · "
+                           f"{len(result['claims']['skipped'])} sentences set aside")
+
     # Every claim is checked against the knowledge base; the verdicts
     # are written onto the claims themselves.
+    emit("verification", "active")
     result["verification"] = verify_claims(
         result["claims"], evidence, get_nli()
     )
@@ -249,6 +305,18 @@ def answer_question(question, preferences, llm="default"):
     result["consistency"] = check_consistency(
         result["claims"]["claims"], get_nli()
     )
+
+    if result["verification"]["available"]:
+        conflicts = len(result["consistency"])
+        emit("verification", "done",
+             _describe_counts(result["verification"]["counts"])
+             + (f" · {conflicts} self-contradiction{'s' if conflicts != 1 else ''}"
+                if conflicts else ""))
+    else:
+        emit("verification", "skipped",
+             result["verification"].get("error") or "verification unavailable")
+
+    emit("correction", "active")
 
     # Self-correction: contradicted, self-contradictory and unsupported
     # absolute sentences are rewritten (or removed) and re-checked.
@@ -259,6 +327,16 @@ def answer_question(question, preferences, llm="default"):
         llm=llm if used_model else None,
         nli=get_nli(),
     )
+
+    log = result["correction"]
+    if not log["attempted"]:
+        emit("correction", "done", "no corrections needed")
+    else:
+        actions = [e["action"] for e in log["edits"]]
+        emit("correction", "done", ", ".join(
+            f"{actions.count(a)} {a}" for a in ("rewritten", "removed", "kept")
+            if actions.count(a)
+        ))
 
     # When the user wrote a statement rather than a question, the
     # statement itself is checked against the evidence too.

@@ -117,16 +117,13 @@ def test_only_risky_claims_are_selected():
     assert set(problems) == {"TCP is always faster than UDP.", "UDP never loses packets in practice."}
 
 
-def test_weaker_side_of_a_self_contradiction_is_selected():
+def test_self_contradictions_are_reported_not_rewritten():
     claims = [
         claim("c1", "Overriding has no runtime cost.", "UNCERTAIN", support=0.1),
         claim("c2", "Dynamic dispatch has a small runtime cost.", "SUPPORTED", support=0.9),
     ]
 
-    problems = find_problems(claims, [{"a": "c1", "b": "c2", "contradiction": 0.9}])
-
-    assert list(problems) == ["Overriding has no runtime cost."]
-    assert problems["Overriding has no runtime cost."]["problems"][0]["kind"] == "self_contradiction"
+    assert find_problems(claims, [{"a": "c1", "b": "c2", "contradiction": 0.9}]) == {}
 
 
 # ------------------------------------------------------------
@@ -343,3 +340,59 @@ def test_table_cells_are_not_compared_with_each_other():
     ]
 
     assert check_consistency(claims, nli) == []
+
+
+def test_parts_of_one_sentence_are_not_compared():
+    # Regression: a model split of one sentence was flagged as a
+    # self-contradiction and the (correct) sentence was removed.
+    nli = FakeNLI([("", "", P(0.0, 0.99))])
+    sentence = "Model quality depends on the data, the model and generalization."
+    claims = [
+        {"id": "c1", "text": "Model quality depends on the data.", "source_sentence": sentence},
+        {"id": "c2", "text": "Model quality depends on the model choice.", "source_sentence": sentence},
+    ]
+
+    assert check_consistency(claims, nli) == []
+
+
+def test_self_contradiction_never_changes_the_answer():
+    md = "Overriding has no runtime cost. Dynamic dispatch has a small runtime cost."
+    claims = [
+        claim("c1", "Overriding has no runtime cost.", "UNCERTAIN", support=0.1),
+        claim("c2", "Dynamic dispatch has a small runtime cost.", "SUPPORTED", support=0.9),
+    ]
+    result = result_with(md, claims, [{"a": "c1", "b": "c2", "contradiction": 0.9}])
+
+    log = self_correct(result, "dispatch", [], RewriteLLM("anything"), NLI, search=no_search)
+
+    assert result["content"] == md
+    assert log["attempted"] is False
+
+
+def test_paraphrase_of_a_contradicted_claim_is_not_a_correction():
+    # Regression: "does not affect the relative importance" was
+    # "corrected" to "without affecting their relative importance",
+    # which is the same error, re-checked as merely uncertain.
+    md = "TCP is always faster than UDP. TCP is reliable."
+    claims = [
+        claim("c1", "TCP is always faster than UDP.", "CONTRADICTED", contradiction=0.97,
+              evidence="TCP is not always faster than UDP."),
+        claim("c2", "TCP is reliable.", "SUPPORTED", support=0.95),
+    ]
+    result = result_with(md, claims)
+
+    log = self_correct(result, "TCP", EVIDENCE,
+                       RewriteLLM("TCP is generally quicker than UDP."), NLI, search=no_search)
+
+    assert "not supported by the evidence" in log["edits"][0]["note"]
+    assert log["edits"][0]["action"] == "removed"
+    assert result["content"] == "TCP is reliable."
+
+
+def test_supported_claim_is_not_rewritten_for_a_self_contradiction():
+    claims = [
+        claim("c1", "Model quality depends on the training data.", "SUPPORTED", support=0.95),
+        claim("c2", "Model quality depends on the data.", "SUPPORTED", support=0.97),
+    ]
+
+    assert find_problems(claims, [{"a": "c1", "b": "c2", "contradiction": 0.9}]) == {}

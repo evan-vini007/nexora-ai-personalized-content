@@ -82,6 +82,8 @@ def test_sentence_split_respects_abbreviations_and_decimals():
     ("### A Quick Story\n\nMaya runs a small online bakery shop.", "illustration"),
     ("### Personalized Connection\n\nThis relates to AI systems in practice.",
         "illustration"),
+    ("### Example Analogies\n\nTCP works like a postal service with receipts.",
+        "illustration"),
     ("Why does a stack overflow happen here?", "question"),
     ("Let's look at how the handshake works.", "instruction or meta text"),
     ("Imagine a queue of people at a ticket counter.", "instruction or meta text"),

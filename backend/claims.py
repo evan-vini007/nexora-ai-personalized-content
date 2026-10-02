@@ -27,7 +27,7 @@ MIN_CLAIM_WORDS = 3
 
 # Sections that illustrate or coach rather than state facts.
 ILLUSTRATIVE_SECTIONS = re.compile(
-    r"\b(story|analogy|imagine|personali[sz]ed connection|connect it to you|"
+    r"\b(story|stories|analog(?:y|ies)|imagine|personali[sz]ed connection|connect it to you|"
     r"learning guidance|your story)\b",
     re.IGNORECASE
 )
