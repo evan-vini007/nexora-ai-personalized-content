@@ -64,6 +64,15 @@ def test_nothing_checkable_is_neither_reliable_nor_confident():
     assert result["reliability_score"] == 50
     assert result["verification_confidence"] == 0
     assert result["verification_label"] == "Insufficient evidence"
+    # Not knowing is not the same as being probably wrong.
+    assert result["risk_level"] == "INSUFFICIENT_EVIDENCE"
+
+
+def test_low_reliability_among_checked_claims_is_high_risk():
+    result = calculate_reliability(
+        [claim("a", "CONTRADICTED", 0.0, 0.95), claim("b", "CONTRADICTED", 0.01, 0.9)],
+        AVAILABLE)
+
     assert result["risk_level"] == "HIGH"
 
 

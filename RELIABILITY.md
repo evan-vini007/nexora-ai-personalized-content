@@ -39,6 +39,13 @@ on Nexora's answers, such false alarms scored 0.74–0.94 one way but only
 0.01–0.24 the other way, while every real contradiction scored at least
 0.93 both ways.
 
+Only a sentence that names the claim's subject may contradict it. With
+Wikipedia in the index, sentences about something else that shares the
+same words (oxygen dissolved in the ocean "contradicting" a claim about
+photosynthesis) otherwise produced false contradictions. Each passage
+contributes at most two sentences, so one long source cannot crowd out
+the others.
+
 A claim without evidence is never marked supported, however plausible it
 sounds.
 
@@ -62,6 +69,9 @@ with weaker evidence is lowered until they do.
 
 **Risk level.** Low at 80% or more, medium at 60% or more, high below
 that. An answer with any contradicted claim is never shown as low risk.
+When verification confidence is below 40% and nothing was contradicted,
+the label is **insufficient evidence** instead: a low score that comes
+from not knowing does not mean the answer is probably wrong.
 
 ## 4. Verification confidence
 

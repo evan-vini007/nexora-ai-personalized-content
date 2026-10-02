@@ -345,3 +345,29 @@ def test_upload_rejects_bad_files(client, filename, content, message):
 
     assert response.status_code == 400
     assert message in response.get_json()["message"]
+
+
+# ------------------------------------------------------------
+# Large-index behaviour
+# ------------------------------------------------------------
+
+def test_term_statistics_are_refreshed_after_writes(store):
+    store.add_document(doc("A", "Quasars are distant galaxies.", path="a.md"))
+    assert store.search("quasars galaxies")
+
+    store.add_document(doc("B", "Quasars emit enormous energy.", path="b.md"))
+
+    hits = store.search("quasars energy")
+    assert hits and hits[0]["title"] == "B"
+
+
+def test_article_for_another_sense_ranks_lower(store):
+    store.add_document(doc("Inflation (cosmology)",
+                           "Inflation was a rapid expansion of the early universe.",
+                           path="cosmology.md", origin="wikipedia"))
+    store.add_document(doc("Inflation",
+                           "Inflation is a rise in the general price level.",
+                           path="economics.md", origin="wikipedia"))
+
+    assert store.search("Why does inflation occur?")[0]["title"] == "Inflation"
+    assert store.search("cosmic inflation in cosmology")[0]["title"] == "Inflation (cosmology)"

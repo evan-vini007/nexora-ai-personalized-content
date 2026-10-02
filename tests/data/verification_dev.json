@@ -1,45 +1,191 @@
 {
-  "description": "Hand-labelled claims for calibrating and measuring claim verification against the curated notes in knowledge/curated. 'expected' is the correct status; 'acceptable' lists statuses that are also defensible (for example when the notes are silent on a detail). Used by tools/eval_verification.py.",
+  "description": "Hand-labelled claims for calibrating and measuring claim verification against the curated notes in knowledge/curated. 'expected' is the correct status; 'acceptable' lists statuses that are also defensible (for example when the notes are silent on a detail). Used by tools/eval_verification.py. World-knowledge labels assume the Simple English Wikipedia index is loaded.",
   "items": [
-    {"claim": "TCP uses a three-way handshake to establish a connection.", "expected": "SUPPORTED"},
-    {"claim": "UDP is a connectionless protocol.", "expected": "SUPPORTED"},
-    {"claim": "The UDP header is only 8 bytes long.", "expected": "SUPPORTED"},
-    {"claim": "A stack follows the Last In, First Out principle.", "expected": "SUPPORTED"},
-    {"claim": "A queue removes the oldest element first.", "expected": "SUPPORTED"},
-    {"claim": "Binary search requires the array to be sorted.", "expected": "SUPPORTED"},
-    {"claim": "Binary search has a time complexity of O(log n).", "expected": "SUPPORTED"},
-    {"claim": "Method overloading is an example of compile-time polymorphism.", "expected": "SUPPORTED"},
-    {"claim": "In Java, a class can extend only one class.", "expected": "SUPPORTED"},
-    {"claim": "The Java Virtual Machine does not perform tail-call optimization.", "expected": "SUPPORTED"},
-    {"claim": "Photosynthesis takes place in chloroplasts in plants.", "expected": "SUPPORTED"},
-    {"claim": "The oxygen released during photosynthesis comes from water.", "expected": "SUPPORTED"},
-    {"claim": "The Calvin cycle takes place in the stroma of the chloroplast.", "expected": "SUPPORTED"},
-    {"claim": "An overfitted model performs well on training data but poorly on new data.", "expected": "SUPPORTED"},
-    {"claim": "Machine learning is a subset of artificial intelligence.", "expected": "SUPPORTED"},
-    {"claim": "Inflation is commonly measured with the Consumer Price Index.", "expected": "SUPPORTED"},
-    {"claim": "15% of 240 is 36.", "expected": "SUPPORTED"},
-    {"claim": "javac compiles Java source files into bytecode.", "expected": "SUPPORTED"},
-    {"claim": "Backpropagation computes gradients using the chain rule.", "expected": "SUPPORTED"},
-    {"claim": "Recursive calls in Java use stack memory.", "expected": "SUPPORTED", "acceptable": ["LIKELY_SUPPORTED"]},
-
-    {"claim": "TCP is always faster than UDP.", "expected": "CONTRADICTED"},
-    {"claim": "Machine learning models are 100% accurate.", "expected": "CONTRADICTED"},
-    {"claim": "In Java, recursion is always faster than iteration.", "expected": "CONTRADICTED"},
-    {"claim": "UDP guarantees that packets arrive in order.", "expected": "CONTRADICTED"},
-    {"claim": "A stack follows the First In, First Out principle.", "expected": "CONTRADICTED"},
-    {"claim": "Binary search works correctly on unsorted arrays.", "expected": "CONTRADICTED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "Java supports multiple inheritance of classes.", "expected": "CONTRADICTED"},
-    {"claim": "The oxygen released during photosynthesis comes from carbon dioxide.", "expected": "CONTRADICTED"},
-    {"claim": "TCP is a connectionless protocol.", "expected": "CONTRADICTED"},
-    {"claim": "The Java Virtual Machine performs tail-call optimization for recursive methods.", "expected": "CONTRADICTED"},
-    {"claim": "Random forests are very sensitive to feature scaling.", "expected": "CONTRADICTED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "Constructors are inherited by subclasses in Java.", "expected": "CONTRADICTED"},
-
-    {"claim": "The Eiffel Tower is located in Paris.", "expected": "NOT_VERIFIED"},
-    {"claim": "Mount Everest is the highest mountain above sea level.", "expected": "NOT_VERIFIED"},
-    {"claim": "Python was created by Guido van Rossum.", "expected": "NOT_VERIFIED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "Java constructors can be overloaded.", "expected": "NOT_VERIFIED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "TCP was first designed in the 1970s.", "expected": "UNCERTAIN", "acceptable": ["NOT_VERIFIED"]},
-    {"claim": "Most online games use UDP.", "expected": "UNCERTAIN", "acceptable": ["LIKELY_SUPPORTED", "NOT_VERIFIED"]}
+    {
+      "claim": "TCP uses a three-way handshake to establish a connection.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "UDP is a connectionless protocol.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "The UDP header is only 8 bytes long.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "A stack follows the Last In, First Out principle.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "A queue removes the oldest element first.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Binary search requires the array to be sorted.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Binary search has a time complexity of O(log n).",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Method overloading is an example of compile-time polymorphism.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "In Java, a class can extend only one class.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "The Java Virtual Machine does not perform tail-call optimization.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Photosynthesis takes place in chloroplasts in plants.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "The oxygen released during photosynthesis comes from water.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "The Calvin cycle takes place in the stroma of the chloroplast.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "An overfitted model performs well on training data but poorly on new data.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Machine learning is a subset of artificial intelligence.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Inflation is commonly measured with the Consumer Price Index.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "15% of 240 is 36.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "javac compiles Java source files into bytecode.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Backpropagation computes gradients using the chain rule.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Recursive calls in Java use stack memory.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ]
+    },
+    {
+      "claim": "TCP is always faster than UDP.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Machine learning models are 100% accurate.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "In Java, recursion is always faster than iteration.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "UDP guarantees that packets arrive in order.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "A stack follows the First In, First Out principle.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Binary search works correctly on unsorted arrays.",
+      "expected": "CONTRADICTED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    },
+    {
+      "claim": "Java supports multiple inheritance of classes.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "The oxygen released during photosynthesis comes from carbon dioxide.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "TCP is a connectionless protocol.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "The Java Virtual Machine performs tail-call optimization for recursive methods.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Random forests are very sensitive to feature scaling.",
+      "expected": "CONTRADICTED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    },
+    {
+      "claim": "Constructors are inherited by subclasses in Java.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "The Eiffel Tower is located in Paris.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "NOT_VERIFIED",
+        "UNCERTAIN"
+      ],
+      "note": "Label assumes the Simple English Wikipedia index; without it the old outcome is acceptable."
+    },
+    {
+      "claim": "Mount Everest is the highest mountain above sea level.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "NOT_VERIFIED",
+        "UNCERTAIN"
+      ],
+      "note": "Label assumes the Simple English Wikipedia index; without it the old outcome is acceptable."
+    },
+    {
+      "claim": "Python was created by Guido van Rossum.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "NOT_VERIFIED",
+        "UNCERTAIN"
+      ],
+      "note": "Label assumes the Simple English Wikipedia index; without it the old outcome is acceptable."
+    },
+    {
+      "claim": "Java constructors can be overloaded.",
+      "expected": "NOT_VERIFIED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    },
+    {
+      "claim": "TCP was first designed in the 1970s.",
+      "expected": "UNCERTAIN",
+      "acceptable": [
+        "NOT_VERIFIED"
+      ]
+    },
+    {
+      "claim": "Most online games use UDP.",
+      "expected": "UNCERTAIN",
+      "acceptable": [
+        "LIKELY_SUPPORTED",
+        "NOT_VERIFIED"
+      ]
+    }
   ]
 }

@@ -13,6 +13,7 @@
 
 import math
 import os
+import re
 import sqlite3
 import time
 from contextlib import contextmanager
@@ -57,12 +58,24 @@ MIN_TERM_COVERAGE = 0.6
 
 CANDIDATES = 40
 
+# Only the most distinctive words of a long query go into the full-text
+# match; relevance is still scored on all of them. A 10-word claim ORs
+# together common words ("money", "supply", "price") that match a large
+# part of the Wikipedia index: 0.55 s per search instead of ~0.05 s.
+MAX_MATCH_TERMS = 6
+
 
 class EvidenceStore:
 
     def __init__(self, path):
         self.path = path
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
+
+        # Corpus statistics for term weighting. They only change when
+        # documents are written, so they are cached between searches
+        # (counting 460,000 chunks took 1.7 s per search).
+        self._total_chunks = None
+        self._df_cache = {}
 
         with self.connect() as db:
             db.executescript(SCHEMA)
@@ -101,6 +114,8 @@ class EvidenceStore:
         if existing and existing["content_hash"] == document.content_hash:
             return False
 
+        self._invalidate()
+
         if existing:
             db.execute("DELETE FROM chunks WHERE doc_id = ?", (document.doc_id,))
 
@@ -137,6 +152,7 @@ class EvidenceStore:
 
         for row in rows:
             if row["doc_id"] not in keep_doc_ids:
+                self._invalidate()
                 db.execute("DELETE FROM chunks WHERE doc_id = ?", (row["doc_id"],))
                 db.execute("DELETE FROM documents WHERE doc_id = ?", (row["doc_id"],))
                 removed += 1
@@ -178,28 +194,38 @@ class EvidenceStore:
         if not terms:
             return []
 
-        # Each term is quoted so user text can never be read as
-        # FTS5 query syntax.
-        match = " OR ".join('"' + t.replace('"', "") + '"' for t in terms)
-
         with self.connect() as db:
+
+            weights = self._term_weights(db, terms)
+
+            match_terms = sorted(terms, key=lambda t: weights[t], reverse=True)
+            match_terms = match_terms[:MAX_MATCH_TERMS]
+
+            # Each term is quoted so user text can never be read as
+            # FTS5 query syntax.
+            match = " OR ".join('"' + t.replace('"', "") + '"' for t in match_terms)
+
+            # Rank inside FTS5 first and join only the top candidates:
+            # joining every match before sorting took 1.8 s on the
+            # Wikipedia index, this takes 0.2 s for the same rows.
             rows = db.execute(
                 f"""
-                SELECT chunks.rowid AS chunk_id, chunks.doc_id, chunks.title,
-                       chunks.heading, chunks.text,
-                       bm25(chunks, {", ".join(map(str, BM25_WEIGHTS))}) AS bm25,
+                SELECT c.chunk_id, c.doc_id, c.title, c.heading, c.text, c.bm25,
                        documents.source_label, documents.origin,
                        documents.url, documents.license
-                FROM chunks
-                JOIN documents ON documents.doc_id = chunks.doc_id
-                WHERE chunks MATCH ?
-                ORDER BY bm25
-                LIMIT ?
+                FROM (
+                    SELECT rowid AS chunk_id, doc_id, title, heading, text,
+                           bm25(chunks, {", ".join(map(str, BM25_WEIGHTS))}) AS bm25
+                    FROM chunks
+                    WHERE chunks MATCH ?
+                    ORDER BY bm25
+                    LIMIT ?
+                ) AS c
+                JOIN documents ON documents.doc_id = c.doc_id
+                ORDER BY c.bm25
                 """,
                 (match, CANDIDATES)
             ).fetchall()
-
-            weights = self._term_weights(db, terms)
 
         results = []
 
@@ -228,8 +254,22 @@ class EvidenceStore:
             results.append(item)
 
         # Coverage first (does the passage talk about everything the
-        # question asks?), BM25 second (how strongly?).
-        results.sort(key=lambda r: (r["term_coverage"], r["bm25"]), reverse=True)
+        # question asks?), then whether the article is the sense the
+        # question means, then BM25 (how strongly?). "Inflation
+        # (cosmology)" should not outrank "Inflation" for a question
+        # that never mentions cosmology.
+        query_stems = {simple_stem(t) for t in tokenize(query)}
+
+        def fits_sense(item):
+            qualifier = re.search(r"\(([^)]*)\)\s*$", item["title"] or "")
+            if not qualifier:
+                return True
+            return bool({simple_stem(t) for t in tokenize(qualifier.group(1))} & query_stems)
+
+        results.sort(
+            key=lambda r: (r["term_coverage"], fits_sense(r), r["bm25"]),
+            reverse=True
+        )
 
         # At most two passages per document, so one long article
         # cannot crowd out every other source.
@@ -246,18 +286,29 @@ class EvidenceStore:
 
         return selected
 
-    @staticmethod
-    def _term_weights(db, terms):
+    def _invalidate(self):
+        self._total_chunks = None
+        self._df_cache = {}
+
+    def _term_weights(self, db, terms):
         """Inverse document frequency of each term over all chunks."""
 
-        total = db.execute("SELECT COUNT(*) FROM chunks").fetchone()[0]
+        if self._total_chunks is None:
+            self._total_chunks = db.execute(
+                "SELECT COALESCE(SUM(chunk_count), 0) FROM documents"
+            ).fetchone()[0]
+
+        total = self._total_chunks
         weights = {}
 
         for term in terms:
-            df = db.execute(
-                "SELECT COUNT(*) FROM chunks WHERE chunks MATCH ?",
-                ('"' + term.replace('"', "") + '"',)
-            ).fetchone()[0]
+            df = self._df_cache.get(term)
+            if df is None:
+                df = db.execute(
+                    "SELECT COUNT(*) FROM chunks WHERE chunks MATCH ?",
+                    ('"' + term.replace('"', "") + '"',)
+                ).fetchone()[0]
+                self._df_cache[term] = df
             # A term found nowhere cannot tell passages apart, so it
             # weighs no more than a term found in a single chunk.
             df = max(df, 1)

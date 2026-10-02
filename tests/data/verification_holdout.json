@@ -1,30 +1,122 @@
 {
-  "description": "Held-out claims, written after the verifier was tuned on verification_dev.json and evaluated once without further changes. Use this set to report accuracy; do not tune thresholds on it.",
+  "description": "Held-out claims, written after the verifier was tuned on verification_dev.json and evaluated once without further changes. Use this set to report accuracy; do not tune thresholds on it. World-knowledge labels assume the Simple English Wikipedia index is loaded.",
   "items": [
-    {"claim": "TCP provides flow control and congestion control.", "expected": "SUPPORTED"},
-    {"claim": "DNS queries commonly use UDP.", "expected": "SUPPORTED", "acceptable": ["LIKELY_SUPPORTED"]},
-    {"claim": "A priority queue removes elements according to their priority.", "expected": "SUPPORTED"},
-    {"claim": "Encapsulation in Java is usually implemented with private fields and public getter and setter methods.", "expected": "SUPPORTED"},
-    {"claim": "An abstract class cannot be instantiated.", "expected": "SUPPORTED"},
-    {"claim": "Chlorophyll absorbs light mostly in the red and blue parts of the spectrum.", "expected": "SUPPORTED"},
-    {"claim": "Central banks often raise interest rates to fight inflation.", "expected": "SUPPORTED", "acceptable": ["LIKELY_SUPPORTED"]},
-    {"claim": "Software as a Service delivers complete applications over the internet.", "expected": "SUPPORTED"},
-    {"claim": "Lexical analysis groups characters into tokens.", "expected": "SUPPORTED"},
-    {"claim": "Min-max normalization usually rescales a feature to the range 0 to 1.", "expected": "SUPPORTED"},
-    {"claim": "A naive recursive Fibonacci implementation takes exponential time.", "expected": "SUPPORTED"},
-    {"claim": "Multi-factor authentication requires two or more independent factors.", "expected": "SUPPORTED"},
-
-    {"claim": "UDP uses a three-way handshake before sending data.", "expected": "CONTRADICTED"},
-    {"claim": "Deflation is a sustained increase in the general price level.", "expected": "CONTRADICTED"},
-    {"claim": "Underfitting happens when a model is too complex for the data.", "expected": "CONTRADICTED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "Decision trees are highly sensitive to feature scaling.", "expected": "CONTRADICTED"},
-    {"claim": "A queue follows the Last In, First Out principle.", "expected": "CONTRADICTED"},
-    {"claim": "An increase of 10% followed by a decrease of 10% returns to the original value.", "expected": "CONTRADICTED"},
-    {"claim": "Finding the largest element of an unsorted array requires sorting it first.", "expected": "CONTRADICTED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "Asymmetric encryption uses the same key to encrypt and decrypt.", "expected": "CONTRADICTED"},
-
-    {"claim": "The Great Wall of China is visible from space with the naked eye.", "expected": "NOT_VERIFIED"},
-    {"claim": "Kotlin runs on the Java Virtual Machine.", "expected": "NOT_VERIFIED", "acceptable": ["UNCERTAIN"]},
-    {"claim": "HTTP/3 was standardized in 2022.", "expected": "NOT_VERIFIED", "acceptable": ["UNCERTAIN"]}
+    {
+      "claim": "TCP provides flow control and congestion control.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "DNS queries commonly use UDP.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ]
+    },
+    {
+      "claim": "A priority queue removes elements according to their priority.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Encapsulation in Java is usually implemented with private fields and public getter and setter methods.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "An abstract class cannot be instantiated.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Chlorophyll absorbs light mostly in the red and blue parts of the spectrum.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Central banks often raise interest rates to fight inflation.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ]
+    },
+    {
+      "claim": "Software as a Service delivers complete applications over the internet.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Lexical analysis groups characters into tokens.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Min-max normalization usually rescales a feature to the range 0 to 1.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "A naive recursive Fibonacci implementation takes exponential time.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "Multi-factor authentication requires two or more independent factors.",
+      "expected": "SUPPORTED"
+    },
+    {
+      "claim": "UDP uses a three-way handshake before sending data.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Deflation is a sustained increase in the general price level.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Underfitting happens when a model is too complex for the data.",
+      "expected": "CONTRADICTED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    },
+    {
+      "claim": "Decision trees are highly sensitive to feature scaling.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "A queue follows the Last In, First Out principle.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "An increase of 10% followed by a decrease of 10% returns to the original value.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "Finding the largest element of an unsorted array requires sorting it first.",
+      "expected": "CONTRADICTED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    },
+    {
+      "claim": "Asymmetric encryption uses the same key to encrypt and decrypt.",
+      "expected": "CONTRADICTED"
+    },
+    {
+      "claim": "The Great Wall of China is visible from space with the naked eye.",
+      "expected": "CONTRADICTED",
+      "acceptable": [
+        "NOT_VERIFIED",
+        "UNCERTAIN"
+      ],
+      "note": "Label assumes the Simple English Wikipedia index; without it the old outcome is acceptable."
+    },
+    {
+      "claim": "Kotlin runs on the Java Virtual Machine.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "NOT_VERIFIED",
+        "UNCERTAIN"
+      ],
+      "note": "Label assumes the Simple English Wikipedia index; without it the old outcome is acceptable."
+    },
+    {
+      "claim": "HTTP/3 was standardized in 2022.",
+      "expected": "NOT_VERIFIED",
+      "acceptable": [
+        "UNCERTAIN"
+      ]
+    }
   ]
 }

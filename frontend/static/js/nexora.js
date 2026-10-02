@@ -1658,7 +1658,9 @@ function renderResults(data) {
     riskElement.textContent =
         riskUpper === "UNVERIFIED"
             ? "NOT VERIFIED"
-            : `${riskUpper} RISK`;
+            : riskUpper === "INSUFFICIENT_EVIDENCE"
+                ? "INSUFFICIENT EVIDENCE"
+                : `${riskUpper} RISK`;
 
     riskElement.classList.remove(
         "risk-medium",
@@ -1667,7 +1669,8 @@ function renderResults(data) {
 
     if (
         riskUpper === "MEDIUM" ||
-        riskUpper === "UNVERIFIED"
+        riskUpper === "UNVERIFIED" ||
+        riskUpper === "INSUFFICIENT_EVIDENCE"
     ) {
 
         riskElement.classList.add("risk-medium");

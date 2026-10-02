@@ -17,6 +17,9 @@ import time
 import config
 
 
+PAD_MULTIPLE = 64
+
+
 class NLIUnavailable(RuntimeError):
     """The NLI model is not installed or failed to load."""
 
@@ -25,7 +28,7 @@ class NLIModel:
 
     name = "nli"
 
-    def __init__(self, model_dir, device="auto", batch_size=16, max_length=384):
+    def __init__(self, model_dir, device="auto", batch_size=32, max_length=384):
         self.model_dir = model_dir
         self.requested_device = device
         self.batch_size = batch_size
@@ -128,6 +131,11 @@ class NLIModel:
                 [p for p, _ in batch],
                 [h for _, h in batch],
                 padding=True,
+                # Lengths rounded up to a multiple of 64 leave only a few
+                # input shapes. The GPU prepares kernels for each new
+                # shape on first use, which made the first verification
+                # 4x slower than later ones (5.8 s vs 1.5 s for 70 pairs).
+                pad_to_multiple_of=PAD_MULTIPLE,
                 # Only the premise is shortened; the claim stays whole.
                 truncation="only_first",
                 max_length=self.max_length,
@@ -145,6 +153,24 @@ class NLIModel:
                 })
 
         return results
+
+    def warm_up(self):
+        """Runs every padded input length once, so no request pays for it."""
+
+        self.load()
+        torch = self._torch
+
+        for length in range(PAD_MULTIPLE, self.max_length + 1, PAD_MULTIPLE):
+            encoded = self.tokenizer(
+                ["warm up"] * self.batch_size,
+                ["warm up"] * self.batch_size,
+                padding="max_length",
+                max_length=length,
+                return_tensors="pt"
+            ).to(self.device)
+
+            with torch.inference_mode():
+                self.model(**encoded)
 
 
 _nli = None

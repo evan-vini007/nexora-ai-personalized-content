@@ -81,7 +81,7 @@ def warm_up_models():
         nli = get_nli()
         if nli is not None and nli.is_installed():
             try:
-                nli.predict([("Nexora is starting.", "Nexora is starting.")])
+                nli.warm_up()
                 print(f"NLI model ready on {nli.device}.")
             except Exception as error:  # noqa: BLE001 - reported per request later
                 print("NLI warm-up failed:", error)

@@ -41,15 +41,31 @@ SUPPORTED_MIN = 0.80
 LIKELY_MIN = 0.50
 CONTRADICTED_MIN = 0.70
 
-# Both above these at once means the evidence disagrees with itself.
+# Contradiction at this level while some evidence at least likely
+# supports the claim means the evidence disagrees with itself. Support
+# only needs LIKELY_MIN: on a real answer, "Trees and shrubs take in
+# water and carbon dioxide" (support 0.55) sat next to a sentence the
+# model read as contradicting "leaves take in carbon dioxide" (0.76),
+# and the claim is true.
 CONFLICT_MIN = 0.70
+CONFLICT_SUPPORT_MIN = LIKELY_MIN
 
 # In a conflict, a premise must share at least this much more of the
 # claim's words than the opposing premise to decide it.
 CONFLICT_OVERLAP_MARGIN = 0.15
 
+# Kept at 3: with Wikipedia, 5 passages per claim brought in more
+# loosely related sentences and more spurious contradictions than it
+# recovered support (measured on tests/data/verification_dev.json).
 PASSAGES_PER_CLAIM = 3
-PREMISES_PER_CLAIM = 6
+# Raised from 6 after Wikipedia was added: with many more passages,
+# curated sentences were crowded out of the budget.
+PREMISES_PER_CLAIM = 10
+
+# Each passage contributes at most this many premises, so one long or
+# word-heavy source cannot fill the whole budget and push out a more
+# relevant passage from another source.
+PREMISES_PER_PASSAGE = 2
 
 # Claims are searched with a looser keyword filter than questions: a
 # contradiction is often worded differently from the claim ("unsorted"
@@ -131,13 +147,29 @@ def _topic(passage):
     return leaf
 
 
+def claim_subject(claim_text):
+    """
+    The claim's first content word, usually its subject: "oxygen" in
+    "The oxygen released during photosynthesis comes from water".
+    """
+
+    for token in tokenize(claim_text):
+        if token not in STOPWORDS and (len(token) > 2 or token.isdigit()):
+            return simple_stem(token)
+
+    return None
+
+
 def select_premises(claim_text, passages):
     """
-    Returns [(premise, passage, overlap)] for the windows that share the
-    most content words with the claim, best first.
+    Returns [(premise, passage, overlap, names_subject)] for the windows
+    that share the most content words with the claim, best first.
+    names_subject says whether the window itself (not an added topic)
+    mentions the claim's subject.
     """
 
     claim_stems = _stems(claim_text)
+    subject = claim_subject(claim_text)
 
     if not claim_stems:
         return []
@@ -146,22 +178,29 @@ def select_premises(claim_text, passages):
     seen = set()
 
     for passage in passages:
+        from_passage = []
+
         for premise, original in passage_windows(passage["text"], _topic(passage)):
             if premise in seen:
                 continue
             seen.add(premise)
 
-            overlap = len(claim_stems & _stems(original)) / len(claim_stems)
+            original_stems = _stems(original)
+            overlap = len(claim_stems & original_stems) / len(claim_stems)
 
             if overlap >= MIN_PREMISE_OVERLAP:
+                names_subject = subject is not None and subject in original_stems
                 # Prefer single sentences over pairs when equally good.
-                scored.append((overlap, -len(original), premise, passage))
+                from_passage.append((overlap, -len(original), premise, passage, names_subject))
+
+        from_passage.sort(key=lambda item: (item[0], item[1]), reverse=True)
+        scored.extend(from_passage[:PREMISES_PER_PASSAGE])
 
     scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
 
     return [
-        (premise, passage, round(overlap, 3))
-        for overlap, _, premise, passage in scored[:PREMISES_PER_CLAIM]
+        (premise, passage, round(overlap, 3), names_subject)
+        for overlap, _, premise, passage, names_subject in scored[:PREMISES_PER_CLAIM]
     ]
 
 
@@ -186,10 +225,22 @@ def decide(scored):
     """
 
     best_support = max(scored, key=lambda s: s[3]["entailment"])
-    best_contra = max(scored, key=lambda s: s[3]["contradiction"])
+
+    # Only a sentence about the claim's own subject may contradict it.
+    # With Wikipedia, "It comes from the air into the water" (about
+    # oxygen dissolved in the ocean) "contradicted" the true claim that
+    # photosynthetic oxygen comes from water; "IP is a connectionless
+    # protocol" conflicted with "UDP is a connectionless protocol".
+    about_subject = [s for s in scored if s[3].get("names_subject", True)]
+
+    if about_subject:
+        best_contra = max(about_subject, key=lambda s: s[3]["contradiction"])
+        contradiction = best_contra[3]["contradiction"]
+    else:
+        best_contra = best_support
+        contradiction = 0.0
 
     support = best_support[3]["entailment"]
-    contradiction = best_contra[3]["contradiction"]
 
     def verdict(status, confidence, driver, reason):
         premise, passage, overlap, probabilities = driver
@@ -209,7 +260,7 @@ def decide(scored):
 
     heading = lambda d: d[1].get("heading") or d[1].get("title")  # noqa: E731
 
-    if support >= CONFLICT_MIN and contradiction >= CONFLICT_MIN:
+    if support >= CONFLICT_SUPPORT_MIN and contradiction >= CONFLICT_MIN:
 
         # NLI models often "contradict" a claim with a sentence about a
         # related but different thing (overriding vs overloading). When
@@ -220,7 +271,8 @@ def decide(scored):
 
         if support_overlap - contra_overlap >= CONFLICT_OVERLAP_MARGIN:
             return verdict(
-                "SUPPORTED", support, best_support,
+                "SUPPORTED" if support >= SUPPORTED_MIN else "LIKELY_SUPPORTED",
+                support, best_support,
                 f"\"{heading(best_support)}\" states this directly "
                 f"(entailment probability {support:.2f}); a contradicting "
                 "sentence was about a related but different point."
@@ -346,7 +398,7 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
             claim["text"], _claim_passages(claim, question_evidence, search)
         )
         plans.append((claim, premises, len(pairs)))
-        pairs.extend((premise, claim["text"]) for premise, _, _ in premises)
+        pairs.extend((premise, claim["text"]) for premise, _, _, _ in premises)
 
     try:
         probabilities = nli.predict(pairs)
@@ -389,8 +441,9 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
             ))
         else:
             scored = [
-                (premise, passage, overlap, probabilities[offset + i])
-                for i, (premise, passage, overlap) in enumerate(premises)
+                (premise, passage, overlap,
+                 {**probabilities[offset + i], "names_subject": names_subject})
+                for i, (premise, passage, overlap, names_subject) in enumerate(premises)
             ]
             claim.update(decide(scored))
             claim["premises_checked"] = len(scored)

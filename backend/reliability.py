@@ -95,7 +95,8 @@ def calculate_reliability(claims, verification=None, conflicts=None, generator=N
       "reliability_score": int 0-100 | None,
       "verification_confidence": int 0-100 | None,
       "verification_label": str,
-      "risk_level": "LOW" | "MEDIUM" | "HIGH" | "UNVERIFIED",
+      "risk_level": "LOW" | "MEDIUM" | "HIGH" | "INSUFFICIENT_EVIDENCE"
+                    | "UNVERIFIED",
       "factors": [{"key", "label", "value" (0-1 | None), "detail"}],
       "warnings": [str],
       "counts": {status: n},
@@ -177,6 +178,12 @@ def calculate_reliability(claims, verification=None, conflicts=None, generator=N
     # A contradicted claim is never low risk, however good the rest is.
     if contradicted and risk == "LOW":
         risk = "MEDIUM"
+
+    # A low score that comes from not knowing is not a high risk: with
+    # little decided either way and nothing contradicted, the honest
+    # label is "insufficient evidence", not "probably wrong".
+    if confidence < PARTLY_VERIFIED_MIN and not contradicted and not conflicts:
+        risk = "INSUFFICIENT_EVIDENCE"
 
     if confidence >= WELL_VERIFIED_MIN:
         label = "Well verified"

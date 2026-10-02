@@ -82,7 +82,7 @@ def test_premises_are_sentences_that_share_words_with_the_claim():
         "UDP headers are 8 bytes."
     )
 
-    premises = [w for w, _, _ in select_premises("UDP is a connectionless protocol.", [p])]
+    premises = [w for w, _, _, _ in select_premises("UDP is a connectionless protocol.", [p])]
 
     assert premises[0] == "UDP is connectionless."
     assert "Photosynthesis happens in leaves." not in premises
@@ -97,7 +97,7 @@ def test_unrelated_passages_give_no_premises():
 def test_list_markers_are_removed_from_premises():
     p = passage("- **UDP** is connectionless.\n- TCP is reliable.")
 
-    premises = [w for w, _, _ in select_premises("UDP is connectionless.", [p])]
+    premises = [w for w, _, _, _ in select_premises("UDP is connectionless.", [p])]
 
     assert "UDP is connectionless." in premises
 
@@ -106,7 +106,7 @@ def test_pronoun_sentences_get_their_topic_for_the_model():
     p = passage("It requires the array to be sorted. Its time complexity is O(log n).",
                 heading="Algorithms > Binary search")
 
-    premises = [w for w, _, _ in select_premises(
+    premises = [w for w, _, _, _ in select_premises(
         "Binary search has a time complexity of O(log n).", [p])]
 
     assert "Binary search: Its time complexity is O(log n)." in premises
@@ -119,7 +119,7 @@ def test_no_topic_is_attached_when_the_heading_names_several_things():
     p = passage("It is more likely when the model is very complex.",
                 heading="Machine Learning > Overfitting and underfitting")
 
-    premises = [w for w, _, _ in select_premises(
+    premises = [w for w, _, _, _ in select_premises(
         "Underfitting happens when a model is too complex.", [p])]
 
     assert premises == ["It is more likely when the model is very complex."]
@@ -128,7 +128,7 @@ def test_no_topic_is_attached_when_the_heading_names_several_things():
 def test_topic_words_do_not_inflate_relevance():
     p = passage("It is a protocol.", heading="Networking > TCP")
 
-    (premise, _, overlap), = select_premises("TCP is a protocol.", [p])
+    (premise, _, overlap, _), = select_premises("TCP is a protocol.", [p])
 
     assert premise == "TCP: It is a protocol."
     # Only "protocol" is in the original sentence; "tcp" came from the topic.
@@ -150,7 +150,8 @@ def scored(*probabilities):
     ([P(0.05, 0.90)], "CONTRADICTED"),
     ([P(0.20, 0.30)], "UNCERTAIN"),
     ([P(0.92, 0.01), P(0.01, 0.88)], "UNCERTAIN"),       # conflicting evidence
-    ([P(0.10, 0.75), P(0.60, 0.05)], "CONTRADICTED"),     # contradiction wins
+    ([P(0.10, 0.75), P(0.40, 0.05)], "CONTRADICTED"),     # contradiction wins
+    ([P(0.10, 0.76), P(0.55, 0.05)], "UNCERTAIN"),        # mixed: partly supported
 ])
 def test_status_thresholds(probabilities, status):
     assert decide(scored(*probabilities))["status"] == status
@@ -220,6 +221,30 @@ def test_contradictions_are_rechecked_in_reverse():
     assert len(nli.calls) == 2
     assert nli.calls[1] == [("TCP is always faster than UDP.",
                              "TCP is not always faster than UDP.")]
+
+
+def test_sentence_about_another_subject_cannot_contradict():
+    # Regression (Wikipedia): "It comes from the air into the water",
+    # about oxygen in the ocean, "contradicted" a true claim about
+    # photosynthesis. The premise never names the claim's subject.
+    nli = FakeNLI([("comes from the air", "comes from water", P(0.01, 0.99))])
+    data = claims_of("Oxygen released in photosynthesis comes from water.")
+    evidence = [passage("It comes from the air into the water.",
+                        heading="Oceanography > Chemical oceanography")]
+
+    verify_claims(data, evidence, nli, search=no_search)
+
+    assert data["claims"][0]["status"] == "UNCERTAIN"
+
+
+def test_sentence_naming_the_subject_can_contradict():
+    nli = FakeNLI([("UDP does not", "UDP guarantees", P(0.01, 0.98))])
+    data = claims_of("UDP guarantees ordered delivery.")
+
+    verify_claims(data, [passage("UDP does not guarantee ordered delivery.")], nli,
+                  search=no_search)
+
+    assert data["claims"][0]["status"] == "CONTRADICTED"
 
 
 def test_all_pairs_are_scored_in_one_batch():
