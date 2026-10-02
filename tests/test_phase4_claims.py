@@ -309,7 +309,9 @@ def test_generate_endpoint_returns_claims():
     claims = data["claims"]["claims"]
 
     assert claims
-    assert all(c["status"] == "NOT_VERIFIED" for c in claims)
+    # Text claims are unchecked without the NLI model; only the exact
+    # code/maths checks (method "deterministic") carry a verdict.
+    assert all(c["status"] == "NOT_VERIFIED" for c in claims if c.get("method") != "deterministic")
     assert all(c["id"].startswith("c") for c in claims)
 
 

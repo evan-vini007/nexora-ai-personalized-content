@@ -67,3 +67,7 @@ LLM_NUM_CTX = int(_env("NEXORA_LLM_NUM_CTX", "4096"))
 
 # Number of recent answers kept in memory for repeated questions.
 ANSWER_CACHE_SIZE = int(_env("NEXORA_ANSWER_CACHE_SIZE", "64"))
+
+# Code in answers is compiled and run in a temporary folder with a time
+# limit (backend/code_check.py). "0" keeps the syntax check only.
+CODE_EXECUTION = _env("NEXORA_CODE_EXECUTION", "1") == "1"

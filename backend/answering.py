@@ -14,6 +14,7 @@ import config
 import evidence as evidence_layer
 from claims import claim_signals, extract_claims
 from correction import self_correct
+from deterministic import run_checks
 from nli import get_nli
 from verification import check_consistency, verify_claims
 from generator import generate_content as rule_based_generate
@@ -123,7 +124,7 @@ def _rule_based_answer(question, preferences, understanding, reason):
 # human-readable detail built from the actual result.
 STAGES = (
     "understanding", "evidence", "generation", "claims",
-    "verification", "correction",
+    "verification", "correction", "checks",
 )
 
 
@@ -137,6 +138,24 @@ def _describe_counts(counts):
         if counts.get(status):
             parts.append(f"{counts[status]} {label}")
     return " · ".join(parts) or "no claims"
+
+
+def _describe_checks(checks):
+    if not checks["ran"]:
+        return "no code or calculation to check"
+    parts = []
+    for block in checks["code"]:
+        parts.append({"ran": "code ran", "failed": "code failed", "compiled": "code compiles",
+                      "syntax_ok": "code parses", "not_run": "code not run"}[block["status"]])
+    final = (checks.get("math") or {}).get("final")
+    if final:
+        parts.append({"correct": "result correct", "wrong": "result wrong",
+                      "missing": "no result found"}[final["status"]])
+    if (checks.get("math") or {}).get("steps_checked"):
+        wrong = len(checks["math"]["wrong_steps"])
+        parts.append(f"{checks['math']['steps_checked']} steps recomputed"
+                     + (f", {wrong} wrong" if wrong else ""))
+    return " · ".join(parts) or "nothing checkable found"
 
 
 def _chat(llm, messages, **kwargs):
@@ -370,6 +389,17 @@ def answer_question(question, preferences, llm="default", progress=None):
             f"{actions.count(a)} {a}" for a in ("rewritten", "removed", "kept")
             if actions.count(a)
         ))
+
+    # Code is compiled and run, maths recomputed, on the final answer.
+    emit("checks", "active")
+    result["checks"] = run_checks(
+        question, understanding, result.get("content", ""),
+        result["claims"]["claims"], execute=config.CODE_EXECUTION,
+    )
+    result["claims"]["claims"].extend(result["checks"]["claims"])
+    result["checks"].pop("claims")
+    emit("checks", "done" if result["checks"]["ran"] else "skipped",
+         _describe_checks(result["checks"]))
 
     # When the user wrote a statement rather than a question, the
     # statement itself is checked against the evidence too.

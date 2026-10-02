@@ -138,12 +138,13 @@ def test_factors_are_real_ratios():
     assert factor(result, "consistency")["value"] == 1.0
 
 
-def test_unimplemented_checks_are_reported_as_not_checked():
+def test_code_and_calculation_factors_are_empty_without_such_checks():
     result = calculate_reliability([claim("a", "SUPPORTED", 0.9, 0.0)], AVAILABLE)
 
-    for key in ("calculations", "code"):
-        assert factor(result, key)["value"] is None
-        assert factor(result, key)["detail"] == "not checked yet"
+    assert factor(result, "calculations")["value"] is None
+    assert factor(result, "calculations")["detail"] == "no calculation to check"
+    assert factor(result, "code")["value"] is None
+    assert factor(result, "code")["detail"] == "no code to run"
 
 
 def test_supported_absolute_claims_are_not_penalised():

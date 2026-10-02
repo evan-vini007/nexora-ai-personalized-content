@@ -100,11 +100,38 @@ verdicts, never set by hand:
 | Free of contradictions | claims not contradicted ÷ all claims |
 | Internal consistency | claims not in a self-contradiction ÷ all claims |
 | Qualified wording | claims that are either supported or avoid absolute words (always, never, 100%) ÷ all claims |
-| Calculations checked | not checked yet |
-| Code executed | not checked yet |
+| Calculations correct | recomputed calculations that are right ÷ calculations recomputed |
+| Code runs | code blocks that compiled and ran (or compiled, when there is nothing to run) ÷ code blocks checked |
 
-"Not checked yet" means exactly that: those checks are not implemented, so
-no number is shown for them.
+The last two are empty ("no calculation to check", "no code to run") when
+the answer has none.
+
+## 5a. Exact checks: code and maths
+
+Code and arithmetic are checked exactly instead of against text
+(`backend/code_check.py`, `backend/math_check.py`,
+`backend/deterministic.py`). Each check becomes a claim with method
+`deterministic`, shown as **Passed / Failed exact check**:
+
+| Check | How | Claim |
+|---|---|---|
+| Code | Python is parsed, Java compiled with javac, JavaScript checked with `node --check`; then run in a fresh temporary folder, no input, minimal environment, 10 s limit | "The Java code runs without errors" (or "compiles", "is valid") |
+| Final result | The question's maths is solved with SymPy (equations, systems, percentages, arithmetic, derivatives, integrals); an equation answer is substituted back into the original equation | "Final result: 2x + 3 = 11 gives x = 4" |
+| Written steps | Every `a = b` in the answer is recomputed exactly; for equations, each rearranged equation must keep the original solutions | a sentence containing steps gets the exact verdict instead of the evidence verdict |
+
+An exact check counts with probability 1 (passed) or 0 (failed): it is
+certain about what it checks. What it does **not** check is said in the
+claim: code that ran works on that input, not on every input; a method
+without a `main` compiles but is not run; code that opens files, uses the
+network or processes, or reads input is not run at all.
+
+Maths that cannot be read is reported as "not found", never as correct or
+wrong. Calculus answers are judged wrong only when the answer states
+plainly "the derivative is ...". Code blocks are not read as maths
+(`7 / 2 = 3` is right in Java).
+
+Without the verification model no reliability score is shown, even when
+code or maths was checked; the exact checks are still listed.
 
 ## 6. Self-correction
 

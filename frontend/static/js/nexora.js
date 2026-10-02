@@ -279,6 +279,7 @@ const STAGE_ORDER = [
     "claims",
     "verification",
     "correction",
+    "checks",
     "reliability"
 ];
 
@@ -289,6 +290,7 @@ const STAGE_ACTIVE_TEXT = {
     claims: "Extracting factual claims…",
     verification: "Checking each claim against the evidence…",
     correction: "Correcting risky sentences…",
+    checks: "Running the code and recomputing the maths…",
     reliability: "Calculating reliability…"
 };
 
@@ -517,6 +519,8 @@ function beginStreamingView() {
     document.getElementById("generatorNote").textContent = "The local model is writing the answer…";
 
     document.getElementById("claimAnalysisCard").style.display = "none";
+    document.getElementById("answerCheckBanner").hidden = true;
+    document.getElementById("checksCard").hidden = true;
 
     const answer = document.getElementById("answerBody");
     answer.classList.add("streaming");
@@ -1202,7 +1206,17 @@ function claimEvidenceHtml(claim) {
 const BLOCK_LABELS = {
     paragraph: "Text",
     list_item: "List item",
-    table_row: "Table"
+    table_row: "Table",
+    code: "Run",
+    calculation: "Recomputed"
+};
+
+// Exact checks (code runs, recomputed maths) pass or fail; they are not
+// "supported by evidence".
+const EXACT_STATUS_INFO = {
+    SUPPORTED: { label: "Passed exact check", icon: "✓", css: "supported" },
+    CONTRADICTED: { label: "Failed exact check", icon: "✕", css: "contradicted" },
+    NOT_VERIFIED: { label: "Not checked", icon: "–", css: "unverified" }
 };
 
 
@@ -1237,11 +1251,21 @@ function claimItemHtml(claim) {
             BLOCK_LABELS[claim.block]
         ].filter(Boolean).join(" · ");
 
+    const exact =
+        claim.method === "deterministic";
+
     const info =
+        (exact ? EXACT_STATUS_INFO[claim.status] : null) ||
         STATUS_INFO[claim.status] || STATUS_INFO.NOT_VERIFIED;
 
+    if (exact) {
+        tags.push(
+            `<span class="claim-tag exact" title="Checked by running or recomputing, not by comparing with text">exact check</span>`
+        );
+    }
+
     const confidence =
-        typeof claim.confidence === "number"
+        typeof claim.confidence === "number" && !exact
             ? `<span class="claim-confidence">${Math.round(claim.confidence * 100)}% confidence</span>`
             : "";
 
@@ -1312,6 +1336,9 @@ function renderClaims(claimData, verification) {
     const skipped =
         data.skipped || [];
 
+    const exactCount =
+        claims.filter(claim => claim.method === "deterministic").length;
+
     document.getElementById(
         "claimList"
     ).innerHTML =
@@ -1332,7 +1359,11 @@ function renderClaims(claimData, verification) {
                   ? `Each was checked against the local knowledge base with a ` +
                     `natural-language-inference model (${verification.model}).`
                   : `They have not been checked: ${verification?.error || "verification is unavailable"}`) +
-              (data.truncated ? " Only the first claims are shown." : "")
+              (data.truncated ? " Only the first claims are shown." : "") +
+              (exactCount
+                  ? ` ${exactCount} ${exactCount === 1 ? "is an exact check" : "are exact checks"}: ` +
+                    `code that was run or maths that was recomputed, not compared with text.`
+                  : "")
             : "No factual claims were found in this answer.";
 
     renderStatusCounts(
@@ -1362,6 +1393,194 @@ function renderClaims(claimData, verification) {
                 </li>
             `)
             .join("");
+
+}
+
+
+/* ================= CODE & MATHS CHECKS ================= */
+
+const CODE_STATUS = {
+    ran: { label: "Ran", css: "supported", icon: "✓" },
+    compiled: { label: "Compiles", css: "supported", icon: "✓" },
+    syntax_ok: { label: "Valid syntax", css: "supported", icon: "✓" },
+    failed: { label: "Failed", css: "contradicted", icon: "✕" },
+    not_run: { label: "Not run", css: "unverified", icon: "–" }
+};
+
+const LANGUAGE_NAMES = {
+    python: "Python",
+    java: "Java",
+    javascript: "JavaScript"
+};
+
+const FINAL_STATUS = {
+    correct: { label: "Correct", css: "supported", icon: "✓" },
+    wrong: { label: "Wrong", css: "contradicted", icon: "✕" },
+    missing: { label: "Not found in answer", css: "unverified", icon: "–" }
+};
+
+
+function checkLevelsHtml(block) {
+
+    // The three levels are shown separately: valid, compiled, ran.
+    const level = (name, part) => {
+        if (!part || part.ok === undefined) {
+            return "";
+        }
+        const css =
+            part.ok === true ? "pass" : part.ok === false ? "fail" : "skip";
+        const mark =
+            part.ok === true ? "✓" : part.ok === false ? "✕" : "–";
+        return `<li class="check-level ${css}"><span aria-hidden="true">${mark}</span> ${name}</li>`;
+    };
+
+    const ran =
+        block.executed
+            ? level("Ran", block.executed)
+            : `<li class="check-level skip"><span aria-hidden="true">–</span> Not run</li>`;
+
+    return `
+        <ul class="check-levels">
+            ${level("Valid syntax", block.syntax)}
+            ${level("Compiled", block.compiled)}
+            ${ran}
+        </ul>
+    `;
+
+}
+
+
+function codeCheckHtml(block) {
+
+    const info =
+        CODE_STATUS[block.status] || CODE_STATUS.not_run;
+
+    const executed =
+        block.executed || {};
+
+    const shown =
+        [executed.output, executed.error].filter(Boolean).join("\n");
+
+    const output =
+        shown
+            ? `<pre class="check-output">${escapeHtml(shown)}</pre>`
+            : "";
+
+    return `
+        <li class="check-item status-${info.css}">
+            <div class="check-head">
+                <span class="claim-status status-${info.css}">
+                    <span aria-hidden="true">${info.icon}</span> ${info.label}
+                </span>
+                <strong>${escapeHtml(LANGUAGE_NAMES[block.language] || block.language)} code</strong>
+                <span class="check-meta">${block.lines} line${block.lines === 1 ? "" : "s"}</span>
+            </div>
+            ${checkLevelsHtml(block)}
+            <p class="check-summary">${escapeHtml(block.summary)}</p>
+            ${output}
+        </li>
+    `;
+
+}
+
+
+function mathCheckHtml(math) {
+
+    const final =
+        math.final;
+
+    const info =
+        final ? FINAL_STATUS[final.status] : FINAL_STATUS.missing;
+
+    const steps =
+        (math.wrong_steps || []).map(step => `
+            <li class="check-level fail">
+                <span aria-hidden="true">✕</span>
+                ${escapeHtml(step.text)} <span class="check-meta">(correct: ${escapeHtml(step.correct_value)})</span>
+            </li>`)
+        .concat((math.correct_steps || []).map(step => `
+            <li class="check-level pass">
+                <span aria-hidden="true">✓</span> ${escapeHtml(step.text)}
+            </li>`))
+        .join("");
+
+    return `
+        <li class="check-item status-${info.css}">
+            <div class="check-head">
+                <span class="claim-status status-${info.css}">
+                    <span aria-hidden="true">${info.icon}</span> ${math.problem ? info.label : "Steps only"}
+                </span>
+                <strong>${math.problem ? escapeHtml(math.problem.text) : "Calculations in the answer"}</strong>
+                ${math.problem ? `<span class="check-meta">${escapeHtml(math.problem.kind)}</span>` : ""}
+            </div>
+            ${final ? `
+                <dl class="check-result">
+                    <dt>Answer says</dt><dd>${escapeHtml(final.stated || "—")}</dd>
+                    <dt>SymPy gives</dt><dd>${escapeHtml(final.expected)}</dd>
+                </dl>` : ""}
+            ${steps ? `<ul class="check-levels steps">${steps}</ul>` : ""}
+            <p class="check-summary">${escapeHtml(math.summary)}</p>
+        </li>
+    `;
+
+}
+
+
+function renderChecks(checks) {
+
+    const card =
+        document.getElementById("checksCard");
+
+    const banner =
+        document.getElementById("answerCheckBanner");
+
+    const data =
+        checks || {};
+
+    const code =
+        data.code || [];
+
+    const math =
+        data.math;
+
+    card.hidden =
+        !code.length && !math;
+
+    document.getElementById(
+        "checksList"
+    ).innerHTML =
+        code.map(codeCheckHtml).join("") +
+        (math ? mathCheckHtml(math) : "");
+
+    // A wrong result is said next to the answer itself, not only in
+    // the analysis further down.
+    const problems = [];
+
+    if (math && math.final && math.final.status === "wrong") {
+        problems.push(
+            `The final result in this answer (${escapeHtml(math.final.stated)}) is wrong. ` +
+            `Solving it independently with SymPy gives <strong>${escapeHtml(math.final.expected)}</strong>.`
+        );
+    }
+    else if (math && (math.wrong_steps || []).length) {
+        problems.push(
+            `${math.wrong_steps.length} calculation step${math.wrong_steps.length === 1 ? " is" : "s are"} wrong ` +
+            `(recomputed exactly). See Code &amp; Maths Checks.`
+        );
+    }
+
+    code.filter(block => block.status === "failed").forEach(block => {
+        problems.push(
+            `The ${escapeHtml(LANGUAGE_NAMES[block.language] || block.language)} code fails: ` +
+            `${escapeHtml(block.summary)}`
+        );
+    });
+
+    banner.hidden =
+        problems.length === 0;
+
+    banner.innerHTML =
+        problems.map(p => `<p><span aria-hidden="true">✕</span> ${p}</p>`).join("");
 
 }
 
@@ -2282,6 +2501,10 @@ function renderResults(data) {
 
     renderCorrection(
         data.correction
+    );
+
+    renderChecks(
+        data.checks
     );
 
     renderClaims(

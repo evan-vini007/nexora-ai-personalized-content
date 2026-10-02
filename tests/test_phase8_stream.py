@@ -37,11 +37,11 @@ def test_stages_arrive_in_order_then_the_result(client):
     done_order = [d["stage"] for d in stage_events if d["status"] in ("done", "skipped")]
 
     assert done_order == ["understanding", "evidence", "generation", "claims",
-                          "verification", "correction", "reliability"]
+                          "verification", "correction", "checks", "reliability"]
     # every stage except the final reliability step is announced first
     active = [d["stage"] for d in stage_events if d["status"] == "active"]
     assert active == ["understanding", "evidence", "generation", "claims",
-                      "verification", "correction"]
+                      "verification", "correction", "checks"]
 
     kind, result = events[-1]
     assert kind == "result"
@@ -56,7 +56,8 @@ def test_stage_details_describe_the_actual_result(client):
                if e == "stage" and d["status"] != "active"}
 
     result = events[-1][1]
-    assert details["claims"].startswith(f"{len(result['claims']['claims'])} claim")
+    text_claims = [c for c in result["claims"]["claims"] if not c["id"].startswith(("code", "calc"))]
+    assert details["claims"].startswith(f"{len(text_claims)} claim")
     assert f"{len(result['evidence'])} passage" in details["evidence"]
     # verification is off in unit tests, and the stream says so
     assert "not" in details["verification"] or "off" in details["verification"]

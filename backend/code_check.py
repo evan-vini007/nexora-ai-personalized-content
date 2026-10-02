@@ -1,0 +1,349 @@
+# ============================================================
+# NEXORA - CODE CHECKS
+# ============================================================
+#
+# Code in an answer is checked at three separate levels, reported
+# separately so "it looks right" is never presented as "it works":
+#
+#   syntax    Python is parsed; Java is compiled (javac); JavaScript
+#             is checked with node --check
+#   screened  code that touches files, the network, other processes or
+#             needs keyboard input is not run
+#   executed  otherwise it runs in a fresh temporary folder, with no
+#             input, a minimal environment and a time limit; the exit
+#             status and output are recorded
+#
+# Running code proves it runs, not that it is correct; the output is
+# shown so the reader can judge.
+
+import ast
+import os
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+
+RUN_TIMEOUT_SECONDS = 10
+COMPILE_TIMEOUT_SECONDS = 60
+MAX_OUTPUT_CHARS = 1200
+MAX_BLOCKS = 3
+
+CODE_FENCE = re.compile(r"```([\w+#-]*)[^\n]*\n(.*?)```", re.DOTALL)
+
+LANGUAGES = {
+    "python": "python", "py": "python", "python3": "python",
+    "java": "java",
+    "javascript": "javascript", "js": "javascript", "node": "javascript",
+}
+
+# Reasons not to run a block. Matched against the source text; a match
+# means "not run", never "unsafe code was run".
+NOT_RUN_PATTERNS = {
+    "python": [
+        (r"\b(import|from)\s+(os|sys|subprocess|shutil|socket|requests|urllib|http|"
+         r"pathlib|ctypes|multiprocessing|threading|asyncio|signal|pickle|tempfile|"
+         r"glob|webbrowser|smtplib|ftplib)\b", "uses system, file or network modules"),
+        (r"\bopen\s*\(", "opens files"),
+        (r"\b(eval|exec|compile|__import__)\s*\(", "evaluates generated code"),
+        (r"\binput\s*\(", "waits for keyboard input"),
+        (r"\bwhile\s+True\b", "has an unbounded loop"),
+    ],
+    "java": [
+        (r"\bjava\.(io|nio|net)\b|\bimport\s+java\.(io|nio|net)\.", "uses file or network APIs"),
+        (r"\b(Runtime|ProcessBuilder|Thread|ExecutorService)\b", "starts processes or threads"),
+        (r"\bScanner\s*\(\s*System\.in\b|\bSystem\.in\b", "waits for keyboard input"),
+        (r"\bwhile\s*\(\s*true\s*\)", "has an unbounded loop"),
+        (r"\bSystem\.exit\b", "exits the JVM"),
+    ],
+    "javascript": [
+        (r"\brequire\s*\(|\bimport\s+.*\bfrom\b|\bprocess\.|\bfetch\s*\(", "uses modules, the process or the network"),
+        (r"\beval\s*\(|\bFunction\s*\(", "evaluates generated code"),
+        (r"\bwhile\s*\(\s*true\s*\)", "has an unbounded loop"),
+    ],
+}
+
+
+def _clip(text):
+    text = (text or "").strip()
+    return text if len(text) <= MAX_OUTPUT_CHARS else text[:MAX_OUTPUT_CHARS] + " …"
+
+
+def _environment():
+    """Minimal environment: enough for the interpreter, nothing else."""
+
+    keep = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "JAVA_HOME", "LANG")
+    return {k: v for k, v in os.environ.items() if k.upper() in keep}
+
+
+def _run(command, folder, timeout):
+    started = time.perf_counter()
+    try:
+        done = subprocess.run(
+            command, cwd=folder, capture_output=True, text=True,
+            timeout=timeout, stdin=subprocess.DEVNULL, env=_environment(),
+        )
+        return done.returncode, done.stdout, done.stderr, round(time.perf_counter() - started, 2)
+    except subprocess.TimeoutExpired as error:
+        return None, error.stdout or "", f"stopped after {timeout} s", timeout
+
+
+def _strip_path(line, offset=0):
+    """'C:/.../Main.java:3: error: x' -> 'line 3: error: x'"""
+
+    return re.sub(r"^.*?\.(?:java|js):(\d+):\s*",
+                  lambda m: f"line {max(1, int(m.group(1)) - offset)}: ", line.strip())
+
+
+def _not_run_reason(language, code):
+    for pattern, reason in NOT_RUN_PATTERNS.get(language, []):
+        if re.search(pattern, code):
+            return reason
+    return None
+
+
+# ------------------------------------------------------------
+# PER LANGUAGE
+# ------------------------------------------------------------
+
+def _check_python(code, folder, execute):
+
+    result = {"syntax": None, "compiled": None, "executed": None}
+
+    try:
+        ast.parse(code)
+        result["syntax"] = {"ok": True, "detail": "parses"}
+    except SyntaxError as error:
+        result["syntax"] = {"ok": False, "detail": f"{error.msg} (line {error.lineno})"}
+        return result
+
+    if not execute:
+        return result
+
+    path = os.path.join(folder, "answer.py")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(code)
+
+    # -I: isolated mode (no user site-packages, no environment hooks)
+    code_, out, err, seconds = _run([sys.executable, "-I", path], folder, RUN_TIMEOUT_SECONDS)
+    result["executed"] = {
+        "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
+        "output": _clip(out), "error": _clip(err.splitlines()[-1] if err.strip() else ""),
+    }
+    return result
+
+
+def _java_class_name(code):
+    match = re.search(r"public\s+(?:final\s+|abstract\s+)?(?:class|interface|enum|record)\s+(\w+)", code)
+    if match:
+        return match.group(1)
+    match = re.search(r"class\s+(\w+)[^{]*\{[^}]*public\s+static\s+void\s+main", code, re.DOTALL)
+    return match.group(1) if match else "Main"
+
+
+JAVA_IMPORT = re.compile(r"^\s*import\s+[\w.*]+\s*;\s*$", re.MULTILINE)
+JAVA_TYPE = re.compile(r"\b(class|interface|enum|record)\s+\w+")
+JAVA_METHOD = re.compile(r"^\s*(?:(?:public|private|protected|static|final|abstract)\s+)*"
+                         r"[\w<>\[\],\s]+\s+\w+\s*\([^)]*\)\s*(?:throws[\w\s,]+)?\{", re.MULTILINE)
+
+
+def _java_sources(code):
+    """
+    The source to compile, as (label, source, line_offset) attempts.
+    Answers often show a method or a few statements rather than a whole
+    program; those are compiled inside a wrapper class, and the result
+    says so.
+    """
+
+    if JAVA_TYPE.search(code):
+        return [("program", code, 0)]
+
+    imports = "\n".join(JAVA_IMPORT.findall(code))
+    body = JAVA_IMPORT.sub("", code)
+    head = (imports + "\n") if imports else ""
+    offset = head.count("\n") + 1
+
+    as_members = ("method", f"{head}class Snippet {{\n{body}\n}}\n", offset)
+    as_statements = ("statements", f"{head}class Snippet {{\npublic static void main(String[] args) "
+                                   f"throws Exception {{\n{body}\n}}\n}}\n", offset + 1)
+
+    return [as_members, as_statements] if JAVA_METHOD.search(body) else [as_statements, as_members]
+
+
+def _javac(javac, folder, source, offset):
+    name = _java_class_name(source)
+    path = os.path.join(folder, f"{name}.java")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(source)
+
+    code_, out, err, seconds = _run([javac, "-d", folder, path], folder, COMPILE_TIMEOUT_SECONDS)
+    lines = (err or out).strip().splitlines()
+    detail = _strip_path(lines[0], offset)[:200] if lines else "javac failed"
+    return code_ == 0, detail, seconds, err
+
+
+def _check_java(code, folder, execute):
+
+    result = {"syntax": None, "compiled": None, "executed": None}
+    javac = shutil.which("javac")
+    java = shutil.which("java")
+
+    if not javac:
+        result["compiled"] = {"ok": None, "detail": "javac is not installed"}
+        return result
+
+    attempts = _java_sources(code)
+    first_error = None
+
+    for label, source, offset in attempts:
+        ok, detail, seconds, err = _javac(javac, folder, source, offset)
+        if ok:
+            break
+        first_error = first_error or (detail, err)
+
+    if not ok:
+        detail, err = first_error
+
+    wrapped = label != "program"
+    result["compiled"] = {
+        "ok": ok, "seconds": seconds,
+        "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")) if ok else detail,
+        "wrapped": wrapped if ok else None,
+    }
+    result["syntax"] = {"ok": ok or "error:" not in (err or ""), "detail": result["compiled"]["detail"]}
+
+    if not ok or not execute:
+        return result
+
+    if not re.search(r"public\s+static\s+void\s+main\s*\(", source):
+        result["executed"] = {"ok": None, "detail": "no main method to run"}
+        return result
+
+    main_class = _java_main_class(source, _java_class_name(source))
+    code_, out, err, seconds = _run([java, "-cp", folder, main_class], folder, RUN_TIMEOUT_SECONDS)
+    result["executed"] = {
+        "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
+        "output": _clip(out), "error": _clip(err.splitlines()[0] if err.strip() else ""),
+    }
+    return result
+
+
+def _java_main_class(code, default):
+    for match in re.finditer(r"class\s+(\w+)", code):
+        body_start = match.end()
+        nxt = re.search(r"\bclass\s+\w+", code[body_start:])
+        body = code[body_start: body_start + nxt.start()] if nxt else code[body_start:]
+        if re.search(r"public\s+static\s+void\s+main\s*\(", body):
+            return match.group(1)
+    return default
+
+
+def _check_javascript(code, folder, execute):
+
+    result = {"syntax": None, "compiled": None, "executed": None}
+    node = shutil.which("node")
+
+    if not node:
+        result["syntax"] = {"ok": None, "detail": "node is not installed"}
+        return result
+
+    path = os.path.join(folder, "answer.js")
+    with open(path, "w", encoding="utf-8") as handle:
+        handle.write(code)
+
+    code_, out, err, _ = _run([node, "--check", path], folder, COMPILE_TIMEOUT_SECONDS)
+    lines = (err or out).strip().splitlines()
+    result["syntax"] = {"ok": code_ == 0,
+                        "detail": "parses" if code_ == 0 else (_js_error(lines) if lines else "syntax error")}
+
+    if code_ != 0 or not execute:
+        return result
+
+    code_, out, err, seconds = _run([node, path], folder, RUN_TIMEOUT_SECONDS)
+    result["executed"] = {
+        "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
+        "output": _clip(out), "error": _clip(err.splitlines()[0] if err.strip() else ""),
+    }
+    return result
+
+
+def _js_error(lines):
+    location = next((l for l in lines if re.search(r"\.js:\d+", l)), "")
+    error = next((l for l in lines if "Error" in l), lines[-1])
+    number = re.search(r"\.js:(\d+)", location)
+    return (f"line {number.group(1)}: " if number else "") + error.strip()[:200]
+
+
+CHECKERS = {"python": _check_python, "java": _check_java, "javascript": _check_javascript}
+
+
+# ------------------------------------------------------------
+# PUBLIC API
+# ------------------------------------------------------------
+
+def check_code(markdown, execute=True):
+    """
+    Returns one result per code block in a supported language:
+
+    {"index", "language", "lines", "syntax": {ok, detail},
+     "compiled": {ok, detail} | None, "executed": {ok, exit_code, output,
+     error, seconds} | None, "not_run_reason": str | None, "summary": str,
+     "status": "ran" | "compiled" | "syntax_ok" | "failed" | "not_run"}
+    """
+
+    results = []
+
+    for index, (tag, code) in enumerate(CODE_FENCE.findall(markdown or "")):
+        language = LANGUAGES.get(tag.lower())
+        if not language or not code.strip():
+            continue
+        if len(results) == MAX_BLOCKS:
+            break
+
+        reason = _not_run_reason(language, code)
+        folder = tempfile.mkdtemp(prefix="nexora-code-")
+
+        try:
+            checked = CHECKERS[language](code, folder, execute and reason is None)
+        finally:
+            shutil.rmtree(folder, ignore_errors=True)
+
+        results.append(_summarise({
+            "index": index, "language": language,
+            "lines": len(code.strip().splitlines()),
+            "not_run_reason": reason if execute else "execution is turned off",
+            **checked,
+        }))
+
+    return results
+
+
+def _summarise(block):
+
+    syntax, compiled, executed = block["syntax"], block["compiled"], block["executed"]
+    label = block["language"].capitalize() if block["language"] != "javascript" else "JavaScript"
+
+    if (syntax and syntax.get("ok") is False) or (compiled and compiled.get("ok") is False):
+        detail = (compiled or syntax).get("detail")
+        problem = "does not compile" if compiled else "has a syntax error"
+        block.update(status="failed", summary=f"{label} code {problem}: {detail}")
+    elif executed and executed.get("ok") is True:
+        out = executed.get("output") or "(no output)"
+        block.update(status="ran", summary=f"{label} code ran without errors in {executed['seconds']} s. Output: {out}")
+    elif executed and executed.get("ok") is False:
+        why = executed.get("error") or f"exit code {executed.get('exit_code')}"
+        started = "compiled" if block["language"] == "java" else "parsed"
+        block.update(status="failed", summary=f"{label} code {started} but failed when run: {why}")
+    elif executed and executed.get("ok") is None:
+        block.update(status="compiled", summary=f"{label} code {(compiled or syntax).get('detail')}; {executed.get('detail')}.")
+    elif block.get("not_run_reason") and (compiled or syntax) and (compiled or syntax).get("ok"):
+        block.update(status="not_run",
+                     summary=f"{label} code {'compiles' if compiled else 'parses'}; not run because it "
+                             f"{block['not_run_reason']}.")
+    elif (compiled or syntax) and (compiled or syntax).get("ok") is None:
+        block.update(status="not_run", summary=f"{label} code not checked: {(compiled or syntax).get('detail')}.")
+    else:
+        block.update(status="syntax_ok", summary=f"{label} code {'compiles' if compiled else 'parses'}.")
+
+    return block

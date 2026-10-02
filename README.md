@@ -11,7 +11,7 @@ Everything runs on the local machine: no hosted AI service is used.
 ```
 question → understanding → evidence → answer (streamed live)
          → claims → verification against evidence → self-correction
-         → reliability + verification confidence → dashboard
+         → code run / maths recomputed → reliability → dashboard
 ```
 
 ## What it does
@@ -24,6 +24,7 @@ question → understanding → evidence → answer (streamed live)
 | Claims | The answer is split into factual claims; stories, instructions, code and sentences about the answer's own code are set aside, each with a reason |
 | Verification | A local NLI model (DeBERTa-v3, trained on MNLI, FEVER and ANLI) compares each claim with evidence sentences: supported, likely supported, uncertain, contradicted or not verified |
 | Self-correction | Strongly contradicted sentences are rewritten from the evidence (the rewrite must itself be supported) or removed; unsupported absolute wording is qualified |
+| Code & maths | Code blocks are compiled and run in an isolated temporary folder (Python, Java, JavaScript; 10 s limit). The question's maths is solved independently with SymPy, the answer's result compared and every written step recomputed |
 | Reliability | Expected share of correct claims, reported next to verification confidence (how much the evidence could decide). Explained in [RELIABILITY.md](RELIABILITY.md) |
 
 Every number on the dashboard is computed from the claim verdicts. Claims
@@ -33,6 +34,7 @@ with no evidence are never shown as supported.
 
 * Windows, macOS or Linux, Python 3.12
 * [Ollama](https://ollama.com) for the answer model
+* Optional, for code checks: a JDK (`javac`, `java`) and Node.js
 * 16 GB RAM; an NVIDIA GPU with 4 GB is enough (the answer model and the
   verifier share it). Close other heavy applications for a demo.
 
@@ -81,10 +83,12 @@ The buttons under the question box run each of these.
 2. **Compare TCP & UDP**: watch the pipeline steps light up as the
    backend completes them and the answer appear word by word; the
    comparison table's cells are checked one by one.
-3. **Write code**: *Write binary search in Java.* Sentences describing
-   the code are set aside (checking them needs execution); facts about the
-   algorithm are checked.
-4. **Solve an equation**: *Solve 2x + 3 = 11.*
+3. **Write code**: *Write binary search in Java.* The code is compiled
+   (and run when it has a `main`); **Code & Maths Checks** shows valid
+   syntax / compiled / ran separately, with the output.
+4. **Solve an equation**: *Solve 2x + 3 = 11.* SymPy solves it
+   independently; the final result and every written step are checked.
+   A wrong result is flagged above the answer.
 5. **Photosynthesis** with the *Story-based* style, then **Adapt
    Content** with *Advanced*: same facts, different depth and framing.
 6. Open the **Reliability Analysis**: the gauge, verification confidence,
@@ -118,7 +122,12 @@ python tools/eval_end_to_end.py                    # full pipeline, real models
   model can be fooled by sentences about a related but different thing;
   several rules guard against this (see RELIABILITY.md), and a few false
   alarms remain.
-* Code is syntax-checked in the evaluation but not executed by the app,
-  and calculations are not recomputed: both are shown as "not checked
-  yet" rather than given a score.
+* Running code shows it works on one input, not that it is correct.
+  Methods without a `main` are compiled but not run, and code that uses
+  files, the network, processes or keyboard input is not run. The run is
+  isolated by a temporary folder, a minimal environment and a time limit,
+  not by a container: set `NEXORA_CODE_EXECUTION=0` to keep syntax checks
+  only.
+* Maths is read from plain text and LaTeX; unusual notation is reported
+  as "not found" rather than guessed.
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).

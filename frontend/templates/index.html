@@ -361,8 +361,14 @@
                 <div class="step-detail" id="detail-correction"></div>
                 <div class="step-time" id="time-correction"></div>
             </li>
-            <li class="step" id="step-reliability" data-stage="reliability">
+            <li class="step" id="step-checks" data-stage="checks">
                 <div class="step-number" aria-hidden="true">7</div>
+                <div class="step-title">Code &amp; maths</div>
+                <div class="step-detail" id="detail-checks"></div>
+                <div class="step-time" id="time-checks"></div>
+            </li>
+            <li class="step" id="step-reliability" data-stage="reliability">
+                <div class="step-number" aria-hidden="true">8</div>
                 <div class="step-title">Reliability</div>
                 <div class="step-detail" id="detail-reliability"></div>
                 <div class="step-time" id="time-reliability"></div>
@@ -610,6 +616,13 @@
                     </h3>
 
                     <div
+                        id="answerCheckBanner"
+                        class="check-banner"
+                        role="alert"
+                        hidden
+                    ></div>
+
+                    <div
                         id="answerBody"
                         class="answer-body"
                     ></div>
@@ -764,6 +777,33 @@
                             class="answer-body"
                         ></div>
                     </details>
+
+                </section>
+
+
+                <!-- CODE & MATHS CHECKS -->
+
+                <section
+                    id="checksCard"
+                    class="card checks-card"
+                    aria-labelledby="checksTitle"
+                    hidden
+                >
+
+                    <h3 id="checksTitle">
+                        Code &amp; Maths Checks
+                    </h3>
+
+                    <p class="checks-note">
+                        Checked exactly, not against text: code is compiled and run in an
+                        isolated temporary folder with a time limit, and calculations are
+                        solved independently with SymPy.
+                    </p>
+
+                    <ol
+                        id="checksList"
+                        class="checks-list"
+                    ></ol>
 
                 </section>
 

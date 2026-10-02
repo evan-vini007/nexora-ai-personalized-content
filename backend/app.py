@@ -307,6 +307,7 @@ def process_generation(topic, preferences, progress=None):
         "verification": generated_content.get("verification"),
         "consistency": generated_content.get("consistency", []),
         "correction": generated_content.get("correction"),
+        "checks": generated_content.get("checks"),
         "input_claim_analysis": input_claim_result,
         "reliability": reliability_result,
         "reliability_score": reliability_result.get("reliability_score"),

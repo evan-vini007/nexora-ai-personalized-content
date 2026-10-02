@@ -84,6 +84,32 @@ def apply_consistency(claims, probabilities, conflicts):
     return probabilities
 
 
+def exact_factor(claims, check, key, label, noun, nothing):
+    """Share of the deterministic checks of one kind that passed."""
+
+    items = [c for c in claims if c.get("check") == check]
+    decided = [c for c in items if c.get("status") in ("SUPPORTED", "CONTRADICTED")]
+    passed = sum(1 for c in decided if c["status"] == "SUPPORTED")
+
+    if not items:
+        detail = nothing
+    elif not decided:
+        detail = f"{len(items)} {noun}{'s' if len(items) != 1 else ''} could not be run"
+    else:
+        detail = f"{passed} of {len(decided)} {noun}{'s' if len(decided) != 1 else ''} passed"
+
+    return {"key": key, "label": label, "value": _ratio(passed, len(decided)), "detail": detail}
+
+
+def exact_factors(claims):
+    return [
+        exact_factor(claims, "calculation", "calculations", "Calculations correct",
+                     "calculation", "no calculation to check"),
+        exact_factor(claims, "code", "code", "Code runs",
+                     "code check", "no code to run"),
+    ]
+
+
 def _ratio(numerator, denominator):
     return round(numerator / denominator, 3) if denominator else None
 
@@ -144,16 +170,25 @@ def calculate_reliability(claims, verification=None, conflicts=None, generator=N
             "claims_total": 0,
         }
 
+    # Code runs and recomputed maths are checked without the NLI model.
+    exact = [c for c in claims if c.get("method") == "deterministic"]
+
+    # Without the NLI model the text claims are unchecked, so no score is
+    # given even when code or maths could be checked exactly; those
+    # checks are still reported as factors.
     if not verification.get("available"):
         return {
             "reliability_score": None,
             "verification_confidence": 0,
             "verification_label": "Not verified",
             "risk_level": "UNVERIFIED",
-            "factors": [],
+            "factors": [f for f in exact_factors(claims) if exact],
             "warnings": warnings + [
-                "Claims could not be checked: "
+                ("Text claims" if exact else "Claims") + " could not be checked: "
                 + (verification.get("error") or "verification is unavailable.")
+            ] + [
+                f"Failed check: {c['text']} {c.get('reason') or ''}".strip()
+                for c in exact if c.get("status") == "CONTRADICTED"
             ],
             "counts": counts,
             "claims_checked": 0,
@@ -212,16 +247,20 @@ def calculate_reliability(claims, verification=None, conflicts=None, generator=N
          "value": _ratio(n - absolute_unsupported, n),
          "detail": f"{absolute_unsupported} unsupported claim"
                    f"{'s' if absolute_unsupported != 1 else ''} use absolute wording"},
-        {"key": "calculations", "label": "Calculations checked",
-         "value": None, "detail": "not checked yet"},
-        {"key": "code", "label": "Code executed",
-         "value": None, "detail": "not checked yet"},
+        *exact_factors(claims),
     ]
 
     # ---- warnings -----------------------------------------------
-    if contradicted:
+    wrong_exact = sum(1 for c in exact if c.get("status") == "CONTRADICTED")
+    if wrong_exact:
         warnings.append(
-            f"{contradicted} claim{'s are' if contradicted != 1 else ' is'} "
+            f"{wrong_exact} code or calculation check{'s' if wrong_exact != 1 else ''} failed "
+            "(compiled, run or recomputed, not compared with text)."
+        )
+    text_contradicted = contradicted - wrong_exact
+    if text_contradicted:
+        warnings.append(
+            f"{text_contradicted} claim{'s are' if text_contradicted != 1 else ' is'} "
             "contradicted by the evidence."
         )
     if conflicts:

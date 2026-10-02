@@ -391,7 +391,7 @@
 
     .steps {
         display: grid;
-        grid-template-columns: repeat(7, minmax(0, 1fr));
+        grid-template-columns: repeat(8, minmax(0, 1fr));
         gap: 8px;
     }
 
@@ -2257,4 +2257,129 @@
         .loader {
             animation: spin 1.6s linear infinite !important;
         }
+    }
+
+
+    /* ================= CODE & MATHS CHECKS ================= */
+
+    .checks-card {
+        padding: 25px;
+    }
+
+    .checks-card h3 {
+        font-size: 17px;
+        margin-bottom: 8px;
+        color: #322c45;
+    }
+
+    .checks-note {
+        font-size: 13.5px;
+        color: var(--muted);
+        line-height: 1.6;
+    }
+
+    .checks-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-top: 12px;
+    }
+
+    .check-item {
+        border: 1px solid var(--border);
+        border-left: 4px solid var(--st-line, var(--border));
+        border-radius: 12px;
+        padding: 12px 14px;
+        background: #fdfcff;
+        font-size: 13.5px;
+        line-height: 1.6;
+    }
+
+    .check-head {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        align-items: center;
+    }
+
+    .check-meta {
+        font-size: 12px;
+        color: var(--muted);
+    }
+
+    .check-levels {
+        list-style: none;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 6px 14px;
+        margin: 8px 0 4px;
+        font-size: 13px;
+    }
+
+    .check-levels.steps {
+        flex-direction: column;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-size: 12.5px;
+    }
+
+    .check-level.pass span[aria-hidden] { color: #1d6a43; font-weight: 800; }
+    .check-level.fail span[aria-hidden] { color: #a3303d; font-weight: 800; }
+    .check-level.skip { color: var(--muted); }
+
+    .check-summary {
+        color: #322c45;
+        overflow-wrap: anywhere;
+    }
+
+    .check-output {
+        margin-top: 8px;
+        padding: 10px 12px;
+        border-radius: 8px;
+        background: #2b2540;
+        color: #f0ebff;
+        font-size: 12.5px;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+
+    .check-result {
+        display: grid;
+        grid-template-columns: max-content 1fr;
+        gap: 2px 12px;
+        margin: 8px 0 4px;
+    }
+
+    .check-result dt {
+        color: var(--muted);
+        font-size: 12.5px;
+    }
+
+    .check-result dd {
+        font-weight: 700;
+        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        overflow-wrap: anywhere;
+    }
+
+    .check-banner {
+        border: 1px solid #f3c5cb;
+        border-left: 4px solid #cf4456;
+        background: #fdecee;
+        color: #7d2430;
+        border-radius: 10px;
+        padding: 10px 14px;
+        margin-bottom: 14px;
+        font-size: 14px;
+        line-height: 1.6;
+    }
+
+    .check-banner p + p {
+        margin-top: 6px;
+    }
+
+    .claim-tag.exact {
+        background: var(--purple-light);
+        color: var(--purple-dark);
     }

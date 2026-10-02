@@ -37,7 +37,7 @@ depend on another model:
 |---|---|
 | Factual, explanation, broad | the right intent was detected; evidence was found; a reliability score was produced |
 | Misleading statements | detected as a statement; the statement itself verified as **contradicted**; the answer opens with a verdict |
-| Coding | a code block in the requested language; **Python parses** and **Java compiles** (javac, compile only, never executed) |
+| Coding | a code block in the requested language; **Python parses** and **Java compiles** (javac, compile only; the evaluation's own check, separate from the app's code checks) |
 | Mathematics | the correct result appears in the answer (x = 4, 36, 1/6) |
 | Comparison | a Markdown comparison table |
 | Personalization | the advanced answer is longer than the beginner and intermediate ones; story style opens with a story |
