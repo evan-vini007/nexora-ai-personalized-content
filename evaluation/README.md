@@ -90,27 +90,81 @@ right on every labelled claim since the change, but it leaves about a
 fifth of true claims and a third of false claims "uncertain". The scores
 on the tuned sets are optimistic; the first v2 run is the honest figure.
 
-### End-to-end, qwen2.5:3b: interrupted run
+### End-to-end, qwen2.5:3b: complete run
 
-`e2e-qwen2.5-3b-interrupted.log`: the run was stopped by the development
-environment after 22 of 27 questions because the computer ran critically
-low on memory (3 GB of 15.6 GB free; another Nexora server was holding
-its own copy of the models at the same time).
+`e2e-qwen2.5-3b.json` / `.md` (all 27 questions, nothing else using the
+GPU). **25 of 27 passed every check.**
 
-| Category | Passed |
-|---|---|
-| Factual | 4/4 |
-| Misleading statements | 3/3 (each statement verified as contradicted; each answer opened with a verdict; reliability 89-96%) |
-| Coding | 3/3 (Java compiles, Python parses) |
-| Mathematics | 4/4 (x = 4, 36, 1/6) |
-| Comparison | 2/3 ("Stack vs Queue" was treated as a statement to fact-check) |
-| Explanation | 2/3 (one fell back to the rule-based generator, see below) |
-| Broad | 1/2 run (one fell back) |
-| Personalization | not reached |
+| Category | Passed | Mean time | Mean reliability | Mean verification confidence |
+|---|---|---|---|---|
+| Misleading statements | 3/3 | 42 s | 89% | 85% |
+| Mathematics | 4/4 | 31 s | 77% | 78% |
+| Broad (photosynthesis, inflation, neural networks, cloud) | 4/4 | 80 s | 77% | 67% |
+| Factual | 4/4 | 66 s | 72% | 55% |
+| Coding (Java compiles, Python parses) | 3/3 | 53 s | 64% | 58% |
+| Explanation | 3/3 | 106 s | 64% | 41% |
+| Personalization (beginner 299 < intermediate 557 < advanced 676 words) | 3/3 | 101 s | 63% | 48% |
+| Comparison | 1/3 | 50 s | 72% | 63% |
 
-Three questions took about 850 s and two of them ended in the rule-based
-fallback: each model call waited out its full deadline while the system
-was short of memory. Fixed after this run: "Stack vs Queue" is a topic,
-not a statement (a statement needs a verb), and after one model call
-times out the following calls of the same question fail at once instead
-of each waiting 180 s. A complete run is still to be done.
+Median time per question 58 s (max 152 s). Median time per stage:
+understanding 2.5 s, evidence retrieval 0.1 s, answer generation 33 s,
+claim extraction 18 s, verification 3.5 s, self-correction 0 s.
+
+**Failures and what was changed because of them** (the full run above
+was made before these changes):
+
+1. *Comparison table missing (2 of 3 comparisons).* qwen2.5:3b ignored
+   the instruction to add a table. Answers are now checked after
+   generation, and one that misses a required table, code block or
+   length is revised once with the missing items named.
+2. *True sentences removed by self-correction.* Inspecting every edit
+   (`e2e-qwen2.5-3b-corrections.json`) showed that sentences describing
+   the answer's own code ("factorial(3) returns 6", "The function
+   find_largest_number takes an array") were "contradicted" by Wikipedia
+   sentences about other functions (contradiction 0.83 and 0.99).
+   Sentences about the answer's code are now set aside as needing
+   execution to check, a sentence is only removed at contradiction
+   >= 0.90, and curated notes rank above encyclopedia passages on an
+   equal keyword match.
+
+After the changes, the affected questions were run again
+(`e2e-qwen2.5-3b-after-fixes.json`, `e2e-qwen2.5-3b-after-fixes2.json`):
+all 6, and then all 3 coding questions, pass, both comparisons now have a
+table, and no sentence was removed from the coding answers. These re-runs
+cover only the affected questions; a complete run after the changes is
+still to be done.
+
+Still open: a comparison-table cell, "Stack's usage is undo operations in
+text editors", was marked contradicted by a sentence that actually
+supports it ("stacks are used for ... undo features"). Table cells are
+flagged, never edited, so it lowers the score but does not change the
+answer.
+
+### llama3.2:3b comparison: incomplete
+
+`e2e-llama3.2-3b.json`: stopped by the development environment after 6
+of 27 questions (system low on memory). All 6 passed. On those 6:
+
+| Question | qwen2.5:3b time / reliability | llama3.2:3b time / reliability |
+|---|---|---|
+| What is inheritance in Java? | 43 s / 84% | 55 s / 66% |
+| What is machine learning? | 101 s / 77% | 90 s / 83% |
+| Explain TCP. | 41 s / 59% | 126 s / 70% |
+| What is polymorphism? | 80 s / 67% | 121 s / 77% |
+| Java recursion is always faster than iteration. | 33 s / 92% | 39 s / 83% |
+| Machine learning is 100% accurate. | 30 s / 99% | 33 s / 95% |
+
+Six questions are too few to choose a model. llama3.2:3b wrote longer
+answers and was slower on most of them; reliability is mixed. qwen2.5:3b
+stays the default. Note the licences: qwen2.5:3b is under the Qwen
+Research License (non-commercial), llama3.2:3b under the Llama 3.2
+Community License.
+
+### Interrupted first attempt
+
+`e2e-qwen2.5-3b-interrupted.log`: an earlier qwen run stopped after 22
+questions while another Nexora server held its own copy of the models.
+Three questions took about 850 s and two fell back to the rule-based
+generator because each model call waited out its deadline. This led to
+the streamed Ollama client with a total deadline and the circuit breaker
+that makes later calls fail fast after one failure.

@@ -1,0 +1,319 @@
+{
+  "model": "llama3.2:3b",
+  "date": "2026-10-02 16:34",
+  "complete": false,
+  "gpu_at_start": "NVIDIA GeForce RTX 3050 A Laptop GPU, 3819 MiB, 4094 MiB",
+  "personalization": null,
+  "results": [
+    {
+      "id": "fact-inheritance",
+      "category": "factual",
+      "question": "What is inheritance in Java?",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 54.9,
+      "stages": {
+        "understanding": 3.6,
+        "evidence": 3.8,
+        "generation": 29.9,
+        "claims": 52.1,
+        "verification": 54.9,
+        "correction": 54.9,
+        "reliability": 54.9
+      },
+      "words": 271,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 9,
+      "counts": {
+        "SUPPORTED": 3,
+        "UNCERTAIN": 6
+      },
+      "self_contradictions": 0,
+      "reliability": 66,
+      "confidence": 50,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "2 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 66"
+        }
+      ],
+      "passed": true,
+      "answer": "Inheritance in Java is a mechanism that allows one class to acquire the fields and methods of another class. This is done by creating a new class, called a subclass or derived class, that inherits the properties of an existing class, called a superclass or base class. The relationship between the two classes is modeled as an \"is-a\" relationship, meaning that the subclass \"is a\" type of the superclass.\n\nFor example, if we have a superclass called `Vehicle` and a subclass called `Car`, the `Car` class can inherit the fields and methods of the `Vehicle` class, such as `startEngine()` and `accelerate()`, and add its own specific fields and methods, such as `numDoors()` and `park()`.\n\n### Analogy\n\nInheritance is like building a new house on top of an existing one. The new house (subclass) shares the same foundation (superclass) and can use the same basic structure, but it can also add its own unique features and design elements.\n\n### Example\n\n```java\npublic class Vehicle {\n    public void startEngine() {\n        System.out.println(\"Engine started\");\n    }\n}\n\npublic class Car extends Vehicle {\n    public void numDoors() {\n        System.out.println(\"Car has 4 doors\");\n    }\n}\n```\n\nIn this example, the `Car` class inherits the `startEngine()` method from the `Vehicle` class and adds its own `numDoors()` method.\n\n### Key Takeaways\n\n* Inheritance allows a class to acquire the fields and methods of another class.\n* The relationship between the two classes is modeled as an \"is-a\" relationship.\n* A subclass can inherit the properties of a superclass and add its own specific fields and methods.\n* Inheritance supports code reuse and can make the code more organized and maintainable."
+    },
+    {
+      "id": "fact-ml",
+      "category": "factual",
+      "question": "What is machine learning?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 89.7,
+      "stages": {
+        "understanding": 12.7,
+        "evidence": 12.7,
+        "generation": 47.3,
+        "claims": 80.5,
+        "verification": 86.1,
+        "correction": 89.7,
+        "reliability": 89.7
+      },
+      "words": 343,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 14,
+        "UNCERTAIN": 5,
+        "LIKELY_SUPPORTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 83,
+      "confidence": 79,
+      "risk": "LOW",
+      "corrections": [
+        "rewritten"
+      ],
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 83"
+        }
+      ],
+      "passed": true,
+      "answer": "Machine learning is a branch of artificial intelligence in which systems learn patterns from data in order to make predictions or decisions, instead of following only explicitly programmed rules.\n\n### How it Works\n\nMachine learning involves training a model on a dataset, which is a collection of examples. The model learns to identify patterns and relationships within the data, and then applies those patterns to new, unseen data. This process is typically done using algorithms that adjust the model's parameters to minimize the error between predicted and actual outputs.\n\nThe key steps in machine learning are:\n\n1. **Data collection**: Gathering a dataset relevant to the problem you want to solve.\n2. **Data preprocessing**: Cleaning, transforming, and preparing the data for training.\n3. **Model selection**: Choosing a suitable algorithm and configuring its parameters.\n4. Training: Feeding the preprocessed data to the model and adjusting its parameters to minimize error, but the model is then applied to new, unseen data.\n5. **Evaluation**: Testing the trained model on a separate dataset to assess its performance.\n6. **Deployment**: Applying the trained model to new data to make predictions or decisions.\n\n### Example\n\nHere is a simple example of a machine learning model in Python using scikit-learn:\n```python\nfrom sklearn.linear_model import LogisticRegression\nfrom sklearn.datasets import load_iris\nfrom sklearn.model_selection import train_test_split\n\n# Load the iris dataset\niris = load_iris()\nX = iris.data\ny = iris.target\n\n# Split the data into training and test sets\nX_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)\n\n# Train a logistic regression model\nmodel = LogisticRegression()\nmodel.fit(X_train, y_train)\n\n# Evaluate the model on the test set\naccuracy = model.score(X_test, y_test)\nprint(f\"Accuracy: {accuracy:.2f}\")\n```\nThis code trains a logistic regression model on the iris dataset and evaluates its accuracy on a test set.\n\n### Common Mistakes\n\nOne common mistake in machine learning is overfitting, where the model is too complex and fits the training data too closely, resulting in poor performance on new data. Another mistake is underfitting, where the model is too simple and fails to capture the underlying patterns in the data."
+    },
+    {
+      "id": "fact-tcp",
+      "category": "factual",
+      "question": "Explain TCP.",
+      "level": "beginner",
+      "style": "practical",
+      "seconds": 125.7,
+      "stages": {
+        "understanding": 3.8,
+        "evidence": 3.8,
+        "generation": 50.8,
+        "claims": 118.1,
+        "verification": 122.8,
+        "correction": 125.7,
+        "reliability": 125.7
+      },
+      "words": 503,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "explanation",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 8,
+        "UNCERTAIN": 8,
+        "NOT_VERIFIED": 1,
+        "LIKELY_SUPPORTED": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 70,
+      "confidence": 59,
+      "risk": "MEDIUM",
+      "corrections": [
+        "rewritten"
+      ],
+      "checks": [
+        {
+          "check": "intent:explanation",
+          "passed": true,
+          "detail": "explanation"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 70"
+        }
+      ],
+      "passed": true,
+      "answer": "TCP (Transmission Control Protocol) is a connection-oriented protocol that ensures reliable data transfer over the internet. In other words, it guarantees that data is delivered in the correct order, but not necessarily without errors.\n\n### How TCP works\n\nImagine you're sending a letter to a friend. You want to make sure the letter arrives safely and in the right order. You would write the letter, put it in an envelope, and give it to a postal worker. The postal worker would take the letter, deliver it to a sorting office, and then send it to your friend's address. If the postal worker made a mistake, the letter would be sent to the wrong address, and your friend wouldn't receive it.\n\nTCP works in a similar way. When you send data over the internet, TCP creates a connection between your device and the recipient's device. This connection is like a virtual postal route that ensures data is delivered reliably. Here's how it works:\n\n1. **Connection establishment**: TCP establishes a connection between the sender and receiver. This involves exchanging information about the sender's and receiver's IP addresses and port numbers.\n2. **Data segmentation**: The sender breaks down the data into smaller packets, adds a header with the packet's destination address and sequence number, and sends them over the internet.\n3. **Packet transmission**: The packets are transmitted over the internet, and the receiver receives them.\n4. **Packet reassembly**: The receiver reassembles the packets in the correct order, using the sequence numbers to ensure the packets are in the right order.\n5. **Error detection and correction**: TCP uses error-checking mechanisms to detect any errors that may have occurred during transmission. If an error is detected, the packet is retransmitted.\n\n### Key characteristics of TCP\n\n* **Connection-oriented**: TCP establishes a connection between the sender and receiver before data is sent.\n* **Reliable**: TCP guarantees that data is delivered in the correct order and without errors.\n* **Ordered**: TCP ensures that data packets are received in the order they were sent.\n* **Flow control**: TCP regulates the amount of data that can be sent at one time to prevent network congestion.\n* **Congestion avoidance**: TCP adjusts the amount of data sent based on network congestion to prevent packet loss.\n\n### Example\n\nSuppose you're sending a file to a friend over the internet using TCP. The file is broken down into smaller packets, and each packet is sent over the internet. The packets are received by your friend's device, and the receiver reassembles them in the correct order. If a packet is lost or corrupted during transmission, TCP detects the error and retransmits the packet.\n\n### Key Takeaways\n\n* TCP is a connection-oriented protocol that ensures reliable data transfer over the internet.\n* TCP guarantees that data is delivered in the correct order and without errors.\n* TCP regulates the amount of data sent to prevent network congestion and packet loss.\n* TCP is used for applications that require reliable data transfer, such as file transfers, email, and web browsing."
+    },
+    {
+      "id": "fact-polymorphism",
+      "category": "factual",
+      "question": "What is polymorphism?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 121.3,
+      "stages": {
+        "understanding": 4.1,
+        "evidence": 4.2,
+        "generation": 65.4,
+        "claims": 115.5,
+        "verification": 121.3,
+        "correction": 121.3,
+        "reliability": 121.3
+      },
+      "words": 615,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 11,
+        "LIKELY_SUPPORTED": 3,
+        "UNCERTAIN": 5,
+        "NOT_VERIFIED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 77,
+      "confidence": 67,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "4 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 77"
+        }
+      ],
+      "passed": true,
+      "answer": "Polymorphism refers to the ability of an object or a system to take on multiple forms, depending on the context or the specific situation. In other words, polymorphism is the capability of an object to behave in different ways, depending on the type of object it is or the situation it is in.\n\nIn genetics, polymorphism is the coexistence of two or more distinct forms of a gene or a trait in a population. This can include variations in DNA sequences, protein structures, or other characteristics.\n\nIn programming, polymorphism is a fundamental concept in object-oriented programming (OOP). It allows objects of different classes to be treated as if they were of the same class, as long as they share a common interface or method. This enables more flexibility and generic code, as the same method can be called on different objects, without knowing their specific class.\n\nIn both genetics and programming, polymorphism is often the result of natural selection, where the presence of multiple forms of a trait or an object is favored by the environment, leading to its maintenance in the population.\n\n### How it works\n\nIn genetics, polymorphism is often the result of genetic variation, which can arise from mutations, genetic recombination, or other mechanisms. The presence of multiple forms of a trait can provide a survival advantage, as it allows individuals to adapt to changing environments.\n\nIn programming, polymorphism is achieved through the use of inheritance, interfaces, or abstract classes. When a subclass provides its own implementation of a method declared in a superclass, it is said to override the method. The Java Virtual Machine (JVM) uses dynamic method dispatch to call the correct method based on the actual object being referred to.\n\n### Example\n\nHere is an example of polymorphism in Java:\n```java\npublic class Animal {\n    public void sound() {\n        System.out.println(\"The animal makes a sound.\");\n    }\n}\n\npublic class Dog extends Animal {\n    @Override\n    public void sound() {\n        System.out.println(\"The dog barks.\");\n    }\n}\n\npublic class Cat extends Animal {\n    @Override\n    public void sound() {\n        System.out.println(\"The cat meows.\");\n    }\n}\n\npublic class Main {\n    public static void main(String[] args) {\n        Animal animal = new Dog();\n        animal.sound(); // Output: The dog barks.\n\n        animal = new Cat();\n        animal.sound(); // Output: The cat meows.\n    }\n}\n```\nIn this example, the `Animal` class provides a common interface for all animals, while the `Dog` and `Cat` classes provide their own implementations of the `sound()` method. The `Main` class demonstrates polymorphism by treating objects of different classes as if they were of the same class.\n\n### Common mistakes or misconceptions\n\nOne common mistake is to assume that polymorphism is about hiding the underlying type of an object. While polymorphism can be used to implement encapsulation, it is not the same thing. Another misconception is that polymorphism is always a good thing, but in some cases, it can lead to ambiguity or confusion if not used carefully.\n\n### Key Takeaways\n\n* Polymorphism is the ability of an object or a system to take on multiple forms, depending on the context or the specific situation.\n* In genetics, polymorphism refers to the coexistence of two or more distinct forms of a gene or a trait in a population.\n* In programming, polymorphism is a fundamental concept in object-oriented programming (OOP) that allows objects of different classes to be treated as if they were of the same class.\n* Polymorphism is often the result of natural selection or genetic variation.\n* Polymorphism can be achieved through inheritance, interfaces, or abstract classes.\n* Polymorphism is not about hiding the underlying type of an object, but rather about providing a common interface or method that can be called on different objects."
+    },
+    {
+      "id": "mislead-recursion",
+      "category": "misleading",
+      "question": "Java recursion is always faster than iteration.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 39.1,
+      "stages": {
+        "understanding": 3.8,
+        "evidence": 3.8,
+        "generation": 15.0,
+        "claims": 35.5,
+        "verification": 38.7,
+        "correction": 38.7,
+        "reliability": 39.1
+      },
+      "words": 129,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 15,
+      "counts": {
+        "SUPPORTED": 10,
+        "UNCERTAIN": 4,
+        "LIKELY_SUPPORTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 83,
+      "confidence": 77,
+      "risk": "LOW",
+      "corrections": [],
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "**Verdict: Inaccurate.**  Java recursion is not always faste"
+        }
+      ],
+      "passed": true,
+      "answer": "**Verdict: Inaccurate.**\n\nJava recursion is not always faster than iteration. In fact, a recursive solution is usually somewhat slower and uses more memory than an equivalent loop. This is because every call adds method-call overhead and a stack frame, which can lead to increased memory usage and slower performance. Additionally, the Java Virtual Machine does not perform tail-call optimization, so even tail-recursive methods use one stack frame per call, which can still lead to performance issues.\n\n### Key Takeaways\n\n* Recursive algorithms can be slower than iterative ones due to method-call overhead and stack frame usage.\n* Java recursion is not optimized for performance, unlike some other languages.\n* The choice between recursion and iteration depends on the specific problem and the desired trade-off between code clarity and performance."
+    },
+    {
+      "id": "mislead-ml",
+      "category": "misleading",
+      "question": "Machine learning is 100% accurate.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 33.2,
+      "stages": {
+        "understanding": 3.4,
+        "evidence": 3.4,
+        "generation": 14.0,
+        "claims": 30.1,
+        "verification": 32.9,
+        "correction": 32.9,
+        "reliability": 33.2
+      },
+      "words": 112,
+      "generator": "llama3.2:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 11,
+      "counts": {
+        "SUPPORTED": 10,
+        "LIKELY_SUPPORTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 95,
+      "confidence": 95,
+      "risk": "LOW",
+      "corrections": [],
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "**Verdict: Inaccurate.** Machine learning models are not 100"
+        }
+      ],
+      "passed": true,
+      "answer": "**Verdict: Inaccurate.**\nMachine learning models are not 100% accurate. Their predictions are based on statistical patterns in training data, so they make errors, especially on data that differs from what they were trained on. Model quality depends on the quantity and quality of the training data, the choice of model and features, and how well the model generalizes. Biased or unrepresentative training data can produce biased predictions.\n\n### Key Takeaways\n* Machine learning models are not perfect and can make mistakes.\n* Model accuracy depends on the quality of the training data and the model itself.\n* Machine learning is not 100% accurate, but it can be very effective in many applications."
+    }
+  ]
+}

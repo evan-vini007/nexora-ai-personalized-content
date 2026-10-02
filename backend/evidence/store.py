@@ -266,8 +266,16 @@ class EvidenceStore:
                 return True
             return bool({simple_stem(t) for t in tokenize(qualifier.group(1))} & query_stems)
 
+        # Curated notes and the user's own documents are this
+        # deployment's trusted references: on an equal match they rank
+        # above encyclopedia passages (which otherwise crowded out the
+        # curated note that answered "find the largest number in an
+        # array" word for word).
+        def trusted(item):
+            return item.get("origin") in ("curated", "user")
+
         results.sort(
-            key=lambda r: (r["term_coverage"], fits_sense(r), r["bm25"]),
+            key=lambda r: (r["term_coverage"], fits_sense(r), trusted(r), r["bm25"]),
             reverse=True
         )
 

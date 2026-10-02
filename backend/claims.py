@@ -483,6 +483,85 @@ def model_decomposition(sentences, subject, llm):
 # PUBLIC API
 # ------------------------------------------------------------
 
+CODE_FENCE = re.compile(r"```[\w+#-]*\n(.*?)```", re.DOTALL)
+
+# Names a sentence can only be talking about if it describes the
+# answer's own code: identifiers with underscores or inner capitals, and
+# names followed by "(" in the code (functions, methods, constructors).
+IDENTIFIER = re.compile(r"\b([A-Za-z_][A-Za-z0-9_]*)\s*\(")
+CODE_WORD = re.compile(r"\b([A-Za-z]+_[A-Za-z0-9_]+|[a-z]+[A-Z][A-Za-z0-9]*)\b")
+COMMON_NAMES = {"print", "main", "len", "range", "return", "if", "for", "while",
+                "int", "str", "list", "max", "min", "sum", "input", "System"}
+
+
+# Functions, methods and classes the code defines (Python and Java/C-like).
+DEFINED_NAME = re.compile(
+    r"\bdef\s+(\w+)|\bclass\s+(\w+)"
+    r"|\b(?:public|private|protected|static)\s+(?:static\s+)?[\w<>\[\]]+\s+(\w+)\s*\("
+)
+
+# Sentences that walk through "the program" rather than state a fact
+# about the topic.
+CODE_REFERENCE = re.compile(
+    r"\b(the|this|our|above|following|that) (program|code|function|method|loop|"
+    r"script|snippet|implementation|example)\b"
+    r"|^\s*(we|here,? we|first,? we|then,? we|next,? we)\b"
+    r"|\bwe (start|begin|iterate|compare|loop|check|call|return|initiali[sz]e|"
+    r"set|use|update|keep|define|create|pass|print|store)\b",
+    re.IGNORECASE
+)
+
+
+def code_identifiers(markdown):
+    """Identifiers defined or called in the answer's code blocks."""
+
+    names = set()
+
+    for code in CODE_FENCE.findall(markdown or ""):
+        names.update(IDENTIFIER.findall(code))
+        names.update(CODE_WORD.findall(code))
+        for groups in DEFINED_NAME.findall(code):
+            names.update(g for g in groups if g)
+
+    return {n for n in names if n not in COMMON_NAMES and len(n) > 2}
+
+
+def describes_code(sentence, identifiers):
+    """
+    True for sentences about the answer's own code ("factorial(3)
+    returns 6", "The function find_largest_number takes an array").
+    They can only be checked by running the code, not against a
+    knowledge base: Wikipedia sentences about other functions
+    "contradicted" them in the end-to-end evaluation.
+    """
+
+    if not identifiers:
+        return False
+
+    if CODE_REFERENCE.search(sentence):
+        return True
+
+    if re.search(r"\b[A-Za-z_]\w*\([^)]*\)", sentence):
+        name = re.search(r"\b([A-Za-z_]\w*)\(", sentence).group(1)
+        if name in identifiers:
+            return True
+
+    for name in identifiers:
+        word = re.escape(name)
+
+        # find_largest_number, isEmpty: only ever a code name.
+        if ("_" in name or re.search(r"[a-z][A-Z]", name)) and re.search(rf"\b{word}\b", sentence):
+            return True
+
+        # factorial, search: also ordinary words, so only when framed as
+        # code ("the function factorial", "the search method").
+        if re.search(rf"\b(function|method|class|procedure)\s+{word}\b"
+                     rf"|\b{word}\s+(function|method|class|procedure)\b", sentence, re.IGNORECASE):
+            return True
+
+    return False
+
+
 def extract_claims(markdown, subject="", llm=None):
     """
     Returns:
@@ -504,6 +583,7 @@ def extract_claims(markdown, subject="", llm=None):
     candidates = []     # (sentence, section, block, preset_claims)
     skipped = []
     considered = 0
+    identifiers = code_identifiers(markdown)
 
     for section, block, payload in iter_units(markdown or ""):
 
@@ -528,6 +608,9 @@ def extract_claims(markdown, subject="", llm=None):
         for sentence in split_sentences(strip_inline_markdown(payload)):
             considered += 1
             reason = skip_reason(sentence, section)
+
+            if not reason and describes_code(sentence, identifiers):
+                reason = "describes the answer's code (needs execution to check)"
 
             if reason:
                 skipped.append({"text": sentence, "section": section,

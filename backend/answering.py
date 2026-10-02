@@ -21,8 +21,8 @@ from llm import LLMUnavailable, get_backend
 from prompts import (
     build_answer_messages,
     max_tokens_for,
-    minimum_words,
-    too_short_message
+    revision_message,
+    unmet_requirements
 )
 from understanding import understand_question
 
@@ -212,17 +212,16 @@ def answer_question(question, preferences, llm="default", progress=None):
                 max_tokens=max_tokens_for(preferences)
             )
 
-            # Small models often ignore length targets; an answer far too
-            # short for the learner's level is regenerated once.
-            words = len(generation.text.split())
+            # Small models often ignore instructions (length, comparison
+            # table, code); an answer that misses one is revised once.
+            problems = unmet_requirements(generation.text, understanding, preferences)
 
-            if words < minimum_words(understanding, preferences):
+            if problems:
                 first_latency = generation.latency_ms
                 generation = llm.chat(
                     messages + [
                         {"role": "assistant", "content": generation.text},
-                        {"role": "user",
-                         "content": too_short_message(words, preferences)}
+                        {"role": "user", "content": revision_message(problems)}
                     ],
                     temperature=0.3,
                     max_tokens=max_tokens_for(preferences)
@@ -253,7 +252,7 @@ def answer_question(question, preferences, llm="default", progress=None):
                     "truncated": generation.metadata.get("done_reason") == "length",
                     "fallback_reason": None,
                     "evidence_in_prompt": len(evidence),
-                    "retried_for_length": retried
+                    "revised_for_requirements": retried
                 }
             }
 

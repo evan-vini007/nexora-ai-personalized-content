@@ -45,6 +45,13 @@ from verification import check_consistency, verify_claims
 
 MAX_SENTENCES_TO_FIX = 5
 
+# Removing a sentence is destructive, so it needs stronger evidence
+# than flagging one. In the end-to-end evaluation, true sentences were
+# removed after contradictions of 0.83 ("factorial(3) returns 6" against
+# a sentence about factorial 6). Below this, a contradicted sentence
+# whose rewrite fails is kept and stays flagged.
+REMOVE_MIN_CONTRADICTION = 0.90
+
 # Share of a rewrite's content words that must come from the original
 # sentence, the evidence, the topic or QUALIFIERS.
 MIN_REWRITE_GROUNDING = 0.75
@@ -101,7 +108,8 @@ def find_problems(claims, conflicts):
         if claim.get("status") == "CONTRADICTED":
             add(claim, "contradicted",
                 "The evidence contradicts this.",
-                (claim.get("evidence") or {}).get("text"), removable=True)
+                (claim.get("evidence") or {}).get("text"),
+                removable=(claim.get("contradiction_score") or 0) >= REMOVE_MIN_CONTRADICTION)
 
         elif (claim.get("signals") or {}).get("absolute_terms") \
                 and claim.get("status") not in POSITIVE:

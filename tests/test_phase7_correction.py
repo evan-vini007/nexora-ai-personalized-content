@@ -396,3 +396,59 @@ def test_supported_claim_is_not_rewritten_for_a_self_contradiction():
     ]
 
     assert find_problems(claims, [{"a": "c1", "b": "c2", "contradiction": 0.9}]) == {}
+
+
+
+# ------------------------------------------------------------
+# Regressions from the end-to-end evaluation
+# ------------------------------------------------------------
+
+def test_sentences_about_the_answers_code_are_not_claims():
+    md = (
+        "```python\ndef find_largest_number(numbers):\n    return max(numbers)\n\n"
+        "def factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n```\n\n"
+        "The function find_largest_number takes an array of numbers as input. "
+        "So, factorial(3) returns 6. "
+        "Recursion needs a base case to stop."
+    )
+
+    result = extract_claims(md)
+
+    assert [c["text"] for c in result["claims"]] == ["Recursion needs a base case to stop."]
+    reasons = {s["reason"] for s in result["skipped"]}
+    assert reasons == {"describes the answer's code (needs execution to check)"}
+
+
+def test_weakly_contradicted_sentence_is_kept_not_removed():
+    md = "So the result is wrong here. TCP is reliable."
+    claims = [
+        claim("c1", "So the result is wrong here.", "CONTRADICTED", contradiction=0.83,
+              evidence="Something else entirely."),
+        claim("c2", "TCP is reliable.", "SUPPORTED", support=0.95),
+    ]
+    result = result_with(md, claims)
+
+    log = self_correct(result, "TCP", [], None, NLI, search=no_search)
+
+    assert result["content"] == md
+    assert log["edits"][0]["action"] == "kept"
+
+
+
+@pytest.mark.parametrize("sentence", [
+    "The function factorial takes one parameter, n.",
+    "The program iterates through the array once, making it efficient.",
+    "We start from the second element and compare each number with the largest so far.",
+])
+def test_walkthrough_sentences_about_the_code_are_not_claims(sentence):
+    md = "```python\ndef factorial(n):\n    return 1 if n <= 1 else n * factorial(n - 1)\n```\n\n" + sentence
+
+    result = extract_claims(md)
+
+    assert result["claims"] == []
+
+
+def test_without_code_the_same_words_are_claims():
+    result = extract_claims("Binary search compares the target with the middle element.")
+
+    assert len(result["claims"]) == 1

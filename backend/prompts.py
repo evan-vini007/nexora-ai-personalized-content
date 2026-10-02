@@ -9,6 +9,8 @@
 # The accuracy rules are identical for every combination, so the
 # underlying facts do not change with the audience.
 
+import re
+
 
 ACCURACY_RULES = """Accuracy rules (these override everything else):
 - If the user's message contains a false, misleading or exaggerated premise, say so in the first sentence and correct it before anything else.
@@ -241,6 +243,47 @@ def too_short_message(words, preferences):
         f"{level} learner. Rewrite the complete answer, covering every "
         f"required point for this level, in {low}-{high} words. Follow "
         "all the earlier rules."
+    )
+
+
+TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$\n^\s*\|[\s:|-]+\|\s*$", re.MULTILINE)
+
+
+def unmet_requirements(text, understanding, preferences):
+    """
+    Requirements the answer was asked to meet but did not. Small models
+    often ignore instructions (in the end-to-end evaluation qwen2.5:3b
+    left out the comparison table in 2 of 3 comparisons), so these are
+    checked deterministically after generation.
+    """
+
+    problems = []
+    words = len(text.split())
+
+    if words < minimum_words(understanding, preferences):
+        problems.append(too_short_message(words, preferences))
+
+    if understanding.get("requires_comparison") and not TABLE_ROW.search(text):
+        problems.append(
+            "The answer has no comparison table. Add a Markdown table with "
+            "one row per feature (4-7 rows) and one column per item being "
+            "compared."
+        )
+
+    if understanding.get("requires_code") and "```" not in text:
+        problems.append(
+            "The answer has no code. Add complete, runnable code in a fenced "
+            "code block with the language name."
+        )
+
+    return problems
+
+
+def revision_message(problems):
+    return (
+        "Revise the answer. "
+        + " ".join(problems)
+        + " Keep everything else that was correct and follow all the earlier rules."
     )
 
 

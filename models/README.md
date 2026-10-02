@@ -8,6 +8,7 @@ download and where it goes.
 |---|---|---|---|---|
 | Answer generation, question classification, claim splitting | `qwen2.5:3b` (Q4) | 1.9 GB | Ollama, GPU | Qwen Research License: research and non-commercial use only |
 | Claim verification (NLI) | `MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli` | 369 MB | PyTorch, GPU (fp16) or CPU | MIT |
+| Alternative answer model (evaluated, not default) | `llama3.2:3b` (Q4) | 2.0 GB | Ollama, GPU | Llama 3.2 Community License |
 
 ## Answer model (Ollama)
 

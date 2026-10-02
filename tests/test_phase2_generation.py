@@ -310,7 +310,7 @@ def test_too_short_answer_is_regenerated_once():
         "What is polymorphism in Java?", {"level": "advanced"}, llm=llm)
 
     assert result["content"] == long_answer
-    assert result["generator"]["retried_for_length"] is True
+    assert result["generator"]["revised_for_requirements"] is True
     retry_prompt = answer_calls(llm)[1]["messages"][-1]["content"]
     assert "only 2 words" in retry_prompt and "advanced" in retry_prompt
 
@@ -331,5 +331,28 @@ def test_calculations_are_not_padded():
     result = answering.answer_question(
         "Calculate 15% of 240.", {"level": "advanced"}, llm=llm)
 
-    assert result["generator"]["retried_for_length"] is False
+    assert result["generator"]["revised_for_requirements"] is False
+    assert len(answer_calls(llm)) == 1
+
+
+
+def test_comparison_without_table_is_revised_once():
+    table = "Stacks and queues differ.\n\n| Feature | Stack | Queue |\n|---|---|---|\n| Order | LIFO | FIFO |\n" + "word " * 200
+    llm = SequenceLLM(["Stacks are LIFO and queues are FIFO. " * 40, table], classification={
+        "domain": "Computer Science", "subdomain": "Data structures",
+        "subject": "stack vs queue", "difficulty": "basic", "intent": "comparison"})
+
+    result = answering.answer_question("Stack vs Queue", {"level": "beginner"}, llm=llm)
+
+    assert result["content"] == table
+    assert result["generator"]["revised_for_requirements"] is True
+    assert "comparison table" in answer_calls(llm)[1]["messages"][-1]["content"]
+
+
+def test_answer_meeting_requirements_is_not_revised():
+    table = "Intro.\n\n| Feature | Stack | Queue |\n|---|---|---|\n| Order | LIFO | FIFO |\n" + "word " * 200
+    llm = SequenceLLM([table])
+
+    answering.answer_question("Stack vs Queue", {"level": "beginner"}, llm=llm)
+
     assert len(answer_calls(llm)) == 1

@@ -216,6 +216,8 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--model", help="Ollama model (default: configured model)")
     parser.add_argument("--only", help="comma-separated categories")
+    parser.add_argument("--ids", help="comma-separated case ids")
+    parser.add_argument("--tag", default="", help="suffix for the output files")
     args = parser.parse_args()
 
     if args.model:
@@ -256,6 +258,9 @@ def main():
     if args.only:
         wanted = set(args.only.split(","))
         cases = [c for c in CASES if c[1] in wanted]
+    if args.ids:
+        wanted_ids = set(args.ids.split(","))
+        cases = [c for c in cases if c[0] in wanted_ids]
 
     results = []
 
@@ -313,6 +318,15 @@ def main():
             "confidence": reliability.get("verification_confidence"),
             "risk": reliability.get("risk_level"),
             "corrections": [e.get("action") for e in correction.get("edits", [])],
+            "correction_edits": [
+                {k: e.get(k) for k in ("action", "kinds", "original", "revised", "reasons", "note")}
+                for e in correction.get("edits", [])
+            ],
+            "contradicted_claims": [
+                {"claim": c.get("text"), "evidence": (c.get("evidence") or {}).get("text"),
+                 "source": (c.get("evidence") or {}).get("heading")}
+                for c in claims if c.get("status") == "CONTRADICTED"
+            ],
             "checks": outcomes,
             "passed": all(o["passed"] for o in outcomes),
             "answer": answer,
@@ -320,7 +334,7 @@ def main():
         results.append(row)
 
         # Saved after every question, so an interrupted run keeps its data.
-        write_report(llm.model, results, None, gpu, partial=True)
+        write_report(llm.model, results, None, gpu, partial=True, tag=args.tag)
 
         print(f"{'PASS' if row['passed'] else 'FAIL'} {case_id:22} {seconds:6.1f}s "
               f"rel={row['reliability']} conf={row['confidence']} claims={row['claims']} "
@@ -336,14 +350,14 @@ def main():
                  "passed": ok, "detail": levels}
         print(f"{'PASS' if ok else 'FAIL'} personalization length {levels}")
 
-    write_report(llm.model, results, group, gpu)
+    write_report(llm.model, results, group, gpu, tag=args.tag)
 
 
-def write_report(model, results, group, gpu=None, partial=False):
+def write_report(model, results, group, gpu=None, partial=False, tag=""):
 
     out_dir = os.path.join(ROOT, "evaluation")
     os.makedirs(out_dir, exist_ok=True)
-    slug = re.sub(r"[^a-z0-9.]+", "-", model.lower())
+    slug = re.sub(r"[^a-z0-9.]+", "-", model.lower()) + (f"-{tag}" if tag else "")
 
     with open(os.path.join(out_dir, f"e2e-{slug}.json"), "w", encoding="utf-8") as handle:
         json.dump({"model": model, "date": time.strftime("%Y-%m-%d %H:%M"),
