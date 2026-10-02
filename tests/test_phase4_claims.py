@@ -44,9 +44,9 @@ def test_table_rows_become_one_claim_per_cell():
     )
 
     assert texts(result) == [
-        "TCP (Connection): Connection-oriented.",
-        "UDP (Connection): Connectionless.",
-        "TCP (Ordering): Ordered.",
+        "TCP's connection is connection-oriented.",
+        "UDP's connection is connectionless.",
+        "TCP's ordering is ordered.",
     ]
     assert {c["block"] for c in result["claims"]} == {"table_row"}
 
@@ -88,6 +88,8 @@ def test_sentence_split_respects_abbreviations_and_decimals():
     ("Use a HashMap when you need fast lookups.", "instruction"),
     ("Recursion is a truly fascinating technique.", "opinion"),
     ("Very reliable.", "too short"),
+    ("Here\u2019s what makes both protocols different here.", "instruction or meta text"),
+    ("The main differences are the following:", "introduces a list or table"),
     ("Vehicle → Car → Wheels", "diagram"),
 ])
 def test_non_claims_are_skipped_with_reason(markdown, reason):
@@ -307,3 +309,19 @@ def test_generate_endpoint_returns_claims():
     assert claims
     assert all(c["status"] == "NOT_VERIFIED" for c in claims)
     assert all(c["id"].startswith("c") for c in claims)
+
+
+def test_table_cells_become_sentences():
+    result = extract_claims(
+        "| Feature | TCP (Postal Service) | UDP (Noisy Room) |\n"
+        "|---|---|---|\n"
+        "| Setup | Establishes a connection first | Sends immediately |\n"
+        "| Security | Not encrypted by itself | Not encrypted by itself |\n"
+    )
+
+    assert texts(result) == [
+        "TCP establishes a connection first.",
+        "UDP sends immediately.",
+        "TCP's security is not encrypted by itself.",
+        "UDP's security is not encrypted by itself.",
+    ]

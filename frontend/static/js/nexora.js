@@ -680,6 +680,131 @@ function renderUnderstanding(understanding, generator, cached) {
 }
 
 
+/* ================= SELF-CORRECTION ================= */
+
+const CORRECTION_ACTIONS = {
+    rewritten: "Rewritten",
+    removed: "Removed",
+    kept: "Kept, still flagged"
+};
+
+
+function scoreText(value) {
+    return typeof value === "number" ? `${value}%` : "—";
+}
+
+
+function correctionItemHtml(edit) {
+
+    const action =
+        edit.action || "kept";
+
+    const checks =
+        (edit.recheck || [])
+            .map(check => {
+                const info = STATUS_INFO[check.status] || STATUS_INFO.NOT_VERIFIED;
+                return `<span class="claim-status status-${info.css}">
+                            <span aria-hidden="true">${info.icon}</span> ${info.label}
+                        </span>`;
+            })
+            .join("");
+
+    const revised =
+        action === "rewritten"
+            ? `<ins class="correction-revised">${escapeHtml(edit.revised)}</ins>`
+            : "";
+
+    return `
+        <li class="correction-item">
+            <div class="correction-head">
+                <span class="correction-action ${action}">${CORRECTION_ACTIONS[action] || action}</span>
+                ${checks ? `<span class="correction-reason">re-checked:</span> ${checks}` : ""}
+            </div>
+            ${action === "kept"
+                ? `<span class="correction-kept">${escapeHtml(edit.original)}</span>`
+                : `<del class="correction-original">${escapeHtml(edit.original)}</del>`}
+            ${revised}
+            <div class="correction-note">
+                ${(edit.reasons || []).map(escapeHtml).join(" ")}
+                ${edit.note ? `<br>${escapeHtml(edit.note)}` : ""}
+            </div>
+        </li>
+    `;
+
+}
+
+
+function renderCorrection(correction) {
+
+    const log =
+        correction || {};
+
+    const summary =
+        document.getElementById("correctionSummary");
+
+    const list =
+        document.getElementById("correctionList");
+
+    const originalBox =
+        document.getElementById("originalAnswerBox");
+
+    const edits =
+        log.edits || [];
+
+    list.innerHTML =
+        edits.map(correctionItemHtml).join("");
+
+    if (!log.attempted) {
+
+        summary.textContent =
+            log.note || "No corrections were attempted.";
+
+    }
+
+    else {
+
+        const count = action =>
+            edits.filter(e => e.action === action).length;
+
+        const before =
+            log.before || {};
+
+        const after =
+            log.after || before;
+
+        summary.innerHTML =
+            `Nexora re-examined ${edits.length} flagged sentence${edits.length === 1 ? "" : "s"}: ` +
+            `${count("rewritten")} rewritten, ${count("removed")} removed, ${count("kept")} kept. ` +
+            (log.applied
+                ? `Reliability <span class="score-change">${scoreText(before.reliability_score)} → ${scoreText(after.reliability_score)}</span>, ` +
+                  `verification confidence <span class="score-change">${scoreText(before.verification_confidence)} → ${scoreText(after.verification_confidence)}</span>.`
+                : "The answer was left unchanged.");
+
+    }
+
+    if (log.applied && log.original_content) {
+
+        originalBox.hidden = false;
+
+        const original =
+            document.getElementById("originalAnswer");
+
+        original.innerHTML =
+            renderMarkdown(log.original_content);
+
+        enhanceAnswer(original);
+
+    }
+
+    else {
+
+        originalBox.hidden = true;
+
+    }
+
+}
+
+
 /* ================= CLAIMS ================= */
 
 const STATUS_INFO = {
@@ -1577,6 +1702,10 @@ function renderResults(data) {
         rawContent
     );
 
+
+    renderCorrection(
+        data.correction
+    );
 
     renderClaims(
         data.claims,

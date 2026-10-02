@@ -13,6 +13,7 @@ from collections import OrderedDict
 import config
 import evidence as evidence_layer
 from claims import claim_signals, extract_claims
+from correction import self_correct
 from nli import get_nli
 from verification import check_consistency, verify_claims
 from generator import generate_content as rule_based_generate
@@ -247,6 +248,16 @@ def answer_question(question, preferences, llm="default"):
     # Claims of the same answer that contradict each other.
     result["consistency"] = check_consistency(
         result["claims"]["claims"], get_nli()
+    )
+
+    # Self-correction: contradicted, self-contradictory and unsupported
+    # absolute sentences are rewritten (or removed) and re-checked.
+    result["correction"] = self_correct(
+        result,
+        subject=understanding.get("subject", ""),
+        question_evidence=evidence,
+        llm=llm if used_model else None,
+        nli=get_nli(),
     )
 
     # When the user wrote a statement rather than a question, the

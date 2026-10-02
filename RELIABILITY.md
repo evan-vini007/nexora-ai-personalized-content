@@ -106,7 +106,31 @@ verdicts, never set by hand:
 "Not checked yet" means exactly that: those checks are not implemented, so
 no number is shown for them.
 
-## 6. Your statements
+## 6. Self-correction
+
+After checking, Nexora fixes the riskiest sentences (`backend/correction.py`):
+
+| Problem | What happens |
+|---|---|
+| Claim contradicted by evidence | The sentence is rewritten to agree with the evidence; if no rewrite passes the checks below, it is **removed** |
+| One side of a self-contradiction (the one with weaker evidence) | Rewritten, or removed |
+| Absolute wording (always, never, 100%) without support | Rewritten with qualified wording; if that fails, kept and still flagged |
+| Merely uncertain claim | Left alone: rewriting everything the knowledge base cannot confirm would remove most of a correct answer |
+
+A rewrite is accepted only if most of its words come from the original
+sentence, the evidence or a small list of qualifiers (no new facts), it
+does not comment on the answer itself, absolute wording is gone where that
+was the problem, and none of its claims is contradicted when checked again.
+Only the changed sentences are re-checked; the whole answer is then checked
+again for self-contradictions. If the corrected answer had more
+contradicted claims than before, every edit is undone.
+
+Table cells are flagged, not edited. Without the language model,
+contradicted sentences are removed and nothing is rewritten. The answer
+before correction stays available on the page, with every edit and the
+reliability before and after.
+
+## 7. Your statements
 
 When you type a statement instead of a question ("TCP is always faster
 than UDP."), the statement itself is checked against the evidence with the

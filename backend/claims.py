@@ -37,7 +37,7 @@ NON_CLAIM_OPENINGS = re.compile(
     r"^(let'?s|let us|imagine|picture|suppose|think of|think about|consider|"
     r"remember|try|feel free|keep in mind|hope|happy|now,? let|in this "
     r"(answer|explanation|section|lesson)|i will|i'll|we will|we'll|you will "
-    r"learn|you'll learn|here (is|are|'s)|below (is|are)|as you can see|"
+    r"learn|you'll learn|here('s| is| are)|below (is|are)|as you can see|"
     r"great question|in summary,?$)\b",
     re.IGNORECASE
 )
@@ -47,6 +47,12 @@ IMPERATIVE_OPENINGS = re.compile(
     r"^(use|run|open|create|install|click|write|define|call|add|import|"
     r"compile|start|begin|check|make sure|ensure|set|go|choose|select|"
     r"declare|initiali[sz]e|print|return|repeat|continue|stop)\b",
+    re.IGNORECASE
+)
+
+MISCONCEPTION_LABEL = re.compile(
+    r"^(\*\*)?(common )?(misconceptions?|myths?|mistakes?|incorrect|wrong|"
+    r"false belief|misunderstanding)\b[^:]{0,20}:",
     re.IGNORECASE
 )
 
@@ -205,11 +211,33 @@ def iter_units(markdown):
         yield section, "paragraph", text
 
 
+# First words of a cell that read as a verb phrase: "Establishes a
+# connection", "Uses less memory", "Provides ordering".
+NOT_VERBS = re.compile(r"(ss|ous|less|ics|ness|is|us|yes)$", re.IGNORECASE)
+
+
+def _starts_with_verb(value):
+    first = value.split()[0] if value.split() else ""
+    return (
+        len(first) > 3
+        and first.lower().endswith("s")
+        and first.isalpha()
+        and not NOT_VERBS.search(first)
+    )
+
+
 def table_row_claims(header, cells):
     """
-    | Feature | TCP | UDP |
-    | Reliability | Guaranteed delivery | No guarantee |
-      -> "TCP (Reliability): Guaranteed delivery."
+    One sentence per cell, so the NLI model sees a normal statement
+    rather than a fragment:
+
+    | Feature     | TCP                       | UDP            |
+    | Connection  | Establishes a connection  | Connectionless |
+
+      -> "TCP establishes a connection."
+      -> "UDP's connection is connectionless."
+
+    Analogy labels in headers ("UDP (Noisy Room)") are dropped.
     """
 
     if len(cells) < 2 or len(header) < 2:
@@ -219,16 +247,18 @@ def table_row_claims(header, cells):
     claims = []
 
     for column, value in zip(header[1:], cells[1:]):
-        column = strip_inline_markdown(column)
-        value = strip_inline_markdown(value)
+        column = re.sub(r"\s*\([^)]*\)", "", strip_inline_markdown(column)).strip()
+        value = strip_inline_markdown(value).rstrip(".")
 
-        if not value or value in ("-", "—", "N/A", "n/a"):
+        if not value or value in ("-", "—", "N/A", "n/a") or not column:
             continue
 
-        # "Column (Feature): value" reads correctly whether the cell is a
-        # noun phrase ("Connectionless") or a verb phrase ("Establishes a
-        # connection before sending data").
-        claims.append(f"{column} ({feature}): {value}".rstrip(".") + ".")
+        if _starts_with_verb(value):
+            text = f"{column} {value[0].lower()}{value[1:]}"
+        else:
+            text = f"{column}'s {feature.lower()} is {value[0].lower()}{value[1:]}"
+
+        claims.append(text + ".")
 
     return claims
 
@@ -240,6 +270,9 @@ def table_row_claims(header, cells):
 def skip_reason(sentence, section):
     """Why a sentence is not a factual claim, or None if it is one."""
 
+    # Typographic apostrophes ("Here’s", "Let’s") match the same rules.
+    sentence = sentence.replace("\u2019", "'")
+
     words = sentence.split()
 
     if ILLUSTRATIVE_SECTIONS.search(section or ""):
@@ -247,6 +280,10 @@ def skip_reason(sentence, section):
 
     if sentence.rstrip().endswith("?"):
         return "question"
+
+    # "Here's a simple comparison:" introduces a list or table.
+    if sentence.rstrip().endswith(":"):
+        return "introduces a list or table"
 
     if len(words) < MIN_CLAIM_WORDS:
         return "too short"
@@ -256,6 +293,10 @@ def skip_reason(sentence, section):
 
     if NON_CLAIM_OPENINGS.search(sentence):
         return "instruction or meta text"
+
+    # The answer is describing a wrong belief, not asserting it.
+    if MISCONCEPTION_LABEL.search(sentence):
+        return "misconception (stated as wrong)"
 
     if IMPERATIVE_OPENINGS.search(sentence):
         return "instruction"
@@ -275,7 +316,8 @@ def claim_signals(text):
         # "not always" is a qualified statement, not an absolute one.
         "absolute_terms": sorted({
             m.group(0).lower() for m in ABSOLUTE_TERMS.finditer(text)
-            if not re.search(r"\b(not|n't|isn't|aren't|is not)\s+$",
+            # "n't" has no word boundary before it ("doesn't").
+            if not re.search(r"(\bnot|n't|\bno|\bnever)\s+$",
                              text[max(0, m.start() - 12):m.start()].lower())
         }),
         "hedges": sorted({

@@ -147,13 +147,24 @@ def _topic(passage):
     return leaf
 
 
+# "Method Overloading: Overloaded methods must ..." -> the label is not
+# the subject. Table claims ("TCP (Speed): ...") keep theirs: the column
+# name is the subject.
+LEADING_LABEL = re.compile(r"^[^:()]{1,40}:\s+")
+
+
 def claim_subject(claim_text):
     """
     The claim's first content word, usually its subject: "oxygen" in
     "The oxygen released during photosynthesis comes from water".
     """
 
-    for token in tokenize(claim_text):
+    text = claim_text
+    label = LEADING_LABEL.match(text)
+    if label and len(label.group(0).split()) <= 4:
+        text = text[label.end():]
+
+    for token in tokenize(text):
         if token not in STOPWORDS and (len(token) > 2 or token.isdigit()):
             return simple_stem(token)
 
@@ -486,10 +497,22 @@ def check_consistency(claims, nli):
         return []
 
     stems = [_stems(c["text"]) for c in claims]
+    subjects = [claim_subject(c["text"]) for c in claims]
     candidates = []
 
     for i in range(len(claims)):
         for j in range(i + 1, len(claims)):
+            # Claims about different things cannot contradict each
+            # other: on real answers, "overloaded methods have different
+            # parameter lists" vs "overriding methods have the same
+            # parameter list", and TCP vs UDP table cells, were flagged.
+            if subjects[i] is None or subjects[i] != subjects[j]:
+                continue
+            # Cells of a comparison table describe different features
+            # ("Complexity: lower", "Bandwidth: higher"); comparing them
+            # produced false self-contradictions.
+            if claims[i].get("block") == claims[j].get("block") == "table_row":
+                continue
             shared = len(stems[i] & stems[j])
             if shared >= CONSISTENCY_MIN_SHARED:
                 candidates.append((shared, i, j))
