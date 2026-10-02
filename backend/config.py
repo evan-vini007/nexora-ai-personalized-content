@@ -71,3 +71,6 @@ ANSWER_CACHE_SIZE = int(_env("NEXORA_ANSWER_CACHE_SIZE", "64"))
 # Code in answers is compiled and run in a temporary folder with a time
 # limit (backend/code_check.py). "0" keeps the syntax check only.
 CODE_EXECUTION = _env("NEXORA_CODE_EXECUTION", "1") == "1"
+
+# Saved questions and their full results (backend/history.py).
+HISTORY_PATH = _env("NEXORA_HISTORY_PATH", os.path.join(ROOT_DIR, "data", "history.db"))

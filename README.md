@@ -30,6 +30,39 @@ question → understanding → evidence → answer (streamed live)
 Every number on the dashboard is computed from the claim verdicts. Claims
 with no evidence are never shown as supported.
 
+## The interface
+
+A dashboard with a collapsible sidebar (an icon rail on desktop, a
+drawer with a menu button on phones and tablets) and one page per
+feature:
+
+| Page | What it shows |
+|---|---|
+| **Question Generation** (start page) | Question box, personalization (level, style, interests), the live pipeline while an answer is produced, the answer, and a short summary linking to the analysis pages |
+| **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
+| **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
+| **History** | Every saved question, newest first, with search, open (on any page), delete and clear-all with confirmation |
+| **Settings** / **About** | Default personalization (saved in the browser), what the running installation uses, how the checks work |
+
+All pages show the same **selected interaction**. It is part of the URL
+(`#/reliability?id=…`), so switching pages, refreshing or reopening the
+browser shows the same answer. Opening a saved question shows exactly
+what was produced then; nothing is regenerated.
+
+**History** is saved by the server in `data/history.db` (SQLite), once
+per completed answer, with the full analysis. The sidebar's recent
+questions and the History page read the same data.
+
+| Endpoint | |
+|---|---|
+| `GET /history?q=&limit=` | saved questions, newest first; `q` matches every word |
+| `GET /history/<id>` | one saved interaction, exactly as it was returned |
+| `DELETE /history/<id>` | delete one |
+| `DELETE /history` with `{"confirm": true}` | delete all |
+
+`/generate`, `/adapt` and `/generate/stream` save the finished answer
+and return its `interaction_id`; a failed generation is not saved.
+
 ## Requirements
 
 * Windows, macOS or Linux, Python 3.12
@@ -66,16 +99,19 @@ python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-artic
 python backend/app.py
 ```
 
-Open http://127.0.0.1:5000. The header shows **Loading local models…**
-for up to about a minute after start, then **Ready · qwen2.5:3b**. Wait for
-"Ready" before the first question.
+Open http://127.0.0.1:5000. The bottom of the sidebar shows **Loading
+local models…** for up to about a minute after start, then **Ready ·
+qwen2.5:3b**. Wait for "Ready" before the first question.
 
 Settings are environment variables (see `backend/config.py`), for example
-`NEXORA_LLM_MODEL=llama3.2:3b`, `NEXORA_NLI_ENABLED=0` or `NEXORA_DEBUG=1`.
+`NEXORA_LLM_MODEL=llama3.2:3b`, `NEXORA_NLI_ENABLED=0`,
+`NEXORA_HISTORY_PATH=...` or `NEXORA_DEBUG=1`.
 
 ## Demo script (about 5 minutes)
 
-The buttons under the question box run each of these.
+The buttons under the question box fill in each of these. After each
+answer, open **Hallucination Detection** and **Reliability Score** from the
+sidebar; every page shows the same answer.
 
 1. **Fact-check a claim**: *TCP is always faster than UDP.* The statement
    itself is marked contradicted, with the exact evidence sentence; the
@@ -91,9 +127,13 @@ The buttons under the question box run each of these.
    A wrong result is flagged above the answer.
 5. **Photosynthesis** with the *Story-based* style, then **Adapt
    Content** with *Advanced*: same facts, different depth and framing.
-6. Open the **Reliability Analysis**: the gauge, verification confidence,
-   verdict bar, and *Why this score*. Expand any claim's **Evidence**.
-7. **Add your own reference document** (.md or .txt) and ask about it.
+6. Open **Reliability Score**: the gauge, verification confidence,
+   verdict bar, and *Why this score*. On **Hallucination Detection**,
+   expand any claim's **Evidence**.
+7. Open **History**, search for a question and reopen it: the saved
+   answer and analysis come back without regenerating.
+8. **Add your own reference document** (.md or .txt, on the
+   Hallucination Detection page) and ask about it.
 
 Answers take about 30-60 s end to end on a laptop GPU; the answer starts
 appearing after a few seconds and the checks finish while it is read.
@@ -109,6 +149,7 @@ project brief passed every automatic check with qwen2.5:3b.
 
 ```bash
 pytest                                             # unit tests (no models needed)
+python tools/ui_test/scenarios.py                  # the pages in headless Chrome (no models needed)
 python tools/eval_verification.py --set holdout_v2  # verifier accuracy
 python tools/eval_end_to_end.py                    # full pipeline, real models
 ```

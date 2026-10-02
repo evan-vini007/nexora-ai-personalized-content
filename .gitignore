@@ -7,3 +7,10 @@ data/index/
 models/*
 !models/README.md
 data/dumps/
+
+# Saved questions (personal history)
+data/history.db
+
+# UI test screenshots
+tools/ui_test/shots/
+tools/ui_test/server.log

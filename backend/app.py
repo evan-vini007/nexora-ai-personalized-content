@@ -35,6 +35,7 @@ from werkzeug.utils import secure_filename
 
 import config
 import evidence
+import history
 from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
@@ -151,7 +152,8 @@ def health():
             "device": nli.device if nli else None,
             "warm": WARM_STATE["nli"],
         },
-        "knowledge": evidence.get_store().stats()
+        "knowledge": evidence.get_store().stats(),
+        "code_execution": config.CODE_EXECUTION,
     })
 
 
@@ -354,6 +356,23 @@ def read_request():
     return topic, preferences, data
 
 
+def save_interaction(body):
+    """
+    Saves a completed interaction once, here on the server, and adds its
+    id to the body. A history failure is reported but never hides the
+    answer the user just received.
+    """
+
+    try:
+        body.update({**history.save(body), "history_error": None})
+        body["interaction_id"] = body.pop("id")
+    except Exception as error:  # noqa: BLE001 - reported to the client
+        print("HISTORY SAVE ERROR:", str(error))
+        body.update({"interaction_id": None, "created_at": None,
+                     "history_error": f"The interaction could not be saved: {error}"})
+    return body
+
+
 def error_response(message, status):
 
     return jsonify({
@@ -385,12 +404,12 @@ def generate():
             preferences
         )
 
-        return jsonify({
+        return jsonify(save_interaction({
             "status": "success",
             "topic": topic,
             "preferences": preferences,
             **result
-        })
+        }))
 
     except RequestError as e:
 
@@ -435,13 +454,13 @@ def adapt():
             preferences
         )
 
-        return jsonify({
+        return jsonify(save_interaction({
             "status": "success",
             "topic": topic,
             "adaptation": adaptation,
             "preferences": preferences,
             **result
-        })
+        }))
 
     except RequestError as e:
 
@@ -492,11 +511,11 @@ def generate_stream():
     def run():
         try:
             result = process_generation(topic, preferences, progress=progress)
-            events.put(("result", {
+            events.put(("result", save_interaction({
                 "status": "success", "topic": topic,
                 "adaptation": adaptation, "preferences": preferences,
                 **result,
-            }))
+            })))
         except Exception as e:  # noqa: BLE001 - reported to the client
             print("STREAM ERROR:", str(e))
             events.put(("error", {"message": str(e)}))
@@ -517,6 +536,51 @@ def generate_stream():
         mimetype="text/event-stream",
         headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"},
     )
+
+
+# ============================================================
+# HISTORY
+# ============================================================
+#   GET    /history?q=&limit=   saved interactions, newest first
+#   GET    /history/<id>        one interaction, exactly as it was returned
+#   DELETE /history/<id>        delete one
+#   DELETE /history             delete all; requires {"confirm": true}
+#
+# Interactions are created by /generate, /adapt and /generate/stream
+# when they finish, never by the page, so a re-render cannot add a
+# duplicate.
+
+@app.route("/history", methods=["GET"])
+def history_list():
+    try:
+        limit = int(request.args.get("limit", history.MAX_LIST))
+    except ValueError:
+        return error_response("limit must be a number.", 400)
+    return jsonify({"status": "success",
+                    **history.list_interactions(request.args.get("q", ""), limit)})
+
+
+@app.route("/history/<interaction_id>", methods=["GET"])
+def history_get(interaction_id):
+    item = history.get(interaction_id)
+    if item is None:
+        return error_response("This interaction is not in the history (it may have been deleted).", 404)
+    return jsonify(item)
+
+
+@app.route("/history/<interaction_id>", methods=["DELETE"])
+def history_delete(interaction_id):
+    if not history.delete(interaction_id):
+        return error_response("This interaction is not in the history.", 404)
+    return jsonify({"status": "success", "deleted": interaction_id})
+
+
+@app.route("/history", methods=["DELETE"])
+def history_clear():
+    data = request.get_json(silent=True) or {}
+    if data.get("confirm") is not True:
+        return error_response('Clearing the history needs {"confirm": true}.', 400)
+    return jsonify({"status": "success", "deleted": history.clear()})
 
 
 # ============================================================

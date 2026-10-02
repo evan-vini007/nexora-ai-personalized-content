@@ -1,0 +1,1180 @@
+/* =========================================================
+   NEXORA APP SHELL
+   ---------------------------------------------------------
+   Pages, sidebar, the selected interaction and history.
+
+   - Pages are sections of the same document, chosen by the URL hash:
+       #/ask  #/hallucination  #/reliability  #/history  #/settings  #/about
+     A selected interaction travels in the hash too (#/reliability?id=…),
+     so a refresh or a shared link reopens the same answer.
+   - Exactly one interaction is selected at a time. Rendering it fills
+     the cards on every page at once (renderResults in nexora.js), so
+     switching pages never loses or replaces it.
+   - History lives on the server (SQLite). The server saves each answer
+     once when it is complete; this file only lists, opens and deletes.
+   ========================================================= */
+
+const NexoraApp = (() => {
+
+    const VIEWS = {
+        ask: "Question Generation",
+        hallucination: "Hallucination Detection",
+        reliability: "Reliability Score",
+        history: "History",
+        settings: "Settings",
+        about: "About NEXORA"
+    };
+
+    // Pages that show the selected interaction.
+    const SELECTION_VIEWS = ["ask", "hallucination", "reliability"];
+
+    const RECENT_LIMIT = 20;
+    const MOBILE_QUERY = window.matchMedia("(max-width: 900px)");
+
+    const app = {
+        view: "ask",
+        current: null,      // { id, data }: the selected interaction
+        pending: null,      // { question }: a generation in progress
+        live: false,        // the pages are showing that generation
+        cache: new Map(),   // id -> saved result (this session)
+        firstRoute: true
+    };
+
+    const $ = id => document.getElementById(id);
+
+
+    /* ================= SMALL HELPERS ================= */
+
+    // Browser storage is a convenience only (sidebar state, defaults);
+    // it can be unavailable, so every access is guarded.
+    const store = {
+        get(key, fallback) {
+            try {
+                const value = localStorage.getItem(key);
+                return value === null ? fallback : JSON.parse(value);
+            }
+            catch (error) {
+                return fallback;
+            }
+        },
+        set(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+                return true;
+            }
+            catch (error) {
+                return false;
+            }
+        }
+    };
+
+    function formatDate(iso) {
+        if (!iso) {
+            return "";
+        }
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+        return date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" });
+    }
+
+    function shortDate(iso) {
+        const date = new Date(iso);
+        if (Number.isNaN(date.getTime())) {
+            return "";
+        }
+        const today = new Date();
+        return date.toDateString() === today.toDateString()
+            ? date.toLocaleTimeString(undefined, { timeStyle: "short" })
+            : date.toLocaleDateString(undefined, { day: "numeric", month: "short" });
+    }
+
+    function plural(n, word, many) {
+        return `${n} ${n === 1 ? word : (many || word + "s")}`;
+    }
+
+    async function api(url, options = {}) {
+        const response = await fetch(url, {
+            headers: { "Content-Type": "application/json" },
+            ...options
+        });
+        let body = null;
+        try {
+            body = await response.json();
+        }
+        catch (error) {
+            // non-JSON error page
+        }
+        if (!response.ok) {
+            const error = new Error((body && body.message) || `Server returned ${response.status}`);
+            error.status = response.status;
+            throw error;
+        }
+        return body;
+    }
+
+
+    /* ================= TOAST ================= */
+
+    let toastTimer = null;
+
+    function toast(message, { action, onAction, kind = "info" } = {}) {
+
+        const box = $("toast");
+        box.className = `toast toast-${kind}`;
+        box.innerHTML = "";
+
+        const text = document.createElement("span");
+        text.textContent = message;
+        box.appendChild(text);
+
+        if (action) {
+            const button = document.createElement("button");
+            button.type = "button";
+            button.className = "toast-action";
+            button.textContent = action;
+            button.addEventListener("click", () => {
+                box.hidden = true;
+                onAction();
+            });
+            box.appendChild(button);
+        }
+
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "toast-close";
+        close.setAttribute("aria-label", "Dismiss");
+        close.innerHTML = iconSvg("close");
+        close.addEventListener("click", () => { box.hidden = true; });
+        box.appendChild(close);
+
+        box.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { box.hidden = true; }, action ? 15000 : 6000);
+
+    }
+
+
+    /* ================= CONFIRMATION ================= */
+
+    function confirmAction(title, text, okLabel = "Delete") {
+
+        const dialog = $("confirmDialog");
+
+        $("confirmTitle").textContent = title;
+        $("confirmText").textContent = text;
+        $("confirmOk").textContent = okLabel;
+
+        if (typeof dialog.showModal !== "function") {
+            return Promise.resolve(window.confirm(`${title}\n\n${text}`));
+        }
+
+        return new Promise(resolve => {
+            dialog.returnValue = "cancel";
+            dialog.addEventListener("close", () => resolve(dialog.returnValue === "confirm"), { once: true });
+            dialog.showModal();
+            dialog.querySelector('button[value="cancel"]').focus();
+        });
+
+    }
+
+
+    /* ================= ROUTING ================= */
+
+    function parseHash() {
+
+        const raw = location.hash.replace(/^#\/?/, "");
+        const [path, query = ""] = raw.split("?");
+        const view = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : "ask";
+        const id = new URLSearchParams(query).get("id");
+
+        return { view, id: id && /^[0-9a-f]{32}$/.test(id) ? id : null, known: path in VIEWS };
+
+    }
+
+    function hashFor(view, id = app.current && app.current.id) {
+        return `#/${view}` + (id && SELECTION_VIEWS.includes(view) ? `?id=${id}` : "");
+    }
+
+    function setHash(view, replace = true) {
+        const target = hashFor(view);
+        if (location.hash === target) {
+            return;
+        }
+        if (replace) {
+            window.history.replaceState(null, "", target);
+        }
+        else {
+            window.history.pushState(null, "", target);
+        }
+    }
+
+    function go(view) {
+        const target = hashFor(view);
+        if (location.hash === target) {
+            route();
+        }
+        else {
+            location.hash = target;
+        }
+    }
+
+    async function route() {
+
+        const { view, id, known } = parseHash();
+
+        if (!known) {
+            setHash(view);
+        }
+
+        showView(view);
+
+        if (id && (!app.current || app.current.id !== id)) {
+            await openInteraction(id, { stay: true });
+        }
+
+        if (view === "history") {
+            loadHistoryPage();
+        }
+        else if (view === "settings") {
+            loadSettingsPage();
+        }
+
+        closeDrawer();
+        app.firstRoute = false;
+
+    }
+
+    function showView(view) {
+
+        app.view = view;
+
+        document.querySelectorAll(".view").forEach(section => {
+            section.hidden = section.dataset.view !== view;
+        });
+
+        document.querySelectorAll(".sb-item[data-nav]").forEach(link => {
+            if (link.dataset.nav === view) {
+                link.setAttribute("aria-current", "page");
+            }
+            else {
+                link.removeAttribute("aria-current");
+            }
+        });
+
+        $("pageTitle").textContent = VIEWS[view];
+        document.title = `${VIEWS[view]} · NEXORA`;
+
+        updateSelectionUi();
+
+        if (!app.firstRoute) {
+            window.scrollTo({ top: 0 });
+            $("mainContent").focus({ preventScroll: true });
+        }
+
+    }
+
+    function updateNavLinks() {
+
+        document.querySelectorAll("[data-nav]").forEach(link => {
+            link.setAttribute("href", hashFor(link.dataset.nav));
+        });
+
+        document.querySelectorAll("[data-nav-link]").forEach(link => {
+            link.setAttribute("href", hashFor(link.dataset.navLink));
+        });
+
+    }
+
+
+    /* ================= SELECTED INTERACTION ================= */
+
+    function generationIsShown() {
+        return app.live;
+    }
+
+    function selectionQuestion() {
+        if (app.live && app.pending) {
+            return app.pending.question;
+        }
+        return app.current ? app.current.data.topic : "";
+    }
+
+    function selectionMeta() {
+
+        if (app.live && app.pending) {
+            return "Being generated now";
+        }
+        if (!app.current) {
+            return "";
+        }
+
+        const data = app.current.data;
+        const prefs = data.preferences || {};
+        const parts = [
+            formatDate(data.created_at),
+            capitalize(prefs.level || ""),
+            capitalize(prefs.style || ""),
+            (prefs.interests || []).length ? prefs.interests.join(", ") : "",
+            data.generator && data.generator.model
+        ];
+
+        return parts.filter(Boolean).join(" · ");
+
+    }
+
+    function updateSelectionUi() {
+
+        const showingPending = app.live && Boolean(app.pending);
+        const has = Boolean(app.current) || showingPending;
+        // While a new answer is still being checked, the analysis pages
+        // show only its question and a progress note, never the cards of
+        // the previously selected answer.
+        const waiting = showingPending && !app.current;
+
+        ["hallucination", "reliability"].forEach(view => {
+
+            const section = $(`view-${view}`);
+            section.querySelector("[data-empty]").hidden = has;
+
+            const content = section.querySelector("[data-content]");
+            content.hidden = !has;
+            content.classList.toggle("waiting", waiting);
+            content.querySelector("[data-pending]").hidden = !waiting;
+            content.querySelector("[data-context-question]").textContent = selectionQuestion();
+            content.querySelector("[data-context-meta]").textContent = selectionMeta();
+
+        });
+
+        const chip = $("selectionChip");
+        chip.hidden = !(has && SELECTION_VIEWS.includes(app.view) && app.view !== "ask");
+        $("selectionText").textContent = selectionQuestion();
+        chip.title = selectionQuestion();
+
+        document.querySelectorAll(".recent-item").forEach(item => {
+            const active = Boolean(app.current) && item.dataset.id === app.current.id;
+            item.classList.toggle("active", active);
+            const open = item.querySelector(".recent-open");
+            if (active) {
+                open.setAttribute("aria-current", "true");
+            }
+            else {
+                open.removeAttribute("aria-current");
+            }
+        });
+
+        updateNavLinks();
+
+    }
+
+    /*
+     * Shows a saved interaction on every page. Nothing is regenerated:
+     * the stored result is rendered exactly as it was returned.
+     */
+    function showInteraction(data) {
+
+        if (app.pending && app.live) {
+            // A generation is still running: it continues and is saved,
+            // but stops drawing over the interaction the reader chose.
+            app.live = false;
+            hideLoading();
+        }
+
+        state.streamingShown = false;
+        hideError();
+        hideLoading();
+        $("pipelineCard").hidden = true;
+
+        topicInput.value = data.topic || "";
+        state.lastQuestion = data.topic || "";
+
+        renderResults(data);     // calls afterRender
+
+    }
+
+    async function openInteraction(id, { stay = false, view = null } = {}) {
+
+        let data = app.cache.get(id);
+
+        if (!data) {
+            try {
+                data = await api(`/history/${id}`);
+                app.cache.set(id, data);
+            }
+            catch (error) {
+                toast(error.status === 404
+                    ? "That question is no longer in your history."
+                    : `Could not open the saved question: ${error.message}`, { kind: "error" });
+                if (app.current && app.current.id === id) {
+                    clearSelection();
+                }
+                setHash(app.view);
+                updateSelectionUi();
+                return;
+            }
+        }
+
+        showInteraction(data);
+
+        if (!stay) {
+            go(view || (SELECTION_VIEWS.includes(app.view) ? app.view : "ask"));
+        }
+        else {
+            setHash(app.view);
+        }
+
+        closeDrawer();
+
+    }
+
+    function clearSelection() {
+
+        app.current = null;
+        state.lastResponse = null;
+        state.lastQuestion = "";
+        results.classList.remove("show");
+        $("pipelineCard").hidden = true;
+        hideError();
+        updateSelectionUi();
+
+    }
+
+    // Called by renderResults (nexora.js) after every render.
+    function afterRender(data) {
+
+        app.current = { id: data.interaction_id || null, data };
+
+        if (data.interaction_id) {
+            app.cache.set(data.interaction_id, data);
+        }
+
+        const content = (data.content && data.content.content) || "";
+        const hdAnswer = $("hdAnswer");
+        hdAnswer.innerHTML = renderMarkdown(content);
+        enhanceAnswer(hdAnswer);
+
+        const date = $("resultDate");
+        date.hidden = !data.created_at;
+        date.textContent = data.created_at ? formatDate(data.created_at) : "";
+
+        renderAskSummary(data);
+        renderOverview(data);
+
+        if (SELECTION_VIEWS.includes(app.view)) {
+            setHash(app.view);
+        }
+
+        updateSelectionUi();
+
+    }
+
+
+    /* ================= GENERATION HOOKS ================= */
+
+    function generationStarted(question) {
+
+        app.pending = { question };
+        app.live = true;
+        app.current = null;
+
+        $("pipelineCard").hidden = false;
+        $("askSummaryBody").innerHTML =
+            `<span class="pending-note">Checks run once the answer is complete.</span>`;
+
+        if (app.view !== "ask") {
+            go("ask");
+        }
+        setHash("ask");
+        updateSelectionUi();
+
+    }
+
+    function generationFinished(data, shown) {
+
+        const question = app.pending ? app.pending.question : data.topic;
+
+        app.pending = null;
+        app.live = false;
+
+        if (data.interaction_id) {
+            app.cache.set(data.interaction_id, data);
+        }
+
+        if (!shown && data.interaction_id) {
+            toast(`Your answer to “${question}” is ready.`, {
+                action: "Open",
+                onAction: () => openInteraction(data.interaction_id, { view: "ask" })
+            });
+        }
+
+        if (data.history_error) {
+            toast(data.history_error, { kind: "error" });
+        }
+
+        updateSelectionUi();
+        refreshRecent();
+
+        if (app.view === "history") {
+            loadHistoryPage();
+        }
+
+    }
+
+    function generationFailed(error, prefix) {
+
+        const shown = app.live;
+        const question = app.pending ? app.pending.question : "";
+
+        app.pending = null;
+        app.live = false;
+
+        if (!shown) {
+            toast(`${prefix} “${question}”: ${error.message}`, { kind: "error" });
+        }
+
+        updateSelectionUi();
+
+    }
+
+
+    /* ================= ANALYSIS SUMMARIES ================= */
+
+    function countStatuses(claims) {
+        const counts = {};
+        claims.forEach(claim => {
+            counts[claim.status] = (counts[claim.status] || 0) + 1;
+        });
+        return counts;
+    }
+
+    // Plain-language result of the hallucination checks, computed only
+    // from the verdicts the backend returned.
+    function hallucinationVerdict(data) {
+
+        const claims = (data.claims && data.claims.claims) || [];
+        const verification = data.verification || {};
+        const counts = countStatuses(claims);
+        const n = claims.length;
+        const positive = (counts.SUPPORTED || 0) + (counts.LIKELY_SUPPORTED || 0);
+        const contradicted = counts.CONTRADICTED || 0;
+        const unconfirmed = n - positive - contradicted;
+        const exact = claims.filter(c => c.method === "deterministic").length;
+
+        if (n === 0) {
+            return { kind: "neutral", counts, n,
+                title: "No factual claims to check",
+                text: "The answer contained no sentences that state checkable facts." };
+        }
+
+        if (!verification.available) {
+            // Without the verifier the text claims are unchecked, even if
+            // code or maths could still be checked exactly.
+            const exactClaims = claims.filter(c => c.method === "deterministic");
+            const passed = exactClaims.filter(c => c.status === "SUPPORTED").length;
+            const failed = exactClaims.filter(c => c.status === "CONTRADICTED").length;
+            return { kind: failed ? "danger" : "error", counts, n,
+                title: exact ? "The text claims could not be checked" : "The claims could not be checked",
+                text: `Verification did not run: ${String(verification.error || "the verification model is unavailable").replace(/\.$/, "")}. ` +
+                      (exact
+                          ? `Only the exact code and maths checks ran: ${passed} passed, ${failed} failed. `
+                          : "") +
+                      "Nothing here says whether the rest of the answer is right or wrong." };
+        }
+
+        if (contradicted) {
+            return { kind: "danger", counts, n,
+                title: `${plural(contradicted, "claim")} contradicted`,
+                text: "Possible hallucinations: these statements conflict with evidence in the knowledge base, " +
+                      "or failed an exact code or maths check. Each is listed below with its evidence." };
+        }
+
+        if (unconfirmed > 0) {
+            return { kind: "warning", counts, n,
+                title: `No contradictions found; ${unconfirmed} of ${n} claims unconfirmed`,
+                text: "Unconfirmed is not the same as wrong: the knowledge base had no passage that settles these claims." +
+                      (verification.available ? "" : ` Text claims were not checked (${verification.error || "verifier unavailable"}).`) };
+        }
+
+        return { kind: "success", counts, n,
+            title: "Every claim is supported by evidence",
+            text: "Each claim matched a passage in the knowledge base or passed an exact check. " +
+                  "This is evidence, not proof: the knowledge base itself can be incomplete." };
+
+    }
+
+    function verdictChips(counts) {
+        return STATUS_ORDER
+            .filter(status => counts[status])
+            .map(status => {
+                const info = STATUS_INFO[status];
+                return `<span class="count-chip status-${info.css}">
+                            <span aria-hidden="true">${info.icon}</span>
+                            ${counts[status]} ${info.label.toLowerCase()}
+                        </span>`;
+            })
+            .join("");
+    }
+
+    function renderOverview(data) {
+
+        const verdict = hallucinationVerdict(data);
+        const conflicts = (data.consistency || []).length;
+        const edits = ((data.correction || {}).edits || []);
+        const changed = edits.filter(e => e.action !== "kept").length;
+        const checks = data.checks || {};
+        const failedChecks = (checks.code || []).filter(b => b.status === "failed").length +
+            (checks.math && checks.math.final && checks.math.final.status === "wrong" ? 1 : 0);
+
+        const extras = [];
+        if (conflicts) {
+            extras.push(`${plural(conflicts, "pair")} of claims contradict each other.`);
+        }
+        if (changed) {
+            extras.push(`${plural(changed, "sentence")} ${changed === 1 ? "was" : "were"} corrected or removed by self-correction.`);
+        }
+        if (failedChecks) {
+            extras.push(`${plural(failedChecks, "code or maths check")} failed.`);
+        }
+
+        $("hdOverview").className = `card overview-card overview-${verdict.kind}`;
+        $("hdOverview").innerHTML = `
+            <div class="overview-head">
+                <span class="overview-icon" aria-hidden="true">${iconSvg(
+                    verdict.kind === "success" ? "check" : verdict.kind === "neutral" ? "info" : "alert")}</span>
+                <div>
+                    <h3>${escapeHtml(verdict.title)}</h3>
+                    <p>${escapeHtml(verdict.text)}</p>
+                </div>
+            </div>
+            ${verdict.n ? `<div class="claim-counts">${verdictChips(verdict.counts)}</div>` : ""}
+            ${extras.length ? `<ul class="overview-extras">${extras.map(e => `<li>${escapeHtml(e)}</li>`).join("")}</ul>` : ""}
+            <details class="overview-legend">
+                <summary>What the verdicts mean</summary>
+                <dl>
+                    <dt>Supported / likely supported</dt><dd>A passage in the knowledge base states the same thing.</dd>
+                    <dt>Contradicted</dt><dd>A passage about the same subject states the opposite, or an exact check failed.</dd>
+                    <dt>Uncertain</dt><dd>Related passages exist but neither confirm nor contradict the claim.</dd>
+                    <dt>Not verified</dt><dd>No relevant passage was found, so the claim could not be checked.</dd>
+                    <dt>Passed / failed exact check</dt><dd>Code that was run, or maths that was recomputed.</dd>
+                </dl>
+            </details>
+        `;
+
+    }
+
+    function renderAskSummary(data) {
+
+        const reliability = data.reliability || {};
+        const score = reliability.reliability_score;
+        const risk = String(reliability.risk_level || data.risk_level || "UNVERIFIED").toUpperCase();
+        const verdict = hallucinationVerdict(data);
+
+        $("askSummaryBody").innerHTML = `
+            <div class="summary-score">
+                ${typeof score === "number"
+                    ? `<span class="summary-number">${score}%</span>`
+                    : `<span class="no-score">No score</span>`}
+                <span id="askRisk" class="risk"></span>
+            </div>
+            <p class="summary-text summary-${verdict.kind}">${escapeHtml(verdict.title)}</p>
+            ${verdict.n ? `<div class="claim-counts claim-counts-small">${verdictChips(verdict.counts)}</div>` : ""}
+        `;
+
+        setRiskBadge($("askRisk"), risk);
+
+    }
+
+
+    /* ================= RECENT QUESTIONS (SIDEBAR) ================= */
+
+    function recentItemHtml(item) {
+        const question = escapeHtml(item.question);
+        return `
+            <li class="recent-item" data-id="${item.id}">
+                <button type="button" class="recent-open" title="${question}" data-open="${item.id}">
+                    <span class="recent-question">${question}</span>
+                    <span class="recent-date">${escapeHtml(shortDate(item.created_at))}</span>
+                </button>
+                <button type="button" class="recent-delete" data-delete="${item.id}"
+                        aria-label="Delete “${question}” from history" title="Delete">
+                    ${iconSvg("trash")}
+                </button>
+            </li>`;
+    }
+
+    async function refreshRecent() {
+
+        const list = $("recentList");
+
+        try {
+            const body = await api(`/history?limit=${RECENT_LIMIT}`);
+            list.innerHTML = body.items.map(recentItemHtml).join("");
+            $("recentEmpty").textContent = "Your questions will appear here.";
+            $("recentEmpty").hidden = body.items.length > 0;
+            $("clearHistorySidebar").hidden = body.total === 0;
+            $("clearHistoryBtn").hidden = body.total === 0;
+        }
+        catch (error) {
+            list.innerHTML = "";
+            $("recentEmpty").hidden = false;
+            $("recentEmpty").textContent = `History unavailable: ${error.message}`;
+        }
+
+        updateSelectionUi();
+
+    }
+
+    async function deleteInteraction(id, question) {
+
+        const ok = await confirmAction(
+            "Delete this question?",
+            `“${question}” and its saved analysis will be removed from your history. This cannot be undone.`
+        );
+
+        if (!ok) {
+            return;
+        }
+
+        try {
+            await api(`/history/${id}`, { method: "DELETE" });
+        }
+        catch (error) {
+            if (error.status !== 404) {
+                toast(`Could not delete: ${error.message}`, { kind: "error" });
+                return;
+            }
+        }
+
+        app.cache.delete(id);
+
+        if (app.current && app.current.id === id) {
+            clearSelection();
+            setHash(app.view);
+        }
+
+        toast("Deleted from history.");
+        refreshRecent();
+
+        if (app.view === "history") {
+            loadHistoryPage();
+        }
+        if (app.view === "settings") {
+            loadSettingsPage();
+        }
+
+    }
+
+    async function clearHistory() {
+
+        const ok = await confirmAction(
+            "Clear the whole history?",
+            "Every saved question and its analysis will be deleted from this computer. This cannot be undone.",
+            "Clear history"
+        );
+
+        if (!ok) {
+            return;
+        }
+
+        try {
+            const body = await api("/history", { method: "DELETE", body: JSON.stringify({ confirm: true }) });
+            toast(`History cleared (${plural(body.deleted, "question")} deleted).`);
+        }
+        catch (error) {
+            toast(`Could not clear the history: ${error.message}`, { kind: "error" });
+            return;
+        }
+
+        app.cache.clear();
+        if (app.current && app.current.id) {
+            clearSelection();
+            setHash(app.view);
+        }
+
+        refreshRecent();
+        if (app.view === "history") {
+            loadHistoryPage();
+        }
+        if (app.view === "settings") {
+            loadSettingsPage();
+        }
+
+    }
+
+    function handleListClick(event) {
+
+        const open = event.target.closest("[data-open]");
+        const remove = event.target.closest("[data-delete]");
+
+        if (remove) {
+            const item = remove.closest("[data-id]");
+            const question = item.querySelector(".recent-question, .history-question").textContent;
+            deleteInteraction(remove.dataset.delete, question);
+        }
+        else if (open) {
+            openInteraction(open.dataset.open, { view: open.dataset.view || null });
+        }
+
+    }
+
+
+    /* ================= HISTORY PAGE ================= */
+
+    let searchTimer = null;
+    let historyRequest = 0;
+
+    function historyItemHtml(item) {
+
+        const question = escapeHtml(item.question);
+        const scored = typeof item.reliability_score === "number";
+        const risk = String(item.risk_level || "UNVERIFIED").toUpperCase();
+        const riskCss = risk === "LOW" ? "" : risk === "HIGH" ? "risk-high" : "risk-medium";
+        const prefs = [capitalize(item.level || ""), capitalize(item.style || ""),
+            (item.interests || []).join(", ")].filter(Boolean);
+
+        return `
+            <li class="history-item card" data-id="${item.id}">
+                <div class="history-main">
+                    <button type="button" class="history-question" data-open="${item.id}" data-view="ask"
+                            title="Open this answer">${question}</button>
+                    <div class="history-meta">
+                        <span>${escapeHtml(formatDate(item.created_at))}</span>
+                        ${prefs.map(p => `<span class="meta">${escapeHtml(p)}</span>`).join("")}
+                        ${item.intent ? `<span class="meta">${escapeHtml(humanize(item.intent))}</span>` : ""}
+                    </div>
+                </div>
+                <div class="history-side">
+                    <div class="history-score" title="Reliability score">
+                        ${scored
+                            ? `<span class="history-score-number">${item.reliability_score}%</span>`
+                            : `<span class="no-score">No score</span>`}
+                        <span class="risk ${riskCss}">${escapeHtml(RISK_LABEL[risk] || risk)}</span>
+                    </div>
+                    <div class="history-facts">
+                        ${plural(item.claims_total || 0, "claim")}${item.contradicted ? ` · <strong>${item.contradicted} contradicted</strong>` : ""}
+                    </div>
+                    <div class="history-actions">
+                        <button type="button" class="btn-small" data-open="${item.id}" data-view="ask">Answer</button>
+                        <button type="button" class="btn-small" data-open="${item.id}" data-view="hallucination">Hallucinations</button>
+                        <button type="button" class="btn-small" data-open="${item.id}" data-view="reliability">Reliability</button>
+                        <button type="button" class="btn-small btn-small-danger" data-delete="${item.id}"
+                                aria-label="Delete “${question}”">${iconSvg("trash")}</button>
+                    </div>
+                </div>
+            </li>`;
+
+    }
+
+    async function loadHistoryPage() {
+
+        const query = $("historySearch").value.trim();
+        const request = ++historyRequest;
+        const error = $("historyError");
+
+        try {
+            const body = await api(`/history?q=${encodeURIComponent(query)}`);
+            if (request !== historyRequest) {
+                return;     // a newer search is on its way
+            }
+
+            error.classList.remove("show");
+            $("historyList").innerHTML = body.items.map(historyItemHtml).join("");
+            $("clearHistoryBtn").hidden = body.total === 0;
+
+            const empty = body.items.length === 0;
+            $("historyEmpty").hidden = !empty;
+            if (empty) {
+                $("historyEmptyTitle").textContent = body.total ? "No matching questions" : "No saved questions yet";
+                $("historyEmptyText").textContent = body.total
+                    ? `None of your ${plural(body.total, "saved question")} contains “${query}”.`
+                    : "Your questions and their analyses are saved here automatically.";
+            }
+
+            $("historyCount").textContent = body.total === 0 ? "" : query
+                ? `${plural(body.items.length, "question")} of ${body.total} match “${query}”`
+                : plural(body.total, "saved question");
+
+        }
+        catch (err) {
+            if (request !== historyRequest) {
+                return;
+            }
+            $("historyList").innerHTML = "";
+            $("historyEmpty").hidden = true;
+            $("historyCount").textContent = "";
+            error.textContent = `Could not load the history: ${err.message}`;
+            error.classList.add("show");
+        }
+
+    }
+
+
+    /* ================= SETTINGS ================= */
+
+    const DEFAULTS_KEY = "nexora.defaults";
+
+    function readSettingsForm() {
+        const value = group => Array.from(
+            document.querySelectorAll(`[data-setting="${group}"] .setting-option.active`)
+        ).map(b => b.dataset.value);
+        return { level: value("level")[0], style: value("style")[0], interests: value("interests") };
+    }
+
+    function fillSettingsForm(defaults) {
+        document.querySelectorAll("[data-setting]").forEach(group => {
+            const key = group.dataset.setting;
+            group.querySelectorAll(".setting-option").forEach(button => {
+                const active = key === "interests"
+                    ? (defaults.interests || []).includes(button.dataset.value)
+                    : defaults[key] === button.dataset.value;
+                button.classList.toggle("active", active);
+                button.setAttribute("aria-pressed", String(active));
+            });
+        });
+    }
+
+    // Applies preferences to the Question Generation page (the same
+    // buttons the reader would click).
+    function applyPreferences(prefs) {
+
+        const setGroup = (group, values) => {
+            document.querySelectorAll(`.option[data-group="${group}"]`).forEach(button => {
+                button.classList.toggle("active", values.includes(button.dataset.value));
+            });
+        };
+
+        if (prefs.level) {
+            setGroup("level", [prefs.level]);
+            state.level = prefs.level;
+        }
+        if (prefs.style) {
+            setGroup("style", [prefs.style]);
+            state.style = prefs.style;
+        }
+        if (Array.isArray(prefs.interests)) {
+            setGroup("interest", prefs.interests);
+            state.interests = prefs.interests.slice();
+        }
+
+        syncPressedState();
+        updateDNA();
+
+    }
+
+    function currentDefaults() {
+        return store.get(DEFAULTS_KEY, null) ||
+            { level: state.level, style: state.style, interests: state.interests.slice() };
+    }
+
+    async function loadSettingsPage() {
+
+        fillSettingsForm(currentDefaults());
+        $("settingsStatus").textContent = "";
+
+        const info = $("systemInfo");
+
+        try {
+            const health = await api("/health");
+            const llm = health.llm || {};
+            const verifier = health.verifier || {};
+            const knowledge = health.knowledge || {};
+            const rows = [
+                ["Answer model", llm.available ? `${llm.model} (${llm.backend}), available`
+                    : `${llm.model || llm.backend} — not available, rule-based answers are used`],
+                ["Claim verifier", verifier.installed
+                    ? `Installed${verifier.device ? `, running on ${verifier.device}` : ""}${verifier.warm ? ` (${verifier.warm})` : ""}`
+                    : "Not installed or turned off — claims are not verified"],
+                ["Knowledge base", `${(knowledge.documents || 0).toLocaleString()} documents, ` +
+                    `${(knowledge.chunks || 0).toLocaleString()} passages`],
+                ["Code execution", health.code_execution
+                    ? "On — code in answers is run in a temporary folder with a time limit"
+                    : "Off — code is only syntax-checked"]
+            ];
+            info.innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("");
+        }
+        catch (error) {
+            info.innerHTML = `<dt>Status</dt><dd>Server not reachable: ${escapeHtml(error.message)}</dd>`;
+        }
+
+        try {
+            const body = await api("/history?limit=1");
+            $("settingsHistoryText").textContent =
+                `${plural(body.total, "question")} with ${body.total === 1 ? "its analysis is" : "their analyses are"} ` +
+                "stored in data/history.db on this computer.";
+            $("clearHistorySettings").disabled = body.total === 0;
+        }
+        catch (error) {
+            $("settingsHistoryText").textContent = `History unavailable: ${error.message}`;
+        }
+
+    }
+
+    function bindSettings() {
+
+        document.querySelectorAll("[data-setting]").forEach(group => {
+            group.addEventListener("click", event => {
+                const button = event.target.closest(".setting-option");
+                if (!button) {
+                    return;
+                }
+                if (group.dataset.setting === "interests") {
+                    button.classList.toggle("active");
+                }
+                else {
+                    group.querySelectorAll(".setting-option").forEach(b => b.classList.remove("active"));
+                    button.classList.add("active");
+                }
+                group.querySelectorAll(".setting-option").forEach(b =>
+                    b.setAttribute("aria-pressed", String(b.classList.contains("active"))));
+                $("settingsStatus").textContent = "";
+            });
+        });
+
+        $("saveSettingsBtn").addEventListener("click", () => {
+            const defaults = readSettingsForm();
+            const saved = store.set(DEFAULTS_KEY, defaults);
+            $("settingsStatus").textContent = saved
+                ? "Saved. New sessions start with these choices."
+                : "Could not save: this browser blocks local storage.";
+        });
+
+        $("applySettingsBtn").addEventListener("click", () => {
+            applyPreferences(readSettingsForm());
+            $("settingsStatus").textContent = "Applied to Question Generation.";
+        });
+
+        $("clearHistorySettings").addEventListener("click", clearHistory);
+
+    }
+
+
+    /* ================= SIDEBAR ================= */
+
+    const SIDEBAR_KEY = "nexora.sidebarCollapsed";
+
+    function setCollapsed(collapsed) {
+        $("appShell").classList.toggle("sb-collapsed", collapsed);
+        const button = $("sbCollapse");
+        button.setAttribute("aria-expanded", String(!collapsed));
+        button.setAttribute("aria-label", collapsed ? "Expand sidebar" : "Collapse sidebar");
+        button.title = collapsed ? "Expand sidebar" : "Collapse sidebar";
+        store.set(SIDEBAR_KEY, collapsed);
+    }
+
+    function openDrawer() {
+        $("appShell").classList.add("drawer-open");
+        $("sidebarBackdrop").hidden = false;
+        $("menuBtn").setAttribute("aria-expanded", "true");
+        $("sbClose").focus();
+    }
+
+    function closeDrawer() {
+        if (!$("appShell").classList.contains("drawer-open")) {
+            return;
+        }
+        $("appShell").classList.remove("drawer-open");
+        $("sidebarBackdrop").hidden = true;
+        $("menuBtn").setAttribute("aria-expanded", "false");
+        if (MOBILE_QUERY.matches) {
+            $("menuBtn").focus({ preventScroll: true });
+        }
+    }
+
+    function newQuestion() {
+
+        if (app.pending && app.live) {
+            // The running generation continues and is saved; it just
+            // stops drawing on this page.
+            app.live = false;
+            hideLoading();
+            toast("The previous answer is still being generated. It will be saved to your history.");
+        }
+
+        clearSelection();
+        topicInput.value = "";
+        hideFieldError();
+        go("ask");
+        closeDrawer();
+        setTimeout(() => topicInput.focus(), 0);
+
+    }
+
+    function bindShell() {
+
+        $("sbCollapse").addEventListener("click", () =>
+            setCollapsed(!$("appShell").classList.contains("sb-collapsed")));
+
+        $("menuBtn").addEventListener("click", openDrawer);
+        $("sbClose").addEventListener("click", closeDrawer);
+        $("sidebarBackdrop").addEventListener("click", closeDrawer);
+
+        document.addEventListener("keydown", event => {
+            if (event.key === "Escape" && $("appShell").classList.contains("drawer-open")) {
+                closeDrawer();
+            }
+        });
+
+        MOBILE_QUERY.addEventListener("change", () => closeDrawer());
+
+        $("newQuestionBtn").addEventListener("click", newQuestion);
+
+        // Clicking the page you are on still closes the drawer.
+        document.querySelectorAll(".sb-item[data-nav]").forEach(link => {
+            link.addEventListener("click", closeDrawer);
+        });
+
+        $("recentList").addEventListener("click", handleListClick);
+        $("historyList").addEventListener("click", handleListClick);
+
+        $("clearHistorySidebar").addEventListener("click", clearHistory);
+        $("clearHistoryBtn").addEventListener("click", clearHistory);
+
+        $("historySearch").addEventListener("input", () => {
+            clearTimeout(searchTimer);
+            searchTimer = setTimeout(loadHistoryPage, 250);
+        });
+
+        window.addEventListener("hashchange", route);
+
+    }
+
+
+    /* ================= START ================= */
+
+    function start() {
+
+        bindShell();
+        bindSettings();
+
+        setCollapsed(store.get(SIDEBAR_KEY, false) === true);
+
+        const defaults = store.get(DEFAULTS_KEY, null);
+        if (defaults) {
+            applyPreferences(defaults);
+        }
+
+        if (!location.hash) {
+            window.history.replaceState(null, "", "#/ask");
+        }
+
+        refreshRecent();
+        route();
+
+    }
+
+    return {
+        start,
+        generationIsShown,
+        generationStarted,
+        generationFinished,
+        generationFailed,
+        afterRender,
+        openInteraction,
+        refreshRecent,
+        go
+    };
+
+})();
+
+NexoraApp.start();

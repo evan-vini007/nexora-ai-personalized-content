@@ -248,7 +248,7 @@ document.querySelectorAll(".quick-btn").forEach(button => {
 
 topicInput.addEventListener("keydown", event => {
 
-    if (event.key === "Enter") {
+    if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
 
         event.preventDefault();
 
@@ -439,6 +439,10 @@ async function runPipeline(payload) {
 
             if (fields.event === "stage") {
 
+                if (!generationIsShown()) {
+                    continue;
+                }
+
                 if (data.status === "token") {
                     appendAnswerToken(data.detail);
                 }
@@ -471,6 +475,22 @@ async function runPipeline(payload) {
 
     return result;
 
+}
+
+
+/*
+ * Hooks for the multi-page shell (nexora-app.js). The defaults keep this
+ * file working on its own.
+ */
+function generationIsShown() {
+    return typeof NexoraApp === "undefined" || NexoraApp.generationIsShown();
+}
+
+function appHook(name, ...args) {
+    if (typeof NexoraApp !== "undefined" && typeof NexoraApp[name] === "function") {
+        return NexoraApp[name](...args);
+    }
+    return undefined;
 }
 
 
@@ -2624,6 +2644,8 @@ function renderResults(data) {
     state.lastResponse =
         data;
 
+    appHook("afterRender", data);
+
 
     /*
      * =========================
@@ -2712,6 +2734,8 @@ async function generateContent() {
     state.lastQuestion = question;
     generateBtn.disabled = true;
 
+    appHook("generationStarted", question);
+
     showLoading(STAGE_ACTIVE_TEXT.understanding);
 
     try {
@@ -2726,25 +2750,56 @@ async function generateContent() {
                 }
             });
 
-        hideLoading();
-        renderResults(data);
+        finishGeneration(data);
 
     }
 
     catch (error) {
 
-        console.error("NEXORA generation error:", error);
-        markActiveStageFailed();
-        hideLoading();
-        showError(`Unable to generate content. ${error.message}`);
+        failGeneration(error, "Unable to generate content.");
 
     }
 
     finally {
 
         generateBtn.disabled = false;
+        document.getElementById("adaptBtn").disabled = false;
 
     }
+
+}
+
+
+/*
+ * The answer is shown only if the reader is still looking at this
+ * generation; otherwise the shell offers to open it (it is saved either
+ * way, by the server).
+ */
+function finishGeneration(data) {
+
+    const shown = generationIsShown();
+
+    if (shown) {
+        hideLoading();
+        renderResults(data);
+    }
+
+    appHook("generationFinished", data, shown);
+
+}
+
+
+function failGeneration(error, prefix) {
+
+    console.error("NEXORA generation error:", error);
+
+    if (generationIsShown()) {
+        markActiveStageFailed();
+        hideLoading();
+        showError(`${prefix} ${error.message}`);
+    }
+
+    appHook("generationFailed", error, prefix);
 
 }
 
@@ -2771,7 +2826,10 @@ async function adaptContent() {
         document.getElementById("adaptBtnLabel");
 
     button.disabled = true;
+    generateBtn.disabled = true;
     buttonLabel.textContent = "Adapting...";
+
+    appHook("generationStarted", state.lastQuestion);
 
     showLoading(STAGE_ACTIVE_TEXT.understanding);
 
@@ -2787,23 +2845,20 @@ async function adaptContent() {
                 }
             });
 
-        hideLoading();
-        renderResults(data);
+        finishGeneration(data);
 
     }
 
     catch (error) {
 
-        console.error("Adapt error:", error);
-        markActiveStageFailed();
-        hideLoading();
-        showError(`Unable to adapt content. ${error.message}`);
+        failGeneration(error, "Unable to adapt content.");
 
     }
 
     finally {
 
         button.disabled = false;
+        generateBtn.disabled = false;
         buttonLabel.textContent = "Adapt Content";
 
     }
