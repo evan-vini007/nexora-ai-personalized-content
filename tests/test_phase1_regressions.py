@@ -6,7 +6,6 @@ import pytest
 
 from app import app
 from generator import detect_question_type, generate_content
-from hallucination import _normalize_topic
 from personalization import apply_adaptation, personalize_preferences
 
 
@@ -117,20 +116,6 @@ def test_invalid_level_and_style_fall_back_to_defaults():
 # Whole-word matching
 # ------------------------------------------------------------
 
-@pytest.mark.parametrize("topic", [
-    "Explain photosynthesis",
-    "What is HTML?",
-    "Why does the brain need sleep?",
-])
-def test_short_aliases_do_not_match_inside_words(topic):
-    assert _normalize_topic(topic) is None
-
-
-def test_short_aliases_still_match_as_words():
-    assert _normalize_topic("What is AI?") == "artificial intelligence"
-    assert _normalize_topic("Basics of ML") == "machine learning"
-
-
 @pytest.mark.parametrize("question, expected", [
     ("Explain constructors in Java", "explanation"),
     ("Draw on a canvas", "general"),
@@ -157,15 +142,16 @@ def test_unknown_topic_is_reported_as_unverified(client):
     assert data["risk_level"] == "UNVERIFIED"
 
 
-def test_known_topic_still_receives_a_score(client):
-    response = client.post("/generate", json={
+def test_known_topic_is_scored_only_once_verified(client):
+    # With verification turned off (as in unit tests) nothing is
+    # checked, so no score is shown instead of an invented one.
+    data = client.post("/generate", json={
         "topic": "What is inheritance in Java?"
-    })
-
-    data = response.get_json()
+    }).get_json()
 
     assert data["content"]["knowledge_available"] is True
-    assert isinstance(data["reliability_score"], int)
+    assert data["reliability_score"] is None
+    assert data["risk_level"] == "UNVERIFIED"
 
 
 # ------------------------------------------------------------

@@ -12,9 +12,9 @@ from collections import OrderedDict
 
 import config
 import evidence as evidence_layer
-from claims import extract_claims
+from claims import claim_signals, extract_claims
 from nli import get_nli
-from verification import verify_claims
+from verification import check_consistency, verify_claims
 from generator import generate_content as rule_based_generate
 from llm import LLMUnavailable, get_backend
 from prompts import (
@@ -24,17 +24,6 @@ from prompts import (
     too_short_message
 )
 from understanding import understand_question
-
-
-VERIFIED_NOTE = (
-    "Each claim was checked against the local knowledge base; see the "
-    "claim list for the result of every check."
-)
-
-MODEL_VERIFICATION_NOTE = (
-    "This answer was written by a local language model and has not "
-    "yet been checked against evidence."
-)
 
 
 # ------------------------------------------------------------
@@ -134,9 +123,9 @@ def answer_question(question, preferences, llm="default"):
 
     {
       "success", "content" (Markdown), "topic", "level", "style",
-      "interests", "question_type", "knowledge_available",
-      "verification_note", "understanding", "generator",
-      "evidence", "evidence_error", "claims", "cached"
+      "interests", "question_type", "understanding", "generator",
+      "evidence", "evidence_error", "claims", "verification",
+      "consistency", "input_claim", "cached"
     }
     """
 
@@ -214,9 +203,6 @@ def answer_question(question, preferences, llm="default"):
                 "style": preferences.get("style"),
                 "interests": preferences.get("interests", []),
                 "question_type": understanding["intent"],
-                # Nothing has checked this answer against evidence yet.
-                "knowledge_available": False,
-                "verification_note": MODEL_VERIFICATION_NOTE,
                 "understanding": understanding,
                 "generator": {
                     "backend": llm.name,
@@ -238,11 +224,19 @@ def answer_question(question, preferences, llm="default"):
     # fallback text the deterministic rules are enough.
     used_model = result["generator"]["backend"] != "rules"
 
-    result["claims"] = extract_claims(
-        result.get("content", ""),
-        subject=understanding.get("subject", ""),
-        llm=llm if used_model else None
-    )
+    if result.get("knowledge_available") is False:
+        # The fallback's "no built-in explanation" message is not
+        # content; there is nothing in it to verify.
+        result["claims"] = {
+            "claims": [], "skipped": [], "sentences_considered": 0,
+            "method": "rules", "model_error": None, "truncated": False,
+        }
+    else:
+        result["claims"] = extract_claims(
+            result.get("content", ""),
+            subject=understanding.get("subject", ""),
+            llm=llm if used_model else None
+        )
 
     # Every claim is checked against the knowledge base; the verdicts
     # are written onto the claims themselves.
@@ -250,8 +244,23 @@ def answer_question(question, preferences, llm="default"):
         result["claims"], evidence, get_nli()
     )
 
-    if result["verification"]["available"]:
-        result["verification_note"] = VERIFIED_NOTE
+    # Claims of the same answer that contradict each other.
+    result["consistency"] = check_consistency(
+        result["claims"]["claims"], get_nli()
+    )
+
+    # When the user wrote a statement rather than a question, the
+    # statement itself is checked against the evidence too.
+    result["input_claim"] = None
+
+    if understanding.get("intent") == "claim_assessment":
+        statement = {"claims": [{
+            "id": "input",
+            "text": question,
+            "signals": claim_signals(question),
+        }]}
+        verify_claims(statement, evidence, get_nli())
+        result["input_claim"] = statement["claims"][0]
 
     result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
     result["cached"] = False

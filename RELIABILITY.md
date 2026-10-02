@@ -1,0 +1,111 @@
+# How Nexora scores reliability
+
+Nexora never scores an answer as a whole by how it sounds. It breaks the
+answer into factual claims, checks each claim against evidence, and only
+then combines the results. This file explains every step and number.
+
+## 1. Claims
+
+`backend/claims.py` splits the answer into sentences, list items and table
+cells, and keeps the ones that state facts. Stories, analogies, questions,
+instructions and code are set aside (each with a recorded reason), because
+they make no claim that evidence could confirm or refute.
+
+## 2. Verdicts
+
+`backend/verification.py` checks every claim:
+
+1. It retrieves passages from the local knowledge base (curated notes,
+   Simple English Wikipedia, documents you upload).
+2. It picks the sentences in those passages that share the most words with
+   the claim.
+3. A local natural-language-inference model
+   (DeBERTa-v3-base trained on MNLI, FEVER and ANLI) gives, for each
+   sentence, the probability that it **entails**, is **neutral** towards,
+   or **contradicts** the claim.
+
+| Verdict | Rule |
+|---|---|
+| Supported | entailment ≥ 0.80 |
+| Likely supported | entailment ≥ 0.50 |
+| Contradicted | contradiction ≥ 0.70 in **both** directions, and higher than entailment |
+| Uncertain | relevant evidence found, but no clear verdict, or the evidence disagrees with itself |
+| Not verified | no relevant evidence at all |
+
+Why "both directions": NLI models sometimes report a contradiction between
+two sentences that are simply about different things (a sentence about
+method *overloading* "contradicting" a claim about *overriding*). Measured
+on Nexora's answers, such false alarms scored 0.74–0.94 one way but only
+0.01–0.24 the other way, while every real contradiction scored at least
+0.93 both ways.
+
+A claim without evidence is never marked supported, however plausible it
+sounds.
+
+## 3. Reliability
+
+**Reliability is the expected share of the answer's claims that are
+correct.** Each claim gets a probability of being correct:
+
+| Verdict | Probability used | Why |
+|---|---|---|
+| Supported / likely supported | its entailment probability | the evidence's own strength |
+| Contradicted | 1 − its contradiction probability | almost certainly wrong |
+| Uncertain / not verified | 0.5 | nothing is known either way, so the claim is neither credited nor condemned |
+
+Reliability is the average of these probabilities.
+
+**Self-contradiction.** If two claims in the same answer contradict each
+other (checked with the same two-direction NLI rule), at most one of them
+can be true, so their probabilities must add up to at most 1. The claim
+with weaker evidence is lowered until they do.
+
+**Risk level.** Low at 80% or more, medium at 60% or more, high below
+that. An answer with any contradicted claim is never shown as low risk.
+
+## 4. Verification confidence
+
+Reliability alone can mislead: an answer whose claims could not be checked
+scores 50% — not because it is half wrong, but because nothing is known.
+**Verification confidence** says how much of the answer the evidence could
+actually decide. Each claim contributes the strength of the strongest
+verdict it received (its best entailment or contradiction probability), or
+0 if no evidence was found; confidence is the average.
+
+| Confidence | Label |
+|---|---|
+| ≥ 70% | Well verified |
+| ≥ 40% | Partially verified |
+| below 40% | Insufficient evidence |
+
+## 5. Factors
+
+The panel shows the ratios behind the score. Each one is computed from the
+verdicts, never set by hand:
+
+| Factor | Meaning |
+|---|---|
+| Evidence coverage | claims with relevant evidence ÷ all claims |
+| Supported claims | supported or likely supported ÷ all claims |
+| Free of contradictions | claims not contradicted ÷ all claims |
+| Internal consistency | claims not in a self-contradiction ÷ all claims |
+| Qualified wording | claims that are either supported or avoid absolute words (always, never, 100%) ÷ all claims |
+| Calculations checked | not checked yet |
+| Code executed | not checked yet |
+
+"Not checked yet" means exactly that: those checks are not implemented, so
+no number is shown for them.
+
+## 6. Your statements
+
+When you type a statement instead of a question ("TCP is always faster
+than UDP."), the statement itself is checked against the evidence with the
+same method, and the verdict is shown next to the wording analysis of your
+input.
+
+## Measured accuracy
+
+`python tools/eval_verification.py --set dev` and `--set holdout` run the
+verifier on hand-labelled claims and report how often it is right, how many
+false claims it marked as supported, and how many true claims it marked as
+contradicted.

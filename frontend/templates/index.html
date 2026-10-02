@@ -580,6 +580,12 @@
                         class="claim-issues"
                     ></div>
 
+                    <div
+                        id="inputEvidenceCheck"
+                        class="input-evidence"
+                        hidden
+                    ></div>
+
                 </div>
 
 
@@ -719,7 +725,7 @@
                     </div>
 
                     <div class="score-label">
-                        Generated Content Reliability
+                        Expected share of correct claims
                     </div>
 
                     <div
@@ -729,6 +735,22 @@
                         LOW RISK
                     </div>
 
+
+                    <div class="confidence-row">
+                        <div>
+                            <div class="confidence-label">
+                                Verification confidence
+                            </div>
+                            <div
+                                id="verificationLabel"
+                                class="confidence-status"
+                            ></div>
+                        </div>
+                        <div
+                            id="verificationConfidence"
+                            class="confidence-number"
+                        >—</div>
+                    </div>
 
                     <div class="trust-stats">
 
@@ -751,20 +773,30 @@
                         <div class="stat">
 
                             <div
-                                id="issuesFound"
+                                id="claimsVerified"
                                 class="stat-number"
                             >
                                 0
                             </div>
 
                             <div class="stat-label">
-                                Issues Found
+                                Claims Checked
                             </div>
 
                         </div>
 
                     </div>
 
+
+                    <div class="factor-block">
+                        <div class="factor-title">
+                            Why this score
+                        </div>
+                        <ul
+                            id="factorList"
+                            class="factor-list"
+                        ></ul>
+                    </div>
 
                     <div
                         id="issues"

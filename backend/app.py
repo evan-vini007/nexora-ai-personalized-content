@@ -36,10 +36,7 @@ from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
 from nli import get_nli
-from hallucination import (
-    detect_hallucinations,
-    analyze_input_claim
-)
+from hallucination import analyze_input_claim
 from reliability import calculate_reliability
 from personalization import (
     personalize_preferences,
@@ -228,244 +225,60 @@ def upload_too_large(_error):
 # ============================================================
 
 def process_generation(topic, preferences):
+    """
+    question -> understanding -> answer -> claims -> verification
+             -> reliability
+    """
 
-    # --------------------------------------------------------
-    # 1. ANALYZE ORIGINAL USER INPUT
-    # --------------------------------------------------------
+    # Wording signals in the user's own input (absolute terms, numbers,
+    # appeals to authority). Shown next to the evidence check of the
+    # input when the input is a statement.
+    input_claim_result = analyze_input_claim(topic, topic)
 
-    input_claim_result = analyze_input_claim(
-        topic,
-        topic
-    )
-
-    # --------------------------------------------------------
-    # 2. UNDERSTAND THE QUESTION AND GENERATE THE ANSWER
-    # --------------------------------------------------------
-
-    generated_content = answer_question(
-        topic,
-        preferences
-    )
+    generated_content = answer_question(topic, preferences)
 
     if not isinstance(generated_content, dict):
+        raise ValueError("Generator returned invalid content format.")
 
-        raise ValueError(
-            "Generator returned invalid content format."
-        )
-
-    # --------------------------------------------------------
-    # 3. TEXT TO ANALYZE
-    # --------------------------------------------------------
-    # Only the answer itself; metadata such as "understanding"
-    # must not be scanned as if it were generated content.
-
-    generated_text = str(
-        generated_content.get("content") or ""
-    )
-
-    # --------------------------------------------------------
-    # 4. GENERATED CONTENT HALLUCINATION DETECTION
-    # --------------------------------------------------------
+    claims = (generated_content.get("claims") or {}).get("claims", [])
 
     try:
-
-        hallucination_result = detect_hallucinations(
-            generated_text,
-            topic
-        )
-
-    except Exception as e:
-
-        print(
-            "Hallucination detection error:",
-            str(e)
-        )
-
-        hallucination_result = {
-            "hallucination_detected": True,
-            "score": 0.50,
-            "issues": [
-                "Hallucination detection could not be completed."
-            ],
-            "claims_checked": 0
-        }
-
-    # --------------------------------------------------------
-    # 5. COMBINE INPUT CLAIM FINDINGS
-    #    WITH GENERATED CONTENT FINDINGS
-    # --------------------------------------------------------
-
-    combined_issues = []
-
-    combined_issues.extend(
-        input_claim_result.get(
-            "issues",
-            []
-        )
-    )
-
-    combined_issues.extend(
-        hallucination_result.get(
-            "issues",
-            []
-        )
-    )
-
-    # Counted before the verification note is added: content
-    # that was not checked is unverified, not hallucinated.
-    detected_issue_count = len(combined_issues)
-
-    verifiable = generated_content.get(
-        "knowledge_available",
-        True
-    )
-
-    claims_were_checked = (
-        generated_content.get("verification") or {}
-    ).get("available", False)
-
-    if not verifiable and not claims_were_checked:
-
-        combined_issues.append(
-            generated_content.get("verification_note")
-            or "This content has not been verified against evidence."
-        )
-
-    combined_claims_checked = (
-        input_claim_result.get(
-            "claims_checked",
-            0
-        )
-        +
-        hallucination_result.get(
-            "claims_checked",
-            0
-        )
-    )
-
-    # Use the lower score when the input contains
-    # a strong questionable claim.
-    input_score = input_claim_result.get(
-        "score",
-        1.0
-    )
-
-    generated_score = hallucination_result.get(
-        "score",
-        0.0
-    )
-
-    combined_score = min(
-        input_score,
-        generated_score
-    )
-
-    combined_hallucination = {
-        "hallucination_detected": (
-            detected_issue_count > 0
-        ),
-        "score": combined_score,
-        "issues": combined_issues,
-        "claims_checked": combined_claims_checked,
-
-        # False when the generator had no knowledge for the
-        # topic, so there was nothing to verify against.
-        "verifiable": verifiable,
-
-        # Keep the two signals separately visible
-        # for debugging/demo purposes.
-        "input_claim_analysis": input_claim_result,
-        "generated_content_analysis": hallucination_result
-    }
-
-    # --------------------------------------------------------
-    # 6. RELIABILITY CALCULATION
-    # --------------------------------------------------------
-
-    try:
-
         reliability_result = calculate_reliability(
-            combined_hallucination
+            claims,
+            verification=generated_content.get("verification"),
+            conflicts=generated_content.get("consistency"),
+            generator=generated_content.get("generator"),
         )
-
-    except Exception as e:
-
-        print(
-            "Reliability calculation error:",
-            str(e)
-        )
-
+    except Exception as e:  # noqa: BLE001 - never fabricate a score
+        print("Reliability calculation error:", str(e))
         reliability_result = {
             "reliability_score": None,
+            "verification_confidence": None,
+            "verification_label": "Not calculated",
             "risk_level": "UNVERIFIED",
-            "issues_count": len(
-                combined_issues
-            ),
-            "claims_checked":
-                combined_claims_checked
+            "factors": [],
+            "warnings": ["The reliability calculation failed."],
+            "counts": {},
+            "claims_checked": 0,
+            "claims_total": len(claims),
         }
 
-    # --------------------------------------------------------
-    # 7. FINAL RESPONSE
-    # --------------------------------------------------------
+    input_claim_result["evidence_check"] = generated_content.get("input_claim")
 
     return {
-
-        "content":
-            generated_content,
-
-        "understanding":
-            generated_content.get("understanding"),
-
-        "generator":
-            generated_content.get("generator"),
-
-        "evidence":
-            generated_content.get("evidence", []),
-
-        "evidence_error":
-            generated_content.get("evidence_error"),
-
-        "claims":
-            generated_content.get("claims"),
-
-        "verification":
-            generated_content.get("verification"),
-
-        "hallucination":
-            combined_hallucination,
-
-        "input_claim_analysis":
-            input_claim_result,
-
-        "generated_content_analysis":
-            hallucination_result,
-
-        "reliability":
-            reliability_result,
-
-        "hallucination_detected":
-            combined_hallucination.get(
-                "hallucination_detected",
-                False
-            ),
-
-        "hallucination_score":
-            combined_hallucination.get(
-                "score",
-                0.0
-            ),
-
-        "reliability_score":
-            reliability_result.get(
-                "reliability_score"
-            ),
-
-        "risk_level":
-            reliability_result.get(
-                "risk_level",
-                "UNVERIFIED"
-            )
+        "content": generated_content,
+        "understanding": generated_content.get("understanding"),
+        "generator": generated_content.get("generator"),
+        "evidence": generated_content.get("evidence", []),
+        "evidence_error": generated_content.get("evidence_error"),
+        "claims": generated_content.get("claims"),
+        "verification": generated_content.get("verification"),
+        "consistency": generated_content.get("consistency", []),
+        "input_claim_analysis": input_claim_result,
+        "reliability": reliability_result,
+        "reliability_score": reliability_result.get("reliability_score"),
+        "verification_confidence": reliability_result.get("verification_confidence"),
+        "risk_level": reliability_result.get("risk_level", "UNVERIFIED"),
     }
 
 

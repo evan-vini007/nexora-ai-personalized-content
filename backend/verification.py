@@ -407,3 +407,70 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
     })
 
     return summary
+
+
+# ------------------------------------------------------------
+# INTERNAL CONSISTENCY
+# ------------------------------------------------------------
+# Two claims of the same answer can contradict each other ("overriding
+# adds no runtime overhead" / "dynamic dispatch adds a small performance
+# cost"). At most one of them can be true, whatever the evidence says.
+
+# Claim pairs must share this many content words to be compared;
+# unrelated claims cannot contradict each other.
+CONSISTENCY_MIN_SHARED = 2
+CONSISTENCY_MAX_PAIRS = 60
+
+
+def check_consistency(claims, nli):
+    """
+    Returns [{"a": id, "b": id, "contradiction": p}] for claim pairs that
+    contradict each other in both directions (the same rule as for
+    evidence). Adds "conflicts_with" to the claims involved.
+    """
+
+    if nli is None or not nli.is_installed() or len(claims) < 2:
+        return []
+
+    stems = [_stems(c["text"]) for c in claims]
+    candidates = []
+
+    for i in range(len(claims)):
+        for j in range(i + 1, len(claims)):
+            shared = len(stems[i] & stems[j])
+            if shared >= CONSISTENCY_MIN_SHARED:
+                candidates.append((shared, i, j))
+
+    # The most closely related pairs first, within a fixed budget.
+    candidates.sort(reverse=True)
+    candidates = candidates[:CONSISTENCY_MAX_PAIRS]
+
+    if not candidates:
+        return []
+
+    try:
+        forward = nli.predict(
+            [(claims[i]["text"], claims[j]["text"]) for _, i, j in candidates]
+        )
+        strong = [
+            (k, c) for k, c in enumerate(candidates)
+            if forward[k]["contradiction"] >= CONTRADICTED_MIN
+        ]
+        backward = nli.predict(
+            [(claims[j]["text"], claims[i]["text"]) for _, (_, i, j) in strong]
+        ) if strong else []
+    except (NLIUnavailable, RuntimeError, OSError):
+        return []
+
+    conflicts = []
+
+    for (k, (_, i, j)), b in zip(strong, backward):
+        score = min(forward[k]["contradiction"], b["contradiction"])
+
+        if score >= CONTRADICTED_MIN:
+            a_id, b_id = claims[i]["id"], claims[j]["id"]
+            conflicts.append({"a": a_id, "b": b_id, "contradiction": round(score, 3)})
+            claims[i].setdefault("conflicts_with", []).append(b_id)
+            claims[j].setdefault("conflicts_with", []).append(a_id)
+
+    return conflicts

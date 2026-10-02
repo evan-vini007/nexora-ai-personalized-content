@@ -200,7 +200,7 @@ def test_claim_statement_asks_for_verdict():
 # Answer pipeline
 # ------------------------------------------------------------
 
-def test_model_answer_is_marked_unverified():
+def test_model_answer_is_not_marked_verified_without_a_verifier():
     result = answering.answer_question(
         "Compare TCP and UDP.", {"level": "beginner", "style": "simple",
                                  "interests": []},
@@ -208,8 +208,8 @@ def test_model_answer_is_marked_unverified():
 
     assert result["content"] == "TCP is connection-oriented."
     assert result["generator"]["backend"] == "fake"
-    assert result["knowledge_available"] is False
-    assert "not yet been checked" in result["verification_note"]
+    # Verification is off in unit tests, so nothing is marked as checked.
+    assert result["verification"]["available"] is False
     assert result["question_type"] == "comparison"
 
 

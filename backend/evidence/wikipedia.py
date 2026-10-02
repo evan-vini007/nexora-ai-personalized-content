@@ -12,6 +12,7 @@
 # references are dropped rather than guessed at).
 
 import bz2
+import html
 import re
 import xml.etree.ElementTree as ElementTree
 
@@ -22,53 +23,48 @@ LICENSE = "CC BY-SA 4.0"
 MIN_WORDS = 60
 
 
-def _strip_nested(text, open_token, close_token):
-    """Removes {{...}} / {|...|} blocks, including nested ones."""
-
-    out = []
-    depth = 0
-    i = 0
-
-    while i < len(text):
-        if text.startswith(open_token, i):
-            depth += 1
-            i += len(open_token)
-        elif depth and text.startswith(close_token, i):
-            depth -= 1
-            i += len(close_token)
-        else:
-            if depth == 0:
-                out.append(text[i])
-            i += 1
-
-    return "".join(out)
+# Innermost templates / tables: no nested opener inside. Removing them
+# repeatedly peels nested blocks from the inside out, entirely inside
+# the regex engine (a character loop in Python ran at ~60 articles/s).
+INNER_TEMPLATE = re.compile(r"\{\{(?:(?!\{\{|\}\}).)*\}\}", re.DOTALL)
+INNER_TABLE = re.compile(r"\{\|(?:(?!\{\||\|\}).)*\|\}", re.DOTALL)
 
 
-def _strip_links_with_prefix(text, prefixes):
-    """Removes [[File:...]]-style links, which may contain nested links."""
-
-    pattern = re.compile(r"\[\[(" + "|".join(prefixes) + r"):", re.IGNORECASE)
+def _strip_nested(text, pattern):
+    """Removes {{...}} or {|...|} blocks, including nested ones."""
 
     while True:
-        match = pattern.search(text)
-        if not match:
+        text, count = pattern.subn("", text)
+        if count == 0:
             return text
 
-        depth = 0
-        i = match.start()
-        while i < len(text):
-            if text.startswith("[[", i):
-                depth += 1
-                i += 2
-            elif text.startswith("]]", i):
-                depth -= 1
-                i += 2
-                if depth == 0:
-                    break
-            else:
-                i += 1
 
-        text = text[:match.start()] + text[i:]
+MEDIA_PREFIX = r"(?:File|Image|Category|Media)"
+
+# An ordinary link with nothing nested inside: [[target]] or
+# [[target|label]] -> its label.
+PLAIN_LINK = re.compile(
+    r"\[\[(?!" + MEDIA_PREFIX + r":)(?:[^\[\]|]*\|)?([^\[\]]*)\]\]",
+    re.IGNORECASE
+)
+
+# A file or category link once the links inside its caption are gone.
+MEDIA_LINK = re.compile(r"\[\[" + MEDIA_PREFIX + r":[^\[\]]*\]\]", re.IGNORECASE)
+
+
+def _replace_links(text):
+    """
+    Ordinary links become their text and [[File:...]] / [[Category:...]]
+    links are dropped. Inner links are resolved first, so a file link
+    whose caption contains links ends up with nothing nested and can be
+    removed by a single pattern.
+    """
+
+    while True:
+        text, plain = PLAIN_LINK.subn(r"\1", text)
+        text, media = MEDIA_LINK.subn("", text)
+        if plain == 0 and media == 0:
+            return text
 
 
 def clean_wikitext(text):
@@ -76,21 +72,18 @@ def clean_wikitext(text):
     text = re.sub(r"<!--.*?-->", "", text, flags=re.DOTALL)
     text = re.sub(r"<ref[^>]*/>", "", text)
     text = re.sub(r"<ref[^>]*>.*?</ref>", "", text, flags=re.DOTALL)
-    text = _strip_nested(text, "{{", "}}")
-    text = _strip_nested(text, "{|", "|}")
-    text = _strip_links_with_prefix(
-        text, ["File", "Image", "Category", "Media"]
-    )
-
-    # [[target|label]] -> label, [[target]] -> target
-    text = re.sub(r"\[\[[^\]|]*\|([^\]]*)\]\]", r"\1", text)
-    text = re.sub(r"\[\[([^\]]*)\]\]", r"\1", text)
+    text = re.sub(r"<gallery[^>]*>.*?</gallery>", "", text,
+                  flags=re.DOTALL | re.IGNORECASE)
+    text = _strip_nested(text, INNER_TEMPLATE)
+    text = _strip_nested(text, INNER_TABLE)
+    text = _replace_links(text)
     # [http://url label] -> label
     text = re.sub(r"\[https?://\S+\s+([^\]]*)\]", r"\1", text)
     text = re.sub(r"\[https?://\S+\]", "", text)
 
     text = re.sub(r"'{2,}", "", text)
     text = re.sub(r"<[^>]+>", "", text)
+    text = html.unescape(text).replace("\u00a0", " ")
 
     lines = []
 
@@ -106,6 +99,10 @@ def clean_wikitext(text):
                                 "notes", "sources", "further reading"):
                 break
             lines.append("#" * len(heading.group(1)) + " " + name)
+            continue
+
+        # Remnants of tables, galleries or unbalanced templates.
+        if re.match(r"^(\||!|\}\}|\]\]|\{\{)", stripped):
             continue
 
         stripped = re.sub(r"^[*#:;]+\s*", "- ", stripped) if re.match(r"^[*#:;]", stripped) else stripped

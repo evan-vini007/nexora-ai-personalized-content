@@ -1196,6 +1196,128 @@
 
     /* ================= TRUST ================= */
 
+    .confidence-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 10px;
+        margin: 16px 0 4px;
+        padding: 12px 14px;
+        border-radius: 14px;
+        background: #faf8ff;
+        border: 1px solid var(--border);
+    }
+
+    .confidence-label {
+        font-size: 12px;
+        font-weight: 700;
+        color: #322c45;
+    }
+
+    .confidence-status {
+        font-size: 12px;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+
+    .confidence-number {
+        font-size: 24px;
+        font-weight: 800;
+        color: var(--purple-dark);
+        font-variant-numeric: tabular-nums;
+    }
+
+    .factor-block {
+        margin-top: 16px;
+    }
+
+    .factor-title {
+        font-size: 12px;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: var(--muted);
+        margin-bottom: 8px;
+    }
+
+    .factor-list {
+        list-style: none;
+        display: flex;
+        flex-direction: column;
+        gap: 9px;
+    }
+
+    .factor-head {
+        display: flex;
+        justify-content: space-between;
+        gap: 8px;
+        font-size: 12.5px;
+        color: #322c45;
+    }
+
+    .factor-value {
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .factor-value.unchecked {
+        font-weight: 600;
+        color: var(--muted);
+    }
+
+    .factor-bar {
+        height: 6px;
+        margin-top: 4px;
+        border-radius: 6px;
+        background: var(--purple-light);
+        overflow: hidden;
+    }
+
+    .factor-bar span {
+        display: block;
+        height: 100%;
+        border-radius: 6px;
+        background: var(--purple);
+    }
+
+    .factor-detail {
+        font-size: 11.5px;
+        color: var(--muted);
+        margin-top: 2px;
+    }
+
+    .input-evidence {
+        margin-top: 14px;
+        padding-top: 12px;
+        border-top: 1px dashed rgba(95, 90, 116, 0.25);
+        font-size: 13px;
+        line-height: 1.6;
+        color: #4a4560;
+    }
+
+    .input-evidence[hidden] {
+        display: none;
+    }
+
+    .input-evidence-head {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 8px;
+        margin-bottom: 4px;
+        font-weight: 700;
+        color: #322c45;
+    }
+
+    .input-evidence blockquote {
+        margin: 6px 0 0;
+        padding: 8px 12px;
+        border-left: 3px solid var(--st-line, var(--purple));
+        background: rgba(255, 255, 255, 0.7);
+        border-radius: 0 8px 8px 0;
+    }
+
+
     .trust-column {
         display: flex;
         flex-direction: column;

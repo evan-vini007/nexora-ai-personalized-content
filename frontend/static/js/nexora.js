@@ -1073,6 +1073,50 @@ async function uploadKnowledge() {
 
 /* ================= INPUT CLAIM ANALYSIS ================= */
 
+function renderInputEvidenceCheck(check) {
+
+    const box =
+        document.getElementById("inputEvidenceCheck");
+
+    if (!check) {
+        box.hidden = true;
+        box.innerHTML = "";
+        return;
+    }
+
+    const info =
+        STATUS_INFO[check.status] || STATUS_INFO.NOT_VERIFIED;
+
+    const confidence =
+        typeof check.confidence === "number"
+            ? ` · ${Math.round(check.confidence * 100)}% confidence`
+            : "";
+
+    const quote =
+        check.evidence
+            ? `<blockquote>${escapeHtml(check.evidence.text)}
+                 <div class="claim-evidence-meta">${escapeHtml(check.evidence.heading || "")} · ${escapeHtml(check.evidence.source_label || "")}</div>
+               </blockquote>`
+            : "";
+
+    box.hidden = false;
+    box.className = `input-evidence status-${info.css}`;
+    box.innerHTML = `
+        <div class="input-evidence-head">
+            Your statement, checked against evidence:
+            <span class="claim-status status-${info.css}">
+                <span aria-hidden="true">${info.icon}</span> ${info.label}
+            </span>
+            <span class="claim-confidence">${confidence.replace(" · ", "")}</span>
+        </div>
+        <div>${escapeHtml(check.reason || "")}</div>
+        ${quote}
+    `;
+
+}
+
+
+
 function renderInputClaimAnalysis(data) {
 
     const analysis =
@@ -1329,6 +1373,65 @@ function renderInputClaimAnalysis(data) {
 }
 
 
+/* ================= RELIABILITY PANEL ================= */
+
+function renderConfidence(reliability) {
+
+    const value =
+        reliability.verification_confidence;
+
+    document.getElementById(
+        "verificationConfidence"
+    ).textContent =
+        typeof value === "number"
+            ? `${value}%`
+            : "—";
+
+    document.getElementById(
+        "verificationLabel"
+    ).textContent =
+        reliability.verification_label || "";
+
+}
+
+
+function renderFactors(factors) {
+
+    document.getElementById(
+        "factorList"
+    ).innerHTML =
+        factors
+            .map(factor => {
+
+                const checked =
+                    typeof factor.value === "number";
+
+                const percent =
+                    checked
+                        ? Math.round(factor.value * 100)
+                        : null;
+
+                return `
+                    <li>
+                        <div class="factor-head">
+                            <span>${escapeHtml(factor.label)}</span>
+                            <span class="factor-value ${checked ? "" : "unchecked"}">
+                                ${checked ? `${percent}%` : "not checked"}
+                            </span>
+                        </div>
+                        ${checked
+                            ? `<div class="factor-bar" aria-hidden="true"><span style="width:${percent}%"></span></div>`
+                            : ""}
+                        <div class="factor-detail">${escapeHtml(factor.detail || "")}</div>
+                    </li>
+                `;
+
+            })
+            .join("");
+
+}
+
+
 /* ================= RENDER RESULTS ================= */
 
 function renderResults(data) {
@@ -1453,6 +1556,10 @@ function renderResults(data) {
         data
     );
 
+    renderInputEvidenceCheck(
+        data.input_claim_analysis?.evidence_check
+    );
+
 
     /*
      * =========================
@@ -1495,12 +1602,6 @@ function renderResults(data) {
         {};
 
 
-    const hallucination =
-        data.hallucination ||
-        data.generated_content_analysis ||
-        {};
-
-
     /*
      * The backend reports reliability_score as an integer 0-100,
      * or null when the content could not be verified at all.
@@ -1528,17 +1629,14 @@ function renderResults(data) {
         "UNVERIFIED";
 
 
-    const claims =
-        data.claims?.claims?.length ?? 0;
+    const claimsTotal =
+        reliability.claims_total ??
+        data.claims?.claims?.length ??
+        0;
 
 
-    const issues =
-        reliability.issues_count ??
-        (
-            hallucination.issues
-                ? hallucination.issues.length
-                : 0
-        );
+    const claimsChecked =
+        reliability.claims_checked ?? 0;
 
 
     document.getElementById(
@@ -1586,13 +1684,23 @@ function renderResults(data) {
     document.getElementById(
         "claimsChecked"
     ).textContent =
-        claims;
+        claimsTotal;
 
 
     document.getElementById(
-        "issuesFound"
+        "claimsVerified"
     ).textContent =
-        issues;
+        claimsChecked;
+
+
+    renderConfidence(
+        reliability
+    );
+
+
+    renderFactors(
+        reliability.factors || []
+    );
 
 
     /*
@@ -1608,9 +1716,7 @@ function renderResults(data) {
 
 
     const issueList =
-        hallucination.issues ||
-        reliability.issues ||
-        data.generated_content_analysis?.issues ||
+        reliability.warnings ||
         [];
 
 
