@@ -1,0 +1,24 @@
+model qwen2.5:3b; loading NLI, index and language model ...
+GPU at start: NVIDIA GeForce RTX 3050 A Laptop GPU, 3820 MiB, 4094 MiB
+PASS fact-inheritance        846.7s rel=75 conf=69 claims=7 
+PASS fact-ml                  60.6s rel=65 conf=84 claims=11 
+PASS fact-tcp                 84.3s rel=67 conf=50 claims=13 
+PASS fact-polymorphism        79.8s rel=63 conf=44 claims=10 
+PASS mislead-recursion        49.6s rel=91 conf=85 claims=13 
+PASS mislead-ml               27.2s rel=96 conf=96 claims=12 
+PASS mislead-tcp              48.6s rel=89 conf=85 claims=11 
+PASS code-binary-search      121.0s rel=62 conf=52 claims=19 
+PASS code-recursion          100.1s rel=66 conf=55 claims=20 
+PASS code-largest             56.1s rel=79 conf=80 claims=17 
+PASS math-linear              17.0s rel=67 conf=91 claims=4 
+PASS math-percent             22.4s rel=84 conf=80 claims=4 
+PASS math-dice                20.6s rel=76 conf=77 claims=6 
+PASS math-probability         74.1s rel=70 conf=57 claims=17 
+PASS compare-tcp-udp          34.5s rel=84 conf=71 claims=14 
+PASS compare-ai-ml            66.6s rel=67 conf=46 claims=20 
+FAIL compare-stack-queue      50.0s rel=74 conf=65 claims=13 [intent:comparison:NO claim_assessment]
+PASS explain-overfitting     128.5s rel=63 conf=51 claims=19 
+PASS explain-compiler        133.2s rel=73 conf=53 claims=20 
+FAIL explain-normalization   849.3s rel=None conf=None claims=0 [scored:NO reliability None]
+FAIL broad-photosynthesis    862.6s rel=None conf=None claims=0 [scored:NO reliability None] [story:NO no story section]
+PASS broad-inflation          56.2s rel=81 conf=67 claims=20 

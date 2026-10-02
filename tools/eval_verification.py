@@ -29,6 +29,7 @@ from verification import STATUSES, verify_claims  # noqa: E402
 SETS = {
     "dev": os.path.join(ROOT, "tests", "data", "verification_dev.json"),
     "holdout": os.path.join(ROOT, "tests", "data", "verification_holdout.json"),
+    "holdout_v2": os.path.join(ROOT, "tests", "data", "verification_holdout_v2.json"),
 }
 
 POSITIVE = {"SUPPORTED", "LIKELY_SUPPORTED"}
@@ -39,7 +40,9 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--verbose", action="store_true")
     parser.add_argument("--set", choices=sorted(SETS), default="dev",
-                        help="dev: used for tuning; holdout: for reporting")
+                        help="dev: used for tuning; holdout*: for reporting")
+    parser.add_argument("--json", metavar="PATH",
+                        help="also write per-claim results and metrics to PATH")
     args = parser.parse_args()
 
     with open(SETS[args.set], encoding="utf-8") as handle:
@@ -94,6 +97,47 @@ def main():
     print(f"acceptable match: {acceptable}/{n} = {acceptable / n:.0%}")
     print(f"false claims marked supported: {len(dangerous)}")
     print(f"true claims marked contradicted: {len(distrust)}")
+
+    # Precision / recall per verdict family. "Supported" counts
+    # SUPPORTED and LIKELY_SUPPORTED together: both tell the reader the
+    # evidence backs the claim.
+    def family(status):
+        return "SUPPORTED" if status in POSITIVE else status
+
+    metrics = {}
+    print("\nper verdict (supported = supported or likely supported)")
+    for verdict in ("SUPPORTED", "CONTRADICTED", "NOT_VERIFIED"):
+        predicted = [i for i, c in enumerate(claim_data["claims"]) if family(c["status"]) == verdict]
+        actual = [i for i, item in enumerate(items) if family(item["expected"]) == verdict]
+        hits = len(set(predicted) & set(actual))
+        precision = hits / len(predicted) if predicted else None
+        recall = hits / len(actual) if actual else None
+        metrics[verdict] = {"predicted": len(predicted), "actual": len(actual),
+                            "correct": hits, "precision": precision, "recall": recall}
+        fmt = lambda v: "n/a" if v is None else f"{v:.0%}"  # noqa: E731
+        print(f"  {verdict:13} precision {fmt(precision):>4} ({hits}/{len(predicted)})"
+              f"   recall {fmt(recall):>4} ({hits}/{len(actual)})")
+
+    if args.json:
+        os.makedirs(os.path.dirname(os.path.abspath(args.json)), exist_ok=True)
+        with open(args.json, "w", encoding="utf-8") as handle:
+            json.dump({
+                "set": args.set, "claims": n, "exact": exact, "acceptable": acceptable,
+                "false_marked_supported": len(dangerous),
+                "true_marked_contradicted": len(distrust),
+                "metrics": metrics,
+                "model": summary["model"], "seconds": round(elapsed, 1),
+                "confusion": {f"{e}->{g}": v for (e, g), v in confusion.items()},
+                "items": [
+                    {"claim": item["claim"], "expected": item["expected"],
+                     "acceptable": item.get("acceptable", []), "got": c["status"],
+                     "support": c.get("support_score"),
+                     "contradiction": c.get("contradiction_score"),
+                     "premise": (c.get("evidence") or {}).get("text")}
+                    for item, c in zip(items, claim_data["claims"])
+                ],
+            }, handle, indent=2, ensure_ascii=False)
+        print(f"\nwrote {args.json}")
 
     print("\nconfusion (rows = expected, columns = predicted)")
     short = {s: s[:9] for s in STATUSES}

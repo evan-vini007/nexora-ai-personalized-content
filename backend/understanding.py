@@ -112,14 +112,25 @@ def _matches(pattern, text):
     return re.search(pattern, text, re.IGNORECASE) is not None
 
 
+# A statement asserts something, so it has a verb. "Stack vs Queue" or
+# "photosynthesis in plants" are topics, not claims to fact-check.
+STATEMENT_VERB = re.compile(
+    r"\b(is|are|was|were|be|been|has|have|had|does|do|did|can|cannot|"
+    r"can't|will|won't|should|must|may|might|could|would|uses|provides|"
+    r"guarantees|causes|makes|means|requires|supports|prevents|improves|"
+    r"reduces|increases|contains|runs|works|needs|gives|takes|creates|"
+    r"never|always)\b",
+    re.IGNORECASE
+)
+
+
 def is_claim_statement(question):
     q = question.strip()
 
-    return (
-        not q.endswith("?")
-        and not _matches(QUESTION_START, q)
-        and len(q.split()) >= 3
-    )
+    if q.endswith("?") or _matches(QUESTION_START, q) or len(q.split()) < 3:
+        return False
+
+    return bool(STATEMENT_VERB.search(q))
 
 
 def rule_based_analysis(question):

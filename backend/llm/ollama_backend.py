@@ -2,6 +2,7 @@
 # OLLAMA BACKEND (LOCAL MODEL SERVER)
 # ============================================================
 
+import json
 import time
 
 import requests
@@ -12,6 +13,12 @@ from llm.base import LLMBackend, LLMResult, LLMUnavailable
 # A failed availability check is remembered briefly, so a stopped
 # model server does not add a connection timeout to every request.
 AVAILABILITY_TTL_SECONDS = 15
+
+# After a call times out or stalls, further calls fail at once for this
+# long. One question makes up to five model calls; under memory
+# pressure each one waited out its own deadline (about 850 s in total
+# in the end-to-end evaluation) instead of falling back after the first.
+FAILURE_COOLDOWN_SECONDS = 60
 
 
 class OllamaBackend(LLMBackend):
@@ -24,18 +31,21 @@ class OllamaBackend(LLMBackend):
         model,
         timeout=180,
         keep_alive="30m",
-        num_ctx=4096
+        num_ctx=4096,
+        stall_timeout=60
     ):
         self.host = host.rstrip("/")
 
         # Ollama reports untagged models as "<name>:latest".
         self.model = model if ":" in model else f"{model}:latest"
         self.timeout = timeout
+        self.stall_timeout = stall_timeout
         self.keep_alive = keep_alive
         self.num_ctx = num_ctx
 
         self._available = None
         self._checked_at = 0.0
+        self._failed_at = None
 
     # --------------------------------------------------------
     # AVAILABILITY
@@ -44,6 +54,9 @@ class OllamaBackend(LLMBackend):
     def is_available(self):
 
         now = time.monotonic()
+
+        if self._failed_at is not None and now - self._failed_at < FAILURE_COOLDOWN_SECONDS:
+            return False
 
         if (
             self._available is not None
@@ -87,7 +100,11 @@ class OllamaBackend(LLMBackend):
         payload = {
             "model": self.model,
             "messages": messages,
-            "stream": False,
+            # Streamed so the request has a real deadline. With a single
+            # blocking response, requests' timeout only limits each read:
+            # one generation stalled for 32 minutes under GPU memory
+            # pressure without ever timing out.
+            "stream": True,
             "keep_alive": self.keep_alive,
             "options": {
                 "temperature": temperature,
@@ -99,29 +116,73 @@ class OllamaBackend(LLMBackend):
         if json_schema is not None:
             payload["format"] = json_schema
 
+        if (
+            self._failed_at is not None
+            and time.monotonic() - self._failed_at < FAILURE_COOLDOWN_SECONDS
+        ):
+            raise LLMUnavailable(
+                "The local model failed moments ago; not retrying yet."
+            )
+
         started = time.perf_counter()
+        deadline = started + self.timeout
+        parts = []
+        data = {}
 
         try:
-            response = requests.post(
+            # connect timeout, then the longest wait for the next token
+            with requests.post(
                 f"{self.host}/api/chat",
                 json=payload,
-                timeout=self.timeout
-            )
-            response.raise_for_status()
-            data = response.json()
+                stream=True,
+                timeout=(5, self.stall_timeout)
+            ) as response:
+
+                response.raise_for_status()
+
+                for line in response.iter_lines():
+
+                    if time.perf_counter() > deadline:
+                        # Leaving the block closes the connection, which
+                        # also cancels the generation inside Ollama.
+                        self._failed_at = time.monotonic()
+                        raise LLMUnavailable(
+                            f"Ollama did not finish within {self.timeout:.0f} s."
+                        )
+
+                    if not line:
+                        continue
+
+                    chunk = json.loads(line)
+
+                    if chunk.get("error"):
+                        raise LLMUnavailable(f"Ollama error: {chunk['error']}")
+
+                    parts.append(chunk.get("message", {}).get("content", ""))
+
+                    if chunk.get("done"):
+                        data = chunk
+                        break
 
         except (requests.RequestException, ValueError) as error:
 
-            # Force a fresh availability check next time.
+            # Force a fresh availability check next time, and stop
+            # further calls for a while.
             self._available = None
+            self._failed_at = time.monotonic()
 
             raise LLMUnavailable(
                 f"Ollama request failed: {error}"
             ) from error
 
-        text = (
-            data.get("message", {}).get("content") or ""
-        ).strip()
+        if not data:
+            self._available = None
+            self._failed_at = time.monotonic()
+            raise LLMUnavailable("Ollama closed the stream before finishing.")
+
+        self._failed_at = None
+
+        text = "".join(parts).strip()
 
         if not text:
             raise LLMUnavailable("Ollama returned an empty response.")

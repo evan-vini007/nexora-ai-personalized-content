@@ -20,7 +20,8 @@
 #                          directions (premise->claim and claim->premise)
 #                          and contradiction > entailment
 #        UNCERTAIN         relevant evidence, but no clear verdict, or
-#                          strong support and strong contradiction at once
+#                          support and contradiction at once (a conflict
+#                          can resolve to CONTRADICTED, never to support)
 #        NOT_VERIFIED      no relevant evidence in the knowledge base
 #
 # The status never comes from the claim's wording alone: without
@@ -280,15 +281,12 @@ def decide(scored):
         support_overlap = best_support[2]
         contra_overlap = best_contra[2]
 
-        if support_overlap - contra_overlap >= CONFLICT_OVERLAP_MARGIN:
-            return verdict(
-                "SUPPORTED" if support >= SUPPORTED_MIN else "LIKELY_SUPPORTED",
-                support, best_support,
-                f"\"{heading(best_support)}\" states this directly "
-                f"(entailment probability {support:.2f}); a contradicting "
-                "sentence was about a related but different point."
-            )
-
+        # A conflict is never resolved towards "supported". On the second
+        # held-out set, "javac turns Java directly into native machine
+        # code" (contradiction 0.97) was marked likely supported because
+        # the supporting sentence shared more words. Marking a false
+        # claim as supported is the costliest error, so conflicting
+        # evidence yields at most "uncertain".
         if contra_overlap - support_overlap >= CONFLICT_OVERLAP_MARGIN:
             return verdict(
                 "CONTRADICTED", contradiction, best_contra,

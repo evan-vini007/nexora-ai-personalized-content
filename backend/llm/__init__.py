@@ -24,7 +24,8 @@ def get_backend():
             model=config.LLM_MODEL,
             timeout=config.LLM_TIMEOUT,
             keep_alive=config.LLM_KEEP_ALIVE,
-            num_ctx=config.LLM_NUM_CTX
+            num_ctx=config.LLM_NUM_CTX,
+            stall_timeout=config.LLM_STALL_TIMEOUT
         )
 
     return _backend

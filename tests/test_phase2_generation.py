@@ -78,6 +78,10 @@ def empty_cache():
     ("Why do I get a NullPointerException in Java?", "troubleshooting"),
     ("Java recursion is always faster than iteration.", "claim_assessment"),
     ("Machine learning is 100% accurate.", "claim_assessment"),
+    # A topic without a verb is not a statement (end-to-end evaluation)
+    ("Stack vs Queue", "comparison"),
+    ("TCP guarantees ordered delivery.", "claim_assessment"),
+    ("Photosynthesis in green plants", None),
 ])
 def test_rule_based_intent(question, intent):
     assert rule_based_analysis(question)["intent"] == intent

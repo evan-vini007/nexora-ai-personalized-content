@@ -157,6 +157,22 @@ def test_status_thresholds(probabilities, status):
     assert decide(scored(*probabilities))["status"] == status
 
 
+def test_conflict_never_resolves_to_supported():
+    # Regression (held-out v2): a better-matching supporting sentence
+    # must not outvote a strong contradiction.
+    on_topic = ("A", passage("A", heading="H1"), 0.9, P(0.67, 0.02))
+    off_topic = ("B", passage("B", heading="H2"), 0.5, P(0.01, 0.97))
+
+    assert decide([on_topic, off_topic])["status"] == "UNCERTAIN"
+
+
+def test_conflict_can_resolve_to_contradicted():
+    weak_support = ("A", passage("A", heading="H1"), 0.4, P(0.75, 0.02))
+    strong_contra = ("B", passage("B", heading="H2"), 0.9, P(0.01, 0.97))
+
+    assert decide([weak_support, strong_contra])["status"] == "CONTRADICTED"
+
+
 def test_verdict_reports_the_premise_that_decided_it():
     verdict = decide(scored(P(0.10, 0.05), P(0.93, 0.02)))
 
