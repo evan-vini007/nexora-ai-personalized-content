@@ -13,6 +13,8 @@ from collections import OrderedDict
 import config
 import evidence as evidence_layer
 from claims import extract_claims
+from nli import get_nli
+from verification import verify_claims
 from generator import generate_content as rule_based_generate
 from llm import LLMUnavailable, get_backend
 from prompts import (
@@ -23,6 +25,11 @@ from prompts import (
 )
 from understanding import understand_question
 
+
+VERIFIED_NOTE = (
+    "Each claim was checked against the local knowledge base; see the "
+    "claim list for the result of every check."
+)
 
 MODEL_VERIFICATION_NOTE = (
     "This answer was written by a local language model and has not "
@@ -236,6 +243,15 @@ def answer_question(question, preferences, llm="default"):
         subject=understanding.get("subject", ""),
         llm=llm if used_model else None
     )
+
+    # Every claim is checked against the knowledge base; the verdicts
+    # are written onto the claims themselves.
+    result["verification"] = verify_claims(
+        result["claims"], evidence, get_nli()
+    )
+
+    if result["verification"]["available"]:
+        result["verification_note"] = VERIFIED_NOTE
 
     result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
     result["cached"] = False

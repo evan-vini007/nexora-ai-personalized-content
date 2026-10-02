@@ -13,6 +13,10 @@ if BACKEND_DIR not in sys.path:
 # Tests that exercise the model path pass a fake backend explicitly.
 os.environ["NEXORA_LLM_BACKEND"] = "rules"
 
+# Likewise for the NLI model: tests that need verification pass a fake.
+# Real-model accuracy is measured by tools/eval_verification.py.
+os.environ["NEXORA_NLI_ENABLED"] = "0"
+
 # Tests use a private copy of the curated knowledge and a throwaway
 # index, so uploads in tests never touch the real knowledge/ folder.
 _TEST_DIR = tempfile.mkdtemp(prefix="nexora-tests-")

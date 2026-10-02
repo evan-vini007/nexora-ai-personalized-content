@@ -1,0 +1,409 @@
+# ============================================================
+# NEXORA - CLAIM VERIFICATION
+# ============================================================
+#
+# For every extracted claim:
+#
+#   1. Evidence: passages retrieved for the claim itself, plus those
+#      already retrieved for the question.
+#   2. Premises: passages are split into single sentences and pairs of
+#      adjacent sentences; the windows sharing most words with the claim
+#      are kept. NLI models judge short premises far more reliably than
+#      whole passages.
+#   3. NLI: each (premise, claim) pair is scored for entailment,
+#      neutrality and contradiction.
+#   4. Status, from the strongest entailment and contradiction found:
+#
+#        SUPPORTED         entailment >= SUPPORTED_MIN
+#        LIKELY_SUPPORTED  entailment >= LIKELY_MIN
+#        CONTRADICTED      contradiction >= CONTRADICTED_MIN in both
+#                          directions (premise->claim and claim->premise)
+#                          and contradiction > entailment
+#        UNCERTAIN         relevant evidence, but no clear verdict, or
+#                          strong support and strong contradiction at once
+#        NOT_VERIFIED      no relevant evidence in the knowledge base
+#
+# The status never comes from the claim's wording alone: without
+# evidence a claim stays NOT_VERIFIED, however plausible it sounds.
+
+import re
+import time
+
+import evidence as evidence_layer
+from claims import split_sentences, strip_inline_markdown
+from evidence.text import simple_stem, tokenize, STOPWORDS
+from nli import NLIUnavailable
+
+
+# Thresholds on NLI probabilities. Checked against the labelled claims
+# in tests/data/verification_dev.json (tools/eval_verification.py).
+SUPPORTED_MIN = 0.80
+LIKELY_MIN = 0.50
+CONTRADICTED_MIN = 0.70
+
+# Both above these at once means the evidence disagrees with itself.
+CONFLICT_MIN = 0.70
+
+# In a conflict, a premise must share at least this much more of the
+# claim's words than the opposing premise to decide it.
+CONFLICT_OVERLAP_MARGIN = 0.15
+
+PASSAGES_PER_CLAIM = 3
+PREMISES_PER_CLAIM = 6
+
+# Claims are searched with a looser keyword filter than questions: a
+# contradiction is often worded differently from the claim ("unsorted"
+# vs "sorted"), and the premise filter plus NLI judge relevance anyway.
+CLAIM_SEARCH_MIN_COVERAGE = 0.4
+
+# Share of a claim's content words a premise must contain to be judged
+# at all. Below this the sentence is about something else.
+MIN_PREMISE_OVERLAP = 0.25
+
+STATUSES = (
+    "SUPPORTED", "LIKELY_SUPPORTED", "UNCERTAIN", "CONTRADICTED", "NOT_VERIFIED"
+)
+
+
+# ------------------------------------------------------------
+# PREMISES
+# ------------------------------------------------------------
+
+def _stems(text):
+    return {
+        simple_stem(t) for t in tokenize(text)
+        if t not in STOPWORDS and (len(t) > 2 or t.isdigit())
+    }
+
+
+REFERRING_START = re.compile(
+    r"^(it|its|this|these|they|their|such)\b", re.IGNORECASE
+)
+
+
+def passage_windows(passage_text, topic=""):
+    """
+    Single sentences and adjacent sentence pairs of a passage, as
+    (text_for_nli, original_text) pairs.
+
+    A sentence that starts with "It", "Its", "This" ... is shown to the
+    NLI model with the passage topic in front, because the model cannot
+    tell what the pronoun refers to ("Its time complexity is O(log n)"
+    says nothing about binary search on its own). The original text is
+    kept for measuring relevance, so the added topic words never make
+    a sentence look more relevant than it is.
+    """
+
+    sentences = []
+
+    for line in passage_text.splitlines():
+        line = strip_inline_markdown(re.sub(r"^([-*+]|\d+[.)])\s+", "", line.strip()))
+        if line:
+            sentences.extend(split_sentences(line))
+
+    def for_nli(sentence):
+        if topic and REFERRING_START.match(sentence):
+            return f"{topic}: {sentence}"
+        return sentence
+
+    windows = [(for_nli(s), s) for s in sentences]
+    windows.extend(
+        (f"{for_nli(a)} {b}", f"{a} {b}") for a, b in zip(sentences, sentences[1:])
+    )
+
+    return windows
+
+
+def _topic(passage):
+    """
+    Most specific heading of a passage ("TCP and UDP > UDP" -> "UDP"),
+    or "" when that heading names several things ("Overfitting and
+    underfitting"): a pronoun's referent is then ambiguous, and guessing
+    it wrongly would attach the claim's subject to the wrong sentence.
+    """
+
+    heading = passage.get("heading") or passage.get("title") or ""
+    leaf = heading.split(" > ")[-1].strip()
+
+    if re.search(r"\band\b|,|&|\bvs\.?\b|\bversus\b", leaf, re.IGNORECASE):
+        return ""
+
+    return leaf
+
+
+def select_premises(claim_text, passages):
+    """
+    Returns [(premise, passage, overlap)] for the windows that share the
+    most content words with the claim, best first.
+    """
+
+    claim_stems = _stems(claim_text)
+
+    if not claim_stems:
+        return []
+
+    scored = []
+    seen = set()
+
+    for passage in passages:
+        for premise, original in passage_windows(passage["text"], _topic(passage)):
+            if premise in seen:
+                continue
+            seen.add(premise)
+
+            overlap = len(claim_stems & _stems(original)) / len(claim_stems)
+
+            if overlap >= MIN_PREMISE_OVERLAP:
+                # Prefer single sentences over pairs when equally good.
+                scored.append((overlap, -len(original), premise, passage))
+
+    scored.sort(key=lambda item: (item[0], item[1]), reverse=True)
+
+    return [
+        (premise, passage, round(overlap, 3))
+        for overlap, _, premise, passage in scored[:PREMISES_PER_CLAIM]
+    ]
+
+
+# ------------------------------------------------------------
+# DECISION
+# ------------------------------------------------------------
+
+def _source(passage):
+    return {
+        "heading": passage.get("heading") or passage.get("title"),
+        "source_label": passage.get("source_label"),
+        "url": passage.get("url") or "",
+        "license": passage.get("license") or "",
+        "chunk_id": passage.get("chunk_id"),
+    }
+
+
+def decide(scored):
+    """
+    scored: [(premise, passage, overlap, probabilities)]
+    Returns the verdict fields for one claim.
+    """
+
+    best_support = max(scored, key=lambda s: s[3]["entailment"])
+    best_contra = max(scored, key=lambda s: s[3]["contradiction"])
+
+    support = best_support[3]["entailment"]
+    contradiction = best_contra[3]["contradiction"]
+
+    def verdict(status, confidence, driver, reason):
+        premise, passage, overlap, probabilities = driver
+        return {
+            "status": status,
+            "confidence": round(confidence, 3),
+            "support_score": round(support, 3),
+            "contradiction_score": round(contradiction, 3),
+            "evidence": {
+                "text": premise,
+                **_source(passage),
+                "nli": probabilities,
+                "word_overlap": overlap,
+            },
+            "reason": reason,
+        }
+
+    heading = lambda d: d[1].get("heading") or d[1].get("title")  # noqa: E731
+
+    if support >= CONFLICT_MIN and contradiction >= CONFLICT_MIN:
+
+        # NLI models often "contradict" a claim with a sentence about a
+        # related but different thing (overriding vs overloading). When
+        # one premise is clearly more on-topic, it decides; only a real
+        # tie stays uncertain.
+        support_overlap = best_support[2]
+        contra_overlap = best_contra[2]
+
+        if support_overlap - contra_overlap >= CONFLICT_OVERLAP_MARGIN:
+            return verdict(
+                "SUPPORTED", support, best_support,
+                f"\"{heading(best_support)}\" states this directly "
+                f"(entailment probability {support:.2f}); a contradicting "
+                "sentence was about a related but different point."
+            )
+
+        if contra_overlap - support_overlap >= CONFLICT_OVERLAP_MARGIN:
+            return verdict(
+                "CONTRADICTED", contradiction, best_contra,
+                f"\"{heading(best_contra)}\" contradicts this claim "
+                f"(contradiction probability {contradiction:.2f}); a "
+                "supporting sentence was about a related but different point."
+            )
+
+        return verdict(
+            "UNCERTAIN", 1 - abs(support - contradiction), best_contra,
+            "The evidence disagrees with itself: one passage supports this "
+            f"claim ({support:.2f}) and another contradicts it "
+            f"({contradiction:.2f})."
+        )
+
+    if contradiction >= CONTRADICTED_MIN and contradiction > support:
+        return verdict(
+            "CONTRADICTED", contradiction, best_contra,
+            f"\"{heading(best_contra)}\" contradicts this claim "
+            f"(contradiction probability {contradiction:.2f})."
+        )
+
+    if support >= SUPPORTED_MIN:
+        return verdict(
+            "SUPPORTED", support, best_support,
+            f"\"{heading(best_support)}\" states this directly "
+            f"(entailment probability {support:.2f})."
+        )
+
+    if support >= LIKELY_MIN:
+        return verdict(
+            "LIKELY_SUPPORTED", support, best_support,
+            f"\"{heading(best_support)}\" partly supports this claim "
+            f"(entailment probability {support:.2f}), but not conclusively."
+        )
+
+    return verdict(
+        # Confidence that the evidence neither supports nor refutes it.
+        "UNCERTAIN", 1 - max(support, contradiction), best_support,
+        "Related evidence was found, but it neither confirms nor "
+        f"contradicts this claim (best support {support:.2f}, best "
+        f"contradiction {contradiction:.2f})."
+    )
+
+
+def not_verified(reason):
+    return {
+        "status": "NOT_VERIFIED",
+        "confidence": None,
+        "support_score": None,
+        "contradiction_score": None,
+        "evidence": None,
+        "reason": reason,
+    }
+
+
+# ------------------------------------------------------------
+# PUBLIC API
+# ------------------------------------------------------------
+
+def _claim_passages(claim, question_evidence, search):
+
+    passages = {}
+
+    for passage in question_evidence or []:
+        passages[passage.get("chunk_id")] = passage
+
+    try:
+        for passage in search(claim["text"], k=PASSAGES_PER_CLAIM,
+                              min_coverage=CLAIM_SEARCH_MIN_COVERAGE):
+            passages.setdefault(passage.get("chunk_id"), passage)
+    except Exception:  # noqa: BLE001 - a failed search leaves the question evidence
+        pass
+
+    return list(passages.values())
+
+
+def verify_claims(claim_data, question_evidence, nli, search=None):
+    """
+    Adds a verdict to every claim in claim_data["claims"] (in place) and
+    returns a summary:
+
+    {
+      "available": bool, "method": "nli" | None, "model": str | None,
+      "device": str | None, "counts": {status: n},
+      "latency_ms": int, "error": str | None
+    }
+    """
+
+    search = search or evidence_layer.search
+    claims = (claim_data or {}).get("claims", [])
+    counts = {status: 0 for status in STATUSES}
+    started = time.perf_counter()
+
+    summary = {
+        "available": False, "method": None, "model": None, "device": None,
+        "counts": counts, "latency_ms": 0, "error": None,
+    }
+
+    if nli is None or not nli.is_installed():
+        reason = (
+            "Verification is turned off." if nli is None
+            else "The verification model is not installed."
+        )
+        for claim in claims:
+            claim.update(not_verified(reason))
+        counts["NOT_VERIFIED"] = len(claims)
+        summary["error"] = reason
+        return summary
+
+    # Gather every (premise, claim) pair first, so the model runs in a
+    # few large batches instead of once per claim.
+    plans = []
+    pairs = []
+
+    for claim in claims:
+        premises = select_premises(
+            claim["text"], _claim_passages(claim, question_evidence, search)
+        )
+        plans.append((claim, premises, len(pairs)))
+        pairs.extend((premise, claim["text"]) for premise, _, _ in premises)
+
+    try:
+        probabilities = nli.predict(pairs)
+
+        # A contradiction must hold in both directions. Measured on real
+        # answers: sentences about a related but different concept
+        # ("overloading uses different parameter lists" against a claim
+        # about overriding) scored 0.74-0.94 forward but 0.01-0.24
+        # backward, while every genuine contradiction scored >= 0.93
+        # both ways. Only strong candidates are re-checked.
+        reverse = [
+            i for i, p in enumerate(probabilities)
+            if p["contradiction"] >= min(CONTRADICTED_MIN, CONFLICT_MIN)
+        ]
+
+        if reverse:
+            backward = nli.predict([(pairs[i][1], pairs[i][0]) for i in reverse])
+
+            for i, b in zip(reverse, backward):
+                forward = probabilities[i]["contradiction"]
+                probabilities[i] = {
+                    **probabilities[i],
+                    "contradiction": min(forward, b["contradiction"]),
+                    "contradiction_forward": forward,
+                    "contradiction_backward": b["contradiction"],
+                }
+
+    except (NLIUnavailable, RuntimeError, OSError) as error:
+        for claim in claims:
+            claim.update(not_verified(f"Verification failed: {error}"))
+        counts["NOT_VERIFIED"] = len(claims)
+        summary["error"] = str(error)
+        return summary
+
+    for claim, premises, offset in plans:
+
+        if not premises:
+            claim.update(not_verified(
+                "No passage in the local knowledge base addresses this claim."
+            ))
+        else:
+            scored = [
+                (premise, passage, overlap, probabilities[offset + i])
+                for i, (premise, passage, overlap) in enumerate(premises)
+            ]
+            claim.update(decide(scored))
+            claim["premises_checked"] = len(scored)
+
+        counts[claim["status"]] += 1
+
+    summary.update({
+        "available": True,
+        "method": "nli",
+        "model": nli.model_name,
+        "device": nli.device,
+        "pairs_scored": len(pairs) + len(reverse),
+        "latency_ms": round((time.perf_counter() - started) * 1000),
+    })
+
+    return summary

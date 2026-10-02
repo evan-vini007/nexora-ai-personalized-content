@@ -682,6 +682,50 @@ function renderUnderstanding(understanding, generator, cached) {
 
 /* ================= CLAIMS ================= */
 
+const STATUS_INFO = {
+    SUPPORTED: { label: "Supported", icon: "✓", css: "supported" },
+    LIKELY_SUPPORTED: { label: "Likely supported", icon: "✓", css: "likely" },
+    UNCERTAIN: { label: "Uncertain", icon: "?", css: "uncertain" },
+    CONTRADICTED: { label: "Contradicted", icon: "✕", css: "contradicted" },
+    NOT_VERIFIED: { label: "Not verified", icon: "–", css: "unverified" }
+};
+
+const STATUS_ORDER = [
+    "SUPPORTED",
+    "LIKELY_SUPPORTED",
+    "UNCERTAIN",
+    "CONTRADICTED",
+    "NOT_VERIFIED"
+];
+
+
+function claimEvidenceHtml(claim) {
+
+    const ev =
+        claim.evidence;
+
+    if (!ev) {
+        return "";
+    }
+
+    const source =
+        ev.url
+            ? `<a href="${escapeHtml(ev.url)}" target="_blank" rel="noopener noreferrer">${escapeHtml(ev.source_label)}</a>`
+            : escapeHtml(ev.source_label || "");
+
+    return `
+        <details class="claim-evidence">
+            <summary>Evidence</summary>
+            <blockquote>${escapeHtml(ev.text)}</blockquote>
+            <div class="claim-evidence-meta">
+                ${escapeHtml(ev.heading || "")} · ${source}
+            </div>
+        </details>
+    `;
+
+}
+
+
 const BLOCK_LABELS = {
     paragraph: "Text",
     list_item: "List item",
@@ -720,22 +764,71 @@ function claimItemHtml(claim) {
             BLOCK_LABELS[claim.block]
         ].filter(Boolean).join(" · ");
 
+    const info =
+        STATUS_INFO[claim.status] || STATUS_INFO.NOT_VERIFIED;
+
+    const confidence =
+        typeof claim.confidence === "number"
+            ? `<span class="claim-confidence">${Math.round(claim.confidence * 100)}% confidence</span>`
+            : "";
+
     return `
-        <li class="claim-item">
+        <li class="claim-item status-${info.css}">
             <span class="claim-id">${escapeHtml(claim.id.toUpperCase())}</span>
             <span class="claim-text">${escapeHtml(claim.text)}</span>
             <span class="claim-tags">
-                <span class="claim-status">Not yet verified</span>
+                <span class="claim-status status-${info.css}">
+                    <span aria-hidden="true">${info.icon}</span> ${info.label}
+                </span>
+                ${confidence}
                 ${tags.join("")}
                 <span class="claim-origin">${escapeHtml(origin)}</span>
             </span>
+            ${claim.reason ? `<span class="claim-reason">${escapeHtml(claim.reason)}</span>` : ""}
+            ${claimEvidenceHtml(claim)}
         </li>
     `;
 
 }
 
 
-function renderClaims(claimData) {
+function renderStatusCounts(claims, verification) {
+
+    const box =
+        document.getElementById("claimCounts");
+
+    const checked =
+        verification && verification.available;
+
+    if (!claims.length || !checked) {
+        box.innerHTML = "";
+        box.hidden = true;
+        return;
+    }
+
+    const counts = {};
+
+    claims.forEach(claim => {
+        counts[claim.status] = (counts[claim.status] || 0) + 1;
+    });
+
+    box.hidden = false;
+    box.innerHTML =
+        STATUS_ORDER
+            .filter(status => counts[status])
+            .map(status => {
+                const info = STATUS_INFO[status];
+                return `<span class="count-chip status-${info.css}">
+                            <span aria-hidden="true">${info.icon}</span>
+                            ${counts[status]} ${info.label.toLowerCase()}
+                        </span>`;
+            })
+            .join("");
+
+}
+
+
+function renderClaims(claimData, verification) {
 
     const data =
         claimData || {};
@@ -762,9 +855,17 @@ function renderClaims(claimData) {
         claims.length
             ? `${claims.length} factual claim${claims.length === 1 ? "" : "s"} ` +
               `found in ${data.sentences_considered} sentences using ${method}. ` +
-              "Each will be checked against evidence in the next step of the pipeline." +
+              (verification && verification.available
+                  ? `Each was checked against the local knowledge base with a ` +
+                    `natural-language-inference model (${verification.model}).`
+                  : `They have not been checked: ${verification?.error || "verification is unavailable"}`) +
               (data.truncated ? " Only the first claims are shown." : "")
             : "No factual claims were found in this answer.";
+
+    renderStatusCounts(
+        claims,
+        verification
+    );
 
     const box =
         document.getElementById("skippedBox");
@@ -1371,7 +1472,8 @@ function renderResults(data) {
 
 
     renderClaims(
-        data.claims
+        data.claims,
+        data.verification
     );
 
     renderEvidence(

@@ -32,14 +32,30 @@ def simple_stem(word):
     for measuring how many query terms a passage contains.
     """
 
-    for suffix, replacement in (
-        ("ies", "y"), ("sses", "ss"), ("ing", ""), ("edly", ""),
-        ("ed", ""), ("es", ""), ("s", "")
-    ):
-        if word.endswith(suffix) and len(word) - len(suffix) >= 3:
-            return word[: len(word) - len(suffix)] + replacement
+    def strip(w):
+        if w.endswith("ies") and len(w) > 4:
+            return w[:-3] + "y"
+        if w.endswith("sses"):
+            return w[:-2]
+        # "es" is a suffix only after s, x, z, ch, sh (classes, boxes);
+        # in "guarantees" or "arrives" only the "s" is.
+        if re.search(r"(s|x|z|ch|sh)es$", w) and len(w) > 4:
+            return w[:-2]
+        for suffix in ("ing", "edly", "ed"):
+            if w.endswith(suffix) and len(w) - len(suffix) >= 3:
+                return w[: -len(suffix)]
+        if w.endswith("s") and not w.endswith("ss") and len(w) > 3:
+            return w[:-1]
+        return w
 
-    return word
+    stem = strip(word)
+
+    # A final "e" is dropped so "guarantee", "guarantees" and
+    # "guaranteed" all become "guarant".
+    if stem.endswith("e") and len(stem) > 3:
+        stem = stem.rstrip("e")
+
+    return stem
 
 
 def tokenize(text):

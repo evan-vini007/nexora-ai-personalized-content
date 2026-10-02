@@ -2,6 +2,7 @@ from flask import Flask, request, jsonify, render_template
 from flask_cors import CORS
 import sys
 import os
+import threading
 
 
 # ============================================================
@@ -34,6 +35,7 @@ import evidence
 from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
+from nli import get_nli
 from hallucination import (
     detect_hallucinations,
     analyze_input_claim
@@ -66,6 +68,40 @@ app = Flask(
 CORS(app)
 
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
+
+
+# ============================================================
+# MODEL WARM-UP
+# ============================================================
+# Importing torch and loading the NLI model takes over a minute on a
+# cold start, and Ollama needs a few seconds to load the language
+# model. Doing both in the background at startup keeps that delay off
+# the first question.
+
+def warm_up_models():
+
+    def run():
+        nli = get_nli()
+        if nli is not None and nli.is_installed():
+            try:
+                nli.predict([("Nexora is starting.", "Nexora is starting.")])
+                print(f"NLI model ready on {nli.device}.")
+            except Exception as error:  # noqa: BLE001 - reported per request later
+                print("NLI warm-up failed:", error)
+
+        llm = get_backend()
+        if llm is not None and llm.is_available():
+            try:
+                llm.chat([{"role": "user", "content": "Reply with OK."}],
+                         max_tokens=2)
+                print(f"Language model {llm.model} ready.")
+            except Exception as error:  # noqa: BLE001
+                print("Language model warm-up failed:", error)
+
+    threading.Thread(target=run, name="model-warm-up", daemon=True).start()
+
+
+warm_up_models()
 
 
 # ============================================================
@@ -284,7 +320,11 @@ def process_generation(topic, preferences):
         True
     )
 
-    if not verifiable:
+    claims_were_checked = (
+        generated_content.get("verification") or {}
+    ).get("available", False)
+
+    if not verifiable and not claims_were_checked:
 
         combined_issues.append(
             generated_content.get("verification_note")
@@ -388,6 +428,9 @@ def process_generation(topic, preferences):
 
         "claims":
             generated_content.get("claims"),
+
+        "verification":
+            generated_content.get("verification"),
 
         "hallucination":
             combined_hallucination,

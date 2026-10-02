@@ -913,6 +913,94 @@
         color: var(--muted);
     }
 
+    /* Verification statuses: tinted backgrounds with dark text keep
+       every pill above 4.5:1 contrast. */
+    .status-supported { --st-bg: #e6f6ee; --st-fg: #1d6a43; --st-line: var(--green); }
+    .status-likely { --st-bg: #eef8f2; --st-fg: #2a6f4c; --st-line: #7cc6a0; }
+    .status-uncertain { --st-bg: #fff3e0; --st-fg: #8a5a12; --st-line: var(--orange); }
+    .status-contradicted { --st-bg: #fdecee; --st-fg: #a3303d; --st-line: var(--red); }
+    .status-unverified { --st-bg: #f1eff6; --st-fg: #5f5a74; --st-line: #c9c3da; }
+
+    .claim-item[class*="status-"] {
+        border-left: 3px solid var(--st-line);
+    }
+
+    .claim-status[class*="status-"] {
+        background: var(--st-bg);
+        color: var(--st-fg);
+    }
+
+    .claim-confidence {
+        font-size: 12px;
+        font-weight: 700;
+        color: #322c45;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .claim-reason {
+        grid-column: 2;
+        font-size: 12.5px;
+        line-height: 1.55;
+        color: var(--muted);
+    }
+
+    .claim-evidence {
+        grid-column: 2;
+        font-size: 12.5px;
+    }
+
+    .claim-evidence summary {
+        cursor: pointer;
+        font-weight: 600;
+        color: var(--purple-dark);
+        width: fit-content;
+    }
+
+    .claim-evidence summary:focus-visible {
+        outline: none;
+        box-shadow: var(--focus-ring);
+        border-radius: 6px;
+    }
+
+    .claim-evidence blockquote {
+        margin: 6px 0 4px;
+        padding: 8px 12px;
+        border-left: 3px solid var(--st-line, var(--purple));
+        background: #faf8ff;
+        border-radius: 0 8px 8px 0;
+        color: #4a4560;
+        line-height: 1.55;
+    }
+
+    .claim-evidence-meta {
+        color: var(--muted);
+        font-size: 12px;
+    }
+
+    .claim-evidence-meta a {
+        color: var(--purple-dark);
+    }
+
+    .claim-counts {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-bottom: 14px;
+    }
+
+    .claim-counts[hidden] {
+        display: none;
+    }
+
+    .count-chip {
+        font-size: 12.5px;
+        font-weight: 700;
+        border-radius: 20px;
+        padding: 4px 11px;
+        background: var(--st-bg);
+        color: var(--st-fg);
+    }
+
     .skipped-box {
         margin-top: 14px;
         font-size: 13px;

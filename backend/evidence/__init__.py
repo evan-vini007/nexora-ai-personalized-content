@@ -75,8 +75,10 @@ def sync_knowledge(store, knowledge_dir=None):
     return report
 
 
-def search(query, k=5):
-    return get_store().search(query, k=k)
+def search(query, k=5, min_coverage=None):
+    if min_coverage is None:
+        return get_store().search(query, k=k)
+    return get_store().search(query, k=k, min_coverage=min_coverage)
 
 
 __all__ = [

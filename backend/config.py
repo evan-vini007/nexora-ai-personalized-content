@@ -27,6 +27,17 @@ INDEX_PATH = _env(
 # Passages retrieved per question and given to the model.
 EVIDENCE_PER_QUESTION = int(_env("NEXORA_EVIDENCE_PER_QUESTION", "4"))
 
+# Claim verification (natural language inference).
+NLI_ENABLED = _env("NEXORA_NLI_ENABLED", "1") == "1"
+
+NLI_MODEL_DIR = _env(
+    "NEXORA_NLI_MODEL_DIR",
+    os.path.join(ROOT_DIR, "models", "nli-deberta-v3-base-mnli-fever-anli")
+)
+
+# "auto" uses the GPU when one is available, else the CPU.
+NLI_DEVICE = _env("NEXORA_NLI_DEVICE", "auto")
+
 # Upload limit for user documents.
 MAX_UPLOAD_BYTES = int(_env("NEXORA_MAX_UPLOAD_BYTES", str(2 * 1024 * 1024)))
 
