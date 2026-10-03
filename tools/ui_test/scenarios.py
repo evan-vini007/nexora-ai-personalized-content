@@ -57,6 +57,12 @@ async def nav(page, view):
     await asyncio.sleep(0.3)
 
 
+async def expand_recent(page):
+    if await page.eval("document.getElementById('recentToggle').getAttribute('aria-expanded') !== 'true'"):
+        await page.click("#recentToggle")
+        await asyncio.sleep(0.2)
+
+
 async def confirm_dialog(page, accept=True):
     await page.wait_for("document.getElementById('confirmDialog').open")
     await page.click('#confirmDialog button[value="confirm"]' if accept else '#confirmDialog button[value="cancel"]')
@@ -79,7 +85,40 @@ async def main():
         # ---- defaults and empty states ---------------------------------
         check("opens on Question Generation", await page.eval("location.hash") == "#/ask"
               and await page.visible("#view-ask"))
-        check("sidebar recent list empty state", await page.visible("#recentEmpty"))
+        check("Recent questions collapsed by default",
+              not await page.visible("#recentBody")
+              and await page.eval("document.getElementById('recentToggle').getAttribute('aria-expanded')") == "false")
+        await page.click("#recentToggle")
+        await asyncio.sleep(0.2)
+        check("Recent questions expands on click",
+              await page.visible("#recentBody") and await page.visible("#recentEmpty"))
+        await page.click("#recentToggle")
+        await asyncio.sleep(0.2)
+        check("Recent questions collapses again", not await page.visible("#recentBody"))
+        await page.click("#sbCollapse")
+        await asyncio.sleep(0.3)
+        await page.click("#sbCollapse")
+        await asyncio.sleep(0.3)
+        check("Recent questions state independent of sidebar collapse",
+              not await page.visible("#recentBody"))
+        await expand_recent(page)
+
+        check("no Settings in the sidebar", not await page.eval("!!document.querySelector('[data-nav=\"settings\"]')")
+              and await page.visible('.sb-nav [data-nav="about"]'))
+        check("promotional badge removed",
+              "AI-powered personalized learning" not in (await page.text("#view-ask")))
+        check("personalization visible without clicking",
+              await page.visible('.option[data-group="level"]') and await page.visible('.option[data-group="interest"]')
+              and not await page.eval("!!document.querySelector('#prefsBox summary, details#prefsBox')"))
+        gradient = await page.eval("[getComputedStyle(document.getElementById('generateBtn')).backgroundImage,"
+                                   " getComputedStyle(document.getElementById('generateBtn')).color,"
+                                   " getComputedStyle(document.getElementById('generateBtn')).borderRadius]")
+        check("Generate uses the green gradient pill with dark text",
+              "linear-gradient" in gradient[0] and "67, 189, 117" in gradient[0] and "35, 139, 80" in gradient[0]
+              and gradient[1] == "rgb(17, 17, 17)" and float(gradient[2].replace("px", "")) > 100, gradient)
+        sizes = await page.eval("[parseFloat(getComputedStyle(document.querySelector('.sb-item[data-nav]')).fontSize),"
+                                " parseFloat(getComputedStyle(document.getElementById('topic')).fontSize)]")
+        check("sidebar text smaller than the question input", sizes[0] < sizes[1], sizes)
 
         await nav(page, "hallucination")
         check("hallucination empty state without a selection",
@@ -154,6 +193,7 @@ async def main():
 
         # ---- open an old interaction from the sidebar ------------------
         await nav(page, "reliability")
+        await expand_recent(page)
         await page.click(f'.recent-item[data-id="{first}"] .recent-open')
         await page.wait_for(f"location.hash.includes('{first}')")
         await asyncio.sleep(0.4)
@@ -219,6 +259,7 @@ async def main():
               and await page.eval("document.querySelectorAll('#recentList .recent-item').length") == 1)
 
         # deleting the selected interaction clears the analysis pages
+        await expand_recent(page)
         await page.click(f'.recent-item[data-id="{first}"] .recent-open')
         await asyncio.sleep(0.6)
         await page.click(f'.recent-item[data-id="{first}"] .recent-delete')
@@ -272,21 +313,35 @@ async def main():
         check("sidebar expands again",
               await page.eval("document.getElementById('sidebar').getBoundingClientRect().width") > 250)
 
-        # ---- settings ------------------------------------------------------
-        await nav(page, "settings")
-        await page.wait_for("!document.querySelector('#systemInfo').innerText.includes('Loading')")
-        await page.click('[data-setting="level"] [data-value="intermediate"]')
-        await page.click('[data-setting="style"] [data-value="practical"]')
-        await page.click('[data-setting="interests"] [data-value="Python"]')
-        await page.click("#saveSettingsBtn")
+        # ---- default personalization (on the question page) --------------
+        await nav(page, "ask")
+        await page.click('.option[data-group="level"][data-value="intermediate"]')
+        await page.click('.option[data-group="style"][data-value="practical"]')
+        await page.click('.option[data-group="interest"][data-value="Python"]')
+        await page.click("#saveDefaultsBtn")
         await asyncio.sleep(0.3)
-        check("settings saved", "Saved" in await page.text("#settingsStatus"))
-        await page.screenshot(os.path.join(SHOTS, "08-settings.png"), full=True)
+        check("Save as default confirms", "Saved" in await page.text("#defaultsStatus"))
         await page.reload()
         await asyncio.sleep(0.8)
         dna = await page.text("#dnaText")
         check("saved defaults applied after reopening",
               "Intermediate" in dna and "Practical" in dna and "Python" in dna, dna)
+
+        # ---- About with the installation panel ----------------------------
+        await nav(page, "about")
+        await page.wait_for("!document.querySelector('#systemInfo').innerText.includes('Loading')")
+        about = await page.text("#view-about")
+        check("About shows the installation panel",
+              all(k in about for k in ("This installation", "Answer model", "Claim verifier",
+                                        "Knowledge base", "Code execution", "Saved history")), about[:300])
+        check("About explanatory sections removed",
+              "How an answer is produced" not in about and "What the results mean" not in about)
+        await page.screenshot(os.path.join(SHOTS, "08-about.png"))
+        await page.goto(BASE + "#/settings")
+        await page.reload()
+        await asyncio.sleep(0.8)
+        check("old Settings links open About",
+              await page.eval("location.hash") == "#/about" and await page.visible("#view-about"))
 
         # ---- error handling -------------------------------------------------
         await page.eval("""(() => {
@@ -318,6 +373,7 @@ async def main():
         })()""")
         await page.eval("NexoraApp.refreshRecent()")
         await asyncio.sleep(0.4)
+        await expand_recent(page)
         check("history API failure shown in the sidebar",
               "History unavailable" in await page.text("#recentEmpty"))
         await page.eval("window.fetch = window.__realFetch; NexoraApp.refreshRecent()")

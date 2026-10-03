@@ -4,7 +4,8 @@
    Pages, sidebar, the selected interaction and history.
 
    - Pages are sections of the same document, chosen by the URL hash:
-       #/ask  #/hallucination  #/reliability  #/history  #/settings  #/about
+       #/ask  #/hallucination  #/reliability  #/history  #/about
+     (#/settings, from older links, opens About.)
      A selected interaction travels in the hash too (#/reliability?id=…),
      so a refresh or a shared link reopens the same answer.
    - Exactly one interaction is selected at a time. Rendering it fills
@@ -21,7 +22,6 @@ const NexoraApp = (() => {
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
         history: "History",
-        settings: "Settings",
         about: "About NEXORA"
     };
 
@@ -184,12 +184,13 @@ const NexoraApp = (() => {
 
     function parseHash() {
 
-        const raw = location.hash.replace(/^#\/?/, "");
+        const raw = location.hash.replace(/^#\/?/, "").replace(/^settings\b/, "about");
         const [path, query = ""] = raw.split("?");
         const view = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : "ask";
         const id = new URLSearchParams(query).get("id");
 
-        return { view, id: id && /^[0-9a-f]{32}$/.test(id) ? id : null, known: path in VIEWS };
+        const legacy = /^#\/?settings\b/.test(location.hash);
+        return { view, id: id && /^[0-9a-f]{32}$/.test(id) ? id : null, known: path in VIEWS && !legacy };
 
     }
 
@@ -237,8 +238,8 @@ const NexoraApp = (() => {
         if (view === "history") {
             loadHistoryPage();
         }
-        else if (view === "settings") {
-            loadSettingsPage();
+        else if (view === "about") {
+            loadAboutPage();
         }
 
         closeDrawer();
@@ -712,6 +713,7 @@ const NexoraApp = (() => {
             list.innerHTML = body.items.map(recentItemHtml).join("");
             $("recentEmpty").textContent = "Your questions will appear here.";
             $("recentEmpty").hidden = body.items.length > 0;
+            $("recentCount").textContent = body.total ? String(body.total) : "";
             $("clearHistorySidebar").hidden = body.total === 0;
             $("clearHistoryBtn").hidden = body.total === 0;
         }
@@ -759,8 +761,8 @@ const NexoraApp = (() => {
         if (app.view === "history") {
             loadHistoryPage();
         }
-        if (app.view === "settings") {
-            loadSettingsPage();
+        if (app.view === "about") {
+            loadAboutPage();
         }
 
     }
@@ -796,8 +798,8 @@ const NexoraApp = (() => {
         if (app.view === "history") {
             loadHistoryPage();
         }
-        if (app.view === "settings") {
-            loadSettingsPage();
+        if (app.view === "about") {
+            loadAboutPage();
         }
 
     }
@@ -910,29 +912,12 @@ const NexoraApp = (() => {
     }
 
 
-    /* ================= SETTINGS ================= */
+    /* ================= DEFAULT PERSONALIZATION ================= */
 
+    // The personalization controls are always on the Question Generation
+    // page; "Save as default" remembers the current choices in this
+    // browser so the next session starts with them.
     const DEFAULTS_KEY = "nexora.defaults";
-
-    function readSettingsForm() {
-        const value = group => Array.from(
-            document.querySelectorAll(`[data-setting="${group}"] .setting-option.active`)
-        ).map(b => b.dataset.value);
-        return { level: value("level")[0], style: value("style")[0], interests: value("interests") };
-    }
-
-    function fillSettingsForm(defaults) {
-        document.querySelectorAll("[data-setting]").forEach(group => {
-            const key = group.dataset.setting;
-            group.querySelectorAll(".setting-option").forEach(button => {
-                const active = key === "interests"
-                    ? (defaults.interests || []).includes(button.dataset.value)
-                    : defaults[key] === button.dataset.value;
-                button.classList.toggle("active", active);
-                button.setAttribute("aria-pressed", String(active));
-            });
-        });
-    }
 
     // Applies preferences to the Question Generation page (the same
     // buttons the reader would click).
@@ -962,24 +947,36 @@ const NexoraApp = (() => {
 
     }
 
-    function currentDefaults() {
-        return store.get(DEFAULTS_KEY, null) ||
-            { level: state.level, style: state.style, interests: state.interests.slice() };
+    let defaultsTimer = null;
+
+    function saveDefaults() {
+
+        const saved = store.set(DEFAULTS_KEY, {
+            level: state.level, style: state.style, interests: state.interests.slice()
+        });
+        const status = $("defaultsStatus");
+        status.textContent = saved
+            ? "Saved as your default"
+            : "Could not save: this browser blocks local storage";
+        clearTimeout(defaultsTimer);
+        defaultsTimer = setTimeout(() => { status.textContent = ""; }, 4000);
+
     }
 
-    async function loadSettingsPage() {
 
-        fillSettingsForm(currentDefaults());
-        $("settingsStatus").textContent = "";
+    /* ================= ABOUT: THIS INSTALLATION ================= */
+
+    async function loadAboutPage() {
 
         const info = $("systemInfo");
+        const rows = [];
 
         try {
             const health = await api("/health");
             const llm = health.llm || {};
             const verifier = health.verifier || {};
             const knowledge = health.knowledge || {};
-            const rows = [
+            rows.push(
                 ["Answer model", llm.available ? `${llm.model} (${llm.backend}), available`
                     : `${llm.model || llm.backend} — not available, rule-based answers are used`],
                 ["Claim verifier", verifier.installed
@@ -990,61 +987,22 @@ const NexoraApp = (() => {
                 ["Code execution", health.code_execution
                     ? "On — code in answers is run in a temporary folder with a time limit"
                     : "Off — code is only syntax-checked"]
-            ];
-            info.innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("");
+            );
         }
         catch (error) {
-            info.innerHTML = `<dt>Status</dt><dd>Server not reachable: ${escapeHtml(error.message)}</dd>`;
+            rows.push(["Status", `Server not reachable: ${error.message}`]);
         }
 
         try {
             const body = await api("/history?limit=1");
-            $("settingsHistoryText").textContent =
-                `${plural(body.total, "question")} with ${body.total === 1 ? "its analysis is" : "their analyses are"} ` +
-                "stored in data/history.db on this computer.";
-            $("clearHistorySettings").disabled = body.total === 0;
+            rows.push(["Saved history", `${plural(body.total, "question")} with ` +
+                `${body.total === 1 ? "its analysis" : "their analyses"}, in data/history.db on this computer`]);
         }
         catch (error) {
-            $("settingsHistoryText").textContent = `History unavailable: ${error.message}`;
+            rows.push(["Saved history", `unavailable: ${error.message}`]);
         }
 
-    }
-
-    function bindSettings() {
-
-        document.querySelectorAll("[data-setting]").forEach(group => {
-            group.addEventListener("click", event => {
-                const button = event.target.closest(".setting-option");
-                if (!button) {
-                    return;
-                }
-                if (group.dataset.setting === "interests") {
-                    button.classList.toggle("active");
-                }
-                else {
-                    group.querySelectorAll(".setting-option").forEach(b => b.classList.remove("active"));
-                    button.classList.add("active");
-                }
-                group.querySelectorAll(".setting-option").forEach(b =>
-                    b.setAttribute("aria-pressed", String(b.classList.contains("active"))));
-                $("settingsStatus").textContent = "";
-            });
-        });
-
-        $("saveSettingsBtn").addEventListener("click", () => {
-            const defaults = readSettingsForm();
-            const saved = store.set(DEFAULTS_KEY, defaults);
-            $("settingsStatus").textContent = saved
-                ? "Saved. New sessions start with these choices."
-                : "Could not save: this browser blocks local storage.";
-        });
-
-        $("applySettingsBtn").addEventListener("click", () => {
-            applyPreferences(readSettingsForm());
-            $("settingsStatus").textContent = "Applied to Question Generation.";
-        });
-
-        $("clearHistorySettings").addEventListener("click", clearHistory);
+        info.innerHTML = rows.map(([k, v]) => `<dt>${escapeHtml(k)}</dt><dd>${escapeHtml(v)}</dd>`).join("");
 
     }
 
@@ -1125,6 +1083,13 @@ const NexoraApp = (() => {
         });
 
         $("recentList").addEventListener("click", handleListClick);
+
+        // Independent of the sidebar's own collapse button.
+        $("recentToggle").addEventListener("click", () => {
+            const open = $("recentToggle").getAttribute("aria-expanded") !== "true";
+            $("recentToggle").setAttribute("aria-expanded", String(open));
+            $("recentBody").hidden = !open;
+        });
         $("historyList").addEventListener("click", handleListClick);
 
         $("clearHistorySidebar").addEventListener("click", clearHistory);
@@ -1145,7 +1110,7 @@ const NexoraApp = (() => {
     function start() {
 
         bindShell();
-        bindSettings();
+        $("saveDefaultsBtn").addEventListener("click", saveDefaults);
 
         setCollapsed(store.get(SIDEBAR_KEY, false) === true);
 

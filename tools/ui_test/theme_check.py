@@ -2,8 +2,8 @@
 
 For every page (with an answer selected) and several screen sizes:
   - every visible element's computed text, background and border
-    colours are collected; any colour with a purple/violet hue (the
-    previous theme) is reported;
+    colours are collected; any colour with a purple, violet or berry hue
+    (the previous themes) is reported;
   - text contrast against the nearest opaque background is measured
     (WCAG; 4.5:1 for normal text, 3:1 for large or bold-large text);
   - horizontal overflow is checked.
@@ -35,7 +35,7 @@ AUDIT_JS = r"""
     return .2126*f(r) + .7152*f(g) + .0722*f(b); };
   const bgOf = el => { while (el) { const c = parse(getComputedStyle(el).backgroundColor);
       if (c && c.a > 0.9) return c; el = el.parentElement; } return {r:255,g:255,b:255,a:1}; };
-  const purple = c => { if (!c || c.a < 0.05) return false; const x = hsl(c); return x.s > 0.25 && x.h >= 245 && x.h <= 300; };
+  const purple = c => { if (!c || c.a < 0.05) return false; const x = hsl(c); return x.s > 0.25 && x.h >= 245 && x.h <= 345; };
   const out = {purple: [], contrast: [], checked: 0};
   for (const el of document.querySelectorAll('body *')) {
     const r = el.getBoundingClientRect(); const st = getComputedStyle(el);
@@ -79,7 +79,7 @@ async def main():
 
         for width, height, mobile in ((1400, 900, False), (1024, 768, False), (820, 1180, False), (390, 844, True)):
             await page.viewport(width, height, mobile=mobile)
-            for view in ("ask", "hallucination", "reliability", "history", "settings", "about"):
+            for view in ("ask", "hallucination", "reliability", "history", "about"):
                 if width <= 900:
                     await page.click("#menuBtn")
                     await asyncio.sleep(0.4)

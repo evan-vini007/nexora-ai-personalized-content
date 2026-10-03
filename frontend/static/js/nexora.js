@@ -2091,8 +2091,8 @@ const RISK_GAUGE_COLOR = {
     LOW: "#238653",
     MEDIUM: "#D99128",
     HIGH: "#D94A55",
-    INSUFFICIENT_EVIDENCE: "#B5A3AE",
-    UNVERIFIED: "#B5A3AE"
+    INSUFFICIENT_EVIDENCE: "#A3ABA5",
+    UNVERIFIED: "#A3ABA5"
 };
 
 const RISK_LABEL = {
@@ -2134,7 +2134,7 @@ function renderGauge(reliability) {
         typeof score === "number" ? Math.max(0, Math.min(100, score)) : 0;
 
     fill.setAttribute("stroke-dasharray", `${value} 100`);
-    fill.style.setProperty("--gauge-color", RISK_GAUGE_COLOR[risk] || "#963B60");
+    fill.style.setProperty("--gauge-color", RISK_GAUGE_COLOR[risk] || "#238B50");
     fill.style.visibility = value > 0 ? "visible" : "hidden";
 
     document.getElementById("gaugeValue").textContent =

@@ -84,6 +84,8 @@ async def main():
         await nav(page, "ask")
         await start_question(page, "Solve 2x + 3 = 11.")
         await asyncio.sleep(2)
+        await page.click("#recentToggle")
+        await asyncio.sleep(0.2)
         await page.click(f'.recent-item[data-id="{first}"] .recent-open')
         await asyncio.sleep(1)
         check("real: old answer opens during a generation",

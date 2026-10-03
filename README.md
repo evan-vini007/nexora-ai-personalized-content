@@ -38,11 +38,11 @@ feature:
 
 | Page | What it shows |
 |---|---|
-| **Question Generation** (start page) | Question box, personalization (level, style, interests), the live pipeline while an answer is produced, the answer, and a short summary linking to the analysis pages |
+| **Question Generation** (start page) | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer, and a short summary linking to the analysis pages |
 | **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
 | **History** | Every saved question, newest first, with search, open (on any page), delete and clear-all with confirmation |
-| **Settings** / **About** | Default personalization (saved in the browser), what the running installation uses, how the checks work |
+| **About** | What NEXORA is, and *This installation*: the answer model, verifier, knowledge base, code execution and saved history of the running server |
 
 All pages show the same **selected interaction**. It is part of the URL
 (`#/reliability?id=…`), so switching pages, refreshing or reopening the
@@ -50,7 +50,7 @@ browser shows the same answer. Opening a saved question shows exactly
 what was produced then; nothing is regenerated.
 
 **History** is saved by the server in `data/history.db` (SQLite), once
-per completed answer, with the full analysis. The sidebar's recent
+per completed answer, with the full analysis. The sidebar's (collapsible) recent
 questions and the History page read the same data.
 
 | Endpoint | |
