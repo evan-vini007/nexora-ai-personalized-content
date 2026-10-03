@@ -390,3 +390,58 @@ def test_nli_moves_to_cpu_when_the_gpu_is_out_of_memory():
 
     assert model.predict([("a", "b")])[0]["entailment"] == 1.0
     assert calls == ["cuda", "cpu"]
+
+
+def test_nli_warm_up_and_requests_never_share_the_tokenizer():
+    # The start-up warm-up and the first request run in different
+    # threads; the fast tokenizer fails ("Already borrowed") if both
+    # use it at once.
+    import contextlib
+    import threading
+    import time
+    from types import SimpleNamespace
+
+    from nli import NLIModel
+
+    model = NLIModel("unused", max_length=128)
+    model.model = lambda **encoded: None
+    model.device = "cpu"
+    model._torch = SimpleNamespace(inference_mode=contextlib.nullcontext)
+    model.load = lambda: None
+    users = []
+
+    class Batch(dict):
+        def to(self, device):
+            return self
+
+    def tokenizer(*args, **kwargs):
+        users.append(1)
+        assert len(users) == 1, "tokenizer used by two threads at once"
+        time.sleep(0.05)
+        users.pop()
+        return Batch()
+
+    model.tokenizer = tokenizer
+
+    def fake_predict(pairs):
+        model.tokenizer(pairs)
+        return [{"entailment": 1.0, "neutral": 0.0, "contradiction": 0.0}]
+
+    model._predict = fake_predict
+    errors = []
+
+    def run(task):
+        try:
+            task()
+        except AssertionError as error:
+            errors.append(error)
+
+    threads = [threading.Thread(target=run, args=(model.warm_up,))]
+    threads += [threading.Thread(target=run, args=(lambda: model.predict([("a", "b")]),))
+                for _ in range(3)]
+    for thread in threads:
+        thread.start()
+    for thread in threads:
+        thread.join()
+
+    assert errors == []

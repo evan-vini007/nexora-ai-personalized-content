@@ -40,6 +40,10 @@ class NLIModel:
         self.labels = None
         self.load_ms = 0
         self._lock = threading.Lock()
+        # The tokenizer and model are used by one thread at a time: the
+        # start-up warm-up and the first request can overlap, and the
+        # fast tokenizer fails ("Already borrowed") when shared.
+        self._use_lock = threading.Lock()
 
     @property
     def model_name(self):
@@ -139,14 +143,15 @@ class NLIModel:
 
         self.load()
 
-        try:
-            return self._predict(pairs)
-        except RuntimeError as error:
-            if "out of memory" not in str(error).lower() or self.device == "cpu":
-                raise
-            print("NLI: GPU out of memory, continuing on the CPU.")
-            self.move_to_cpu()
-            return self._predict(pairs)
+        with self._use_lock:
+            try:
+                return self._predict(pairs)
+            except RuntimeError as error:
+                if "out of memory" not in str(error).lower() or self.device == "cpu":
+                    raise
+                print("NLI: GPU out of memory, continuing on the CPU.")
+                self.move_to_cpu()
+                return self._predict(pairs)
 
     def _predict(self, pairs):
 
@@ -190,16 +195,18 @@ class NLIModel:
         torch = self._torch
 
         for length in range(PAD_MULTIPLE, self.max_length + 1, PAD_MULTIPLE):
-            encoded = self.tokenizer(
-                ["warm up"] * self.batch_size,
-                ["warm up"] * self.batch_size,
-                padding="max_length",
-                max_length=length,
-                return_tensors="pt"
-            ).to(self.device)
+            # Locked per length, so a request waits for one step at most.
+            with self._use_lock:
+                encoded = self.tokenizer(
+                    ["warm up"] * self.batch_size,
+                    ["warm up"] * self.batch_size,
+                    padding="max_length",
+                    max_length=length,
+                    return_tensors="pt"
+                ).to(self.device)
 
-            with torch.inference_mode():
-                self.model(**encoded)
+                with torch.inference_mode():
+                    self.model(**encoded)
 
 
 _nli = None
