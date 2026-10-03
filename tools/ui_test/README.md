@@ -8,6 +8,7 @@ never touched.
 ```bash
 python tools/ui_test/scenarios.py     # fast: rule-based answers, verifier off (about 2 min)
 python tools/ui_test/real_models.py   # the real models (Ollama + verifier), about 5 min
+python tools/ui_test/theme_check.py   # colours, text contrast and overflow on every page at 4 sizes
 ```
 
 Screenshots are written to `tools/ui_test/shots/`. Set

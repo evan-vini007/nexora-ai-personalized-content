@@ -2088,11 +2088,11 @@ function renderInputClaimAnalysis(data) {
 /* ================= RELIABILITY PANEL ================= */
 
 const RISK_GAUGE_COLOR = {
-    LOW: "#237a4f",
-    MEDIUM: "#e8a33d",
-    HIGH: "#cf4456",
-    INSUFFICIENT_EVIDENCE: "#a79bc8",
-    UNVERIFIED: "#a79bc8"
+    LOW: "#238653",
+    MEDIUM: "#D99128",
+    HIGH: "#D94A55",
+    INSUFFICIENT_EVIDENCE: "#B5A3AE",
+    UNVERIFIED: "#B5A3AE"
 };
 
 const RISK_LABEL = {
@@ -2134,7 +2134,7 @@ function renderGauge(reliability) {
         typeof score === "number" ? Math.max(0, Math.min(100, score)) : 0;
 
     fill.setAttribute("stroke-dasharray", `${value} 100`);
-    fill.style.setProperty("--gauge-color", RISK_GAUGE_COLOR[risk] || "#7657d9");
+    fill.style.setProperty("--gauge-color", RISK_GAUGE_COLOR[risk] || "#963B60");
     fill.style.visibility = value > 0 ? "visible" : "hidden";
 
     document.getElementById("gaugeValue").textContent =
@@ -2588,12 +2588,15 @@ function renderResults(data) {
         reliability.claims_checked ?? 0;
 
 
-    document.getElementById(
-        "reliabilityScore"
-    ).textContent =
+    const scoreBox =
+        document.getElementById("reliabilityScore");
+
+    scoreBox.textContent =
         isVerified
             ? reliabilityScore
-            : "—";
+            : "No score";
+
+    scoreBox.classList.toggle("score-none", !isVerified);
 
 
     setRiskBadge(
