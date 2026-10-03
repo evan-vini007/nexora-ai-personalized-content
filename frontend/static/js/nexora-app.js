@@ -18,7 +18,7 @@
 const NexoraApp = (() => {
 
     const VIEWS = {
-        ask: "Question Generation",
+        ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
         history: "History",
