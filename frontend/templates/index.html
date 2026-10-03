@@ -332,7 +332,7 @@
                         </div>
 
                         <div class="options" role="group" aria-labelledby="levelLabel">
-                            <button class="option active" data-group="level" data-value="beginner">Beginner</button>
+                            <button class="option active" data-group="level" data-value="beginner">Simple</button>
                             <button class="option" data-group="level" data-value="intermediate">Intermediate</button>
                             <button class="option" data-group="level" data-value="advanced">Advanced</button>
                         </div>
@@ -488,7 +488,11 @@
 
                         <div class="card answer-card">
 
-                            <h3>Personalized Answer</h3>
+                            <div class="answer-head">
+                                <h3>Personalized Answer</h3>
+                                <div class="level-switch" data-level-switch role="tablist" aria-label="Explanation level"></div>
+                            </div>
+                            <p class="level-status" data-level-status role="status" aria-live="polite"></p>
 
                             <div id="answerCheckBanner" class="check-banner" role="alert" hidden></div>
 
@@ -632,6 +636,11 @@
                     <div class="context-label">Question</div>
                     <div class="context-question" data-context-question></div>
                     <div class="context-meta" data-context-meta></div>
+                    <div class="context-levels">
+                        <span class="context-levels-label">Showing the analysis of</span>
+                        <div class="level-switch" data-level-switch role="tablist" aria-label="Explanation level"></div>
+                    </div>
+                    <p class="level-status" data-level-status role="status" aria-live="polite"></p>
                     <details class="context-answer">
                         <summary>Show the answer that was checked</summary>
                         <div id="hdAnswer" class="answer-body"></div>
@@ -822,6 +831,11 @@
                     <div class="context-label">Question</div>
                     <div class="context-question" data-context-question></div>
                     <div class="context-meta" data-context-meta></div>
+                    <div class="context-levels">
+                        <span class="context-levels-label">Showing the analysis of</span>
+                        <div class="level-switch" data-level-switch role="tablist" aria-label="Explanation level"></div>
+                    </div>
+                    <p class="level-status" data-level-status role="status" aria-live="polite"></p>
                 </div>
 
                 <div class="rel-grid">

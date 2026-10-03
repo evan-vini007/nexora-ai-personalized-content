@@ -13,13 +13,13 @@ HERE = os.path.dirname(__file__)
 SHOTS = os.path.join(HERE, "shots")
 os.makedirs(SHOTS, exist_ok=True)
 PY = sys.executable
-BASE = "http://127.0.0.1:5001/"
+BASE = f"http://127.0.0.1:{os.environ.get('NEXORA_TEST_PORT', '5001')}/"
 
 
-def start_server(history_db, real=False):
+def start_server(history_db, real=False, env=None):
     log = open(os.path.join(HERE, "server.log"), "w")
     process = subprocess.Popen([PY, os.path.join(HERE, "server.py"), history_db] + (["real"] if real else []),
-                               stdout=log, stderr=subprocess.STDOUT)
+                               stdout=log, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})})
     for _ in range(300):
         try:
             urllib.request.urlopen(BASE + "health", timeout=2)

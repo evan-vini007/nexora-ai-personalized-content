@@ -74,19 +74,14 @@ def _summary_row(row):
     return item
 
 
-def save(result):
-    """
-    Stores one completed interaction (the body returned to the client)
-    and returns {"id", "created_at"}.
-    """
+def _summary(result):
+    """The list/search columns of an interaction (its selected level)."""
 
     reliability = result.get("reliability") or {}
     preferences = result.get("preferences") or {}
     claims = (result.get("claims") or {}).get("claims", [])
 
-    record = {
-        "id": uuid.uuid4().hex,
-        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+    return {
         "question": str(result.get("topic", "")).strip(),
         "level": preferences.get("level"),
         "style": preferences.get("style"),
@@ -101,6 +96,19 @@ def save(result):
         "contradicted": sum(1 for c in claims if c.get("status") == "CONTRADICTED"),
     }
 
+
+def save(result):
+    """
+    Stores one interaction (the body returned to the client) and returns
+    {"id", "created_at"}.
+    """
+
+    record = {
+        "id": uuid.uuid4().hex,
+        "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        **_summary(result),
+    }
+
     stored = {**result, "interaction_id": record["id"], "created_at": record["created_at"]}
 
     with _lock, _connect() as connection:
@@ -111,6 +119,30 @@ def save(result):
         )
 
     return {"id": record["id"], "created_at": record["created_at"]}
+
+
+def update(interaction_id, result):
+    """
+    Replaces the stored result of an existing interaction (more learning
+    levels finished). Its id and creation time stay the same.
+    Returns False if the interaction no longer exists (it was deleted
+    meanwhile; it is not recreated).
+    """
+
+    summary = _summary(result)
+
+    with _lock, _connect() as connection:
+        row = connection.execute(
+            "SELECT created_at FROM interactions WHERE id = ?", (interaction_id,)
+        ).fetchone()
+        if row is None:
+            return False
+        stored = {**result, "interaction_id": interaction_id, "created_at": row["created_at"]}
+        connection.execute(
+            f"UPDATE interactions SET {', '.join(f'{k} = ?' for k in summary)}, result = ? WHERE id = ?",
+            (*summary.values(), json.dumps(stored, ensure_ascii=False), interaction_id),
+        )
+    return True
 
 
 def list_interactions(query="", limit=MAX_LIST):

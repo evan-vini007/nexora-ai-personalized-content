@@ -37,6 +37,8 @@ const NexoraApp = (() => {
         pending: null,      // { question }: a generation in progress
         live: false,        // the pages are showing that generation
         cache: new Map(),   // id -> saved result (this session)
+        level: null,        // learning level being viewed
+        rendering: null,    // whole interaction while one level renders
         firstRoute: true
     };
 
@@ -187,15 +189,27 @@ const NexoraApp = (() => {
         const raw = location.hash.replace(/^#\/?/, "").replace(/^settings\b/, "about");
         const [path, query = ""] = raw.split("?");
         const view = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : "ask";
-        const id = new URLSearchParams(query).get("id");
+        const params = new URLSearchParams(query);
+        const id = params.get("id");
+        const level = params.get("level");
 
         const legacy = /^#\/?settings\b/.test(location.hash);
-        return { view, id: id && /^[0-9a-f]{32}$/.test(id) ? id : null, known: path in VIEWS && !legacy };
+        return {
+            view,
+            id: id && /^[0-9a-f]{32}$/.test(id) ? id : null,
+            level: LEVELS.includes(level) ? level : null,
+            known: path in VIEWS && !legacy
+        };
 
     }
 
-    function hashFor(view, id = app.current && app.current.id) {
-        return `#/${view}` + (id && SELECTION_VIEWS.includes(view) ? `?id=${id}` : "");
+    // The selected interaction and the level being viewed travel in the
+    // hash, so a refresh or a shared link shows the same answer.
+    function hashFor(view, id = app.current && app.current.id, level = app.level) {
+        if (!(id && SELECTION_VIEWS.includes(view))) {
+            return `#/${view}`;
+        }
+        return `#/${view}?id=${id}` + (level ? `&level=${level}` : "");
     }
 
     function setHash(view, replace = true) {
@@ -223,7 +237,7 @@ const NexoraApp = (() => {
 
     async function route() {
 
-        const { view, id, known } = parseHash();
+        const { view, id, level, known } = parseHash();
 
         if (!known) {
             setHash(view);
@@ -232,7 +246,10 @@ const NexoraApp = (() => {
         showView(view);
 
         if (id && (!app.current || app.current.id !== id)) {
-            await openInteraction(id, { stay: true });
+            await openInteraction(id, { stay: true, level });
+        }
+        else if (id && level && level !== app.level) {
+            selectLevel(level, { updateHash: false });
         }
 
         if (view === "history") {
@@ -289,6 +306,273 @@ const NexoraApp = (() => {
     }
 
 
+    /* ================= LEARNING LEVELS ================= */
+    /*
+     * One interaction holds up to three answers (see backend
+     * multilevel.py). Each has its own claims, verification, corrections,
+     * checks and reliability. Switching level renders the chosen
+     * answer's saved data on every page; nothing is requested again.
+     */
+
+    const LEVEL_FIELDS = [
+        "generator", "claims", "verification", "consistency", "correction", "checks",
+        "reliability", "reliability_score", "verification_confidence", "risk_level"
+    ];
+
+    // The level an interaction opens at.
+    function defaultLevel(data) {
+        if (data.variants) {
+            return data.selected_level || data.preferred_level;
+        }
+        return (data.content && data.content.level) || (data.preferences || {}).level || "beginner";
+    }
+
+    // The data of one level, in the shape renderResults expects, or null
+    // when that level has no answer.
+    function viewFor(data, level) {
+
+        if (!data.variants) {
+            return level === defaultLevel(data) ? data : null;
+        }
+
+        const variant = data.variants[level];
+        if (!variant || variant.status !== "ready") {
+            return null;
+        }
+
+        const view = { ...data };
+        LEVEL_FIELDS.forEach(key => { view[key] = variant[key]; });
+        view.consistency = variant.consistency || [];
+        view.content = { ...variant.content };
+        return view;
+
+    }
+
+    // State of each level: ready, active (being written), queued,
+    // failed, interrupted (saved while unfinished) or missing (saved
+    // before multi-level answers).
+    function levelStates(data) {
+
+        const states = {};
+
+        if (data && data.variants) {
+            const generating = app.pending && app.pending.id === data.interaction_id;
+            LEVELS.forEach(level => {
+                const variant = data.variants[level];
+                if (!variant) {
+                    states[level] = { status: "missing" };
+                }
+                else if (variant.status === "pending") {
+                    states[level] = { status: !generating ? "interrupted"
+                        : app.pending.activeLevel === level ? "active" : "queued" };
+                }
+                else {
+                    states[level] = { status: variant.status, error: variant.error,
+                                      score: variant.reliability_score };
+                }
+            });
+        }
+        else if (data) {
+            const own = defaultLevel(data);
+            LEVELS.forEach(level => {
+                states[level] = level === own
+                    ? { status: "ready", score: data.reliability_score }
+                    : { status: "missing" };
+            });
+        }
+        else if (app.pending && app.live) {
+            LEVELS.forEach(level => {
+                states[level] = { status: level === app.pending.level ? "active" : "queued" };
+            });
+        }
+
+        return states;
+
+    }
+
+    const LEVEL_NOTE = {
+        active: "Preparing",
+        queued: "Queued",
+        failed: "Failed",
+        interrupted: "Not finished",
+        missing: "Not generated"
+    };
+
+    function levelStatusText(states, data) {
+
+        const names = levels => levels.map(levelLabel).join(" and ");
+        const of = status => LEVELS.filter(level => (states[level] || {}).status === status);
+        const parts = [];
+
+        if (!data && app.pending && app.live) {
+            const others = LEVELS.filter(level => level !== app.pending.level);
+            return `Writing the ${levelLabel(app.pending.level)} answer first; ` +
+                   `${names(others)} are prepared after it.`;
+        }
+
+        const active = of("active");
+        if (active.length) {
+            const stage = app.pending && app.pending.stage;
+            const doing = stage && STAGE_ACTIVE_TEXT[stage]
+                ? STAGE_ACTIVE_TEXT[stage].replace(/…$/, "").toLowerCase() : "starting";
+            parts.push(`Preparing ${levelLabel(active[0])}: ${doing}…` +
+                       (of("queued").length ? ` Then ${names(of("queued"))}.` : "") +
+                       " Finished levels can be opened now.");
+        }
+
+        of("failed").forEach(level => {
+            parts.push(`${levelLabel(level)} could not be generated: ${states[level].error || "unknown error"}.`);
+        });
+
+        if (of("interrupted").length) {
+            parts.push(`${names(of("interrupted"))} ${of("interrupted").length === 1 ? "was" : "were"} ` +
+                       "not finished (generation was interrupted).");
+        }
+
+        if (data && !data.variants) {
+            parts.push(`Saved before answers were prepared at all three levels: only ` +
+                       `${levelLabel(defaultLevel(data))} exists for this question.`);
+        }
+
+        return parts.join(" ");
+
+    }
+
+    function renderLevelSwitchers() {
+
+        const data = app.current ? app.current.data : null;
+        const states = levelStates(data);
+        const viewing = app.current ? app.level : (app.pending && app.pending.level);
+        const focused = document.activeElement && document.activeElement.classList.contains("level-tab")
+            ? document.activeElement.closest("[data-level-switch]") : null;
+
+        document.querySelectorAll("[data-level-switch]").forEach(box => {
+
+            box.innerHTML = LEVELS.map(level => {
+                const st = states[level] || { status: "missing" };
+                const ready = st.status === "ready";
+                const selected = level === viewing;
+                const note = ready
+                    ? (typeof st.score === "number" ? `${st.score}%` : "")
+                    : LEVEL_NOTE[st.status] || "";
+                const title = ready
+                    ? `${levelLabel(level)} answer` + (typeof st.score === "number" ? ` · reliability ${st.score}%` : "")
+                    : `${levelLabel(level)}: ${(LEVEL_NOTE[st.status] || "").toLowerCase()}`;
+                return `
+                    <button type="button" role="tab" class="level-tab is-${st.status}"
+                            data-level="${level}" aria-selected="${selected}"
+                            tabindex="${selected ? 0 : -1}" title="${escapeHtml(title)}"
+                            ${ready ? "" : 'aria-disabled="true"'}>
+                        ${st.status === "active" ? '<span class="level-spinner" aria-hidden="true"></span>' : ""}
+                        <span class="level-name">${levelLabel(level)}</span>
+                        ${note ? `<span class="level-note">${escapeHtml(note)}</span>` : ""}
+                    </button>`;
+            }).join("");
+
+        });
+
+        const text = levelStatusText(states, data);
+        document.querySelectorAll("[data-level-status]").forEach(line => {
+            line.textContent = text;
+            line.hidden = !text;
+        });
+
+        if (focused) {
+            const again = focused.querySelector(`.level-tab[data-level="${viewing}"]`);
+            if (again) {
+                again.focus();
+            }
+        }
+
+    }
+
+    // Renders one level of an interaction on every page.
+    function display(data, level) {
+
+        const view = viewFor(data, level);
+        if (!view) {
+            return false;
+        }
+
+        app.level = level;
+        app.rendering = data;
+        try {
+            renderResults(view);      // calls afterRender
+        }
+        finally {
+            app.rendering = null;
+        }
+        return true;
+
+    }
+
+    function selectLevel(level, { updateHash = true } = {}) {
+
+        if (!app.current) {
+            return;
+        }
+
+        const st = levelStates(app.current.data)[level];
+        if (!st || st.status !== "ready" || level === app.level) {
+            renderLevelSwitchers();
+            return;
+        }
+
+        // Keep the reader's scroll position: this is not a new answer.
+        state.streamingShown = true;
+        display(app.current.data, level);
+
+        if (updateHash && SELECTION_VIEWS.includes(app.view)) {
+            setHash(app.view);
+        }
+
+    }
+
+    function handleLevelClick(event) {
+
+        const tab = event.target.closest(".level-tab");
+        if (!tab || tab.getAttribute("aria-disabled") === "true") {
+            return;
+        }
+        // The switchers are re-rendered, so keep the container, not the tab.
+        const box = tab.closest("[data-level-switch]");
+        const level = tab.dataset.level;
+        selectLevel(level);
+        const again = box && box.querySelector(`.level-tab[data-level="${level}"]`);
+        if (again) {
+            again.focus({ preventScroll: true });
+        }
+
+    }
+
+    // Arrow keys move between the finished levels (WAI-ARIA tabs).
+    function handleLevelKeys(event) {
+
+        const tab = event.target.closest(".level-tab");
+        if (!tab || !["ArrowLeft", "ArrowRight", "Home", "End"].includes(event.key)) {
+            return;
+        }
+        event.preventDefault();
+
+        const tabs = Array.from(tab.closest("[data-level-switch]").querySelectorAll(".level-tab"))
+            .filter(t => t.getAttribute("aria-disabled") !== "true");
+        const index = tabs.indexOf(tab);
+        const next = event.key === "Home" ? tabs[0]
+            : event.key === "End" ? tabs[tabs.length - 1]
+            : tabs[(index + (event.key === "ArrowRight" ? 1 : -1) + tabs.length) % tabs.length];
+
+        if (next) {
+            const box = tab.closest("[data-level-switch]");
+            selectLevel(next.dataset.level);
+            const again = box.querySelector(`.level-tab[data-level="${next.dataset.level}"]`);
+            if (again) {
+                again.focus();
+            }
+        }
+
+    }
+
+
     /* ================= SELECTED INTERACTION ================= */
 
     function generationIsShown() {
@@ -296,7 +580,7 @@ const NexoraApp = (() => {
     }
 
     function selectionQuestion() {
-        if (app.live && app.pending) {
+        if (app.live && app.pending && !app.current) {
             return app.pending.question;
         }
         return app.current ? app.current.data.topic : "";
@@ -304,7 +588,7 @@ const NexoraApp = (() => {
 
     function selectionMeta() {
 
-        if (app.live && app.pending) {
+        if (app.live && app.pending && !app.current) {
             return "Being generated now";
         }
         if (!app.current) {
@@ -315,7 +599,7 @@ const NexoraApp = (() => {
         const prefs = data.preferences || {};
         const parts = [
             formatDate(data.created_at),
-            capitalize(prefs.level || ""),
+            prefs.level ? `Preferred level: ${levelLabel(prefs.level)}` : "",
             capitalize(prefs.style || ""),
             (prefs.interests || []).length ? prefs.interests.join(", ") : "",
             data.generator && data.generator.model
@@ -350,7 +634,8 @@ const NexoraApp = (() => {
 
         const chip = $("selectionChip");
         chip.hidden = !(has && SELECTION_VIEWS.includes(app.view) && app.view !== "ask");
-        $("selectionText").textContent = selectionQuestion();
+        $("selectionText").textContent = selectionQuestion() +
+            (app.current && app.level ? ` · ${levelLabel(app.level)}` : "");
         chip.title = selectionQuestion();
 
         document.querySelectorAll(".recent-item").forEach(item => {
@@ -365,6 +650,7 @@ const NexoraApp = (() => {
             }
         });
 
+        renderLevelSwitchers();
         updateNavLinks();
 
     }
@@ -373,7 +659,7 @@ const NexoraApp = (() => {
      * Shows a saved interaction on every page. Nothing is regenerated:
      * the stored result is rendered exactly as it was returned.
      */
-    function showInteraction(data) {
+    function showInteraction(data, level = null) {
 
         if (app.pending && app.live) {
             // A generation is still running: it continues and is saved,
@@ -390,11 +676,13 @@ const NexoraApp = (() => {
         topicInput.value = data.topic || "";
         state.lastQuestion = data.topic || "";
 
-        renderResults(data);     // calls afterRender
+        if (!(level && display(data, level))) {
+            display(data, defaultLevel(data));
+        }
 
     }
 
-    async function openInteraction(id, { stay = false, view = null } = {}) {
+    async function openInteraction(id, { stay = false, view = null, level = null } = {}) {
 
         let data = app.cache.get(id);
 
@@ -416,7 +704,7 @@ const NexoraApp = (() => {
             }
         }
 
-        showInteraction(data);
+        showInteraction(data, level);
 
         if (!stay) {
             go(view || (SELECTION_VIEWS.includes(app.view) ? app.view : "ask"));
@@ -432,6 +720,7 @@ const NexoraApp = (() => {
     function clearSelection() {
 
         app.current = null;
+        app.level = null;
         state.lastResponse = null;
         state.lastQuestion = "";
         results.classList.remove("show");
@@ -441,13 +730,18 @@ const NexoraApp = (() => {
 
     }
 
-    // Called by renderResults (nexora.js) after every render.
+    // Called by renderResults (nexora.js) after every render. "data" is
+    // the rendered level; the whole interaction is app.rendering.
     function afterRender(data) {
 
-        app.current = { id: data.interaction_id || null, data };
+        const full = app.rendering || data;
+        app.current = { id: data.interaction_id || null, data: full };
+        if (!app.level || !viewFor(full, app.level)) {
+            app.level = defaultLevel(full);
+        }
 
         if (data.interaction_id) {
-            app.cache.set(data.interaction_id, data);
+            app.cache.set(data.interaction_id, full);
         }
 
         const content = (data.content && data.content.content) || "";
@@ -475,9 +769,17 @@ const NexoraApp = (() => {
 
     function generationStarted(question) {
 
-        app.pending = { question };
+        app.pending = {
+            question,
+            id: null,              // known once the first level is saved
+            level: state.level,    // shown first
+            activeLevel: state.level,
+            stage: null,
+            rendered: false
+        };
         app.live = true;
         app.current = null;
+        app.level = state.level;
 
         $("pipelineCard").hidden = false;
         $("askSummaryBody").innerHTML =
@@ -491,21 +793,87 @@ const NexoraApp = (() => {
 
     }
 
+    function nextPendingLevel(data) {
+        return (data.levels || LEVELS).find(level =>
+            data.variants && data.variants[level] && data.variants[level].status === "pending") || null;
+    }
+
+    // A level finished (stream event). The first one is shown at once; the
+    // others only update the level switchers.
+    function variantReady(event) {
+
+        const data = event.interaction;
+        const id = data.interaction_id;
+
+        if (id) {
+            app.cache.set(id, data);
+        }
+
+        const ours = app.pending && (app.pending.id === null || app.pending.id === id);
+
+        if (ours) {
+            app.pending.id = id;
+            app.pending.activeLevel = nextPendingLevel(data);
+            app.pending.stage = null;
+
+            if (!app.pending.rendered) {
+                app.pending.rendered = true;
+                refreshRecent();
+                if (app.live) {
+                    hideLoading();
+                    display(data, data.selected_level);
+                    return;
+                }
+            }
+        }
+
+        if (app.current && id && app.current.id === id) {
+            app.current.data = data;
+            updateSelectionUi();
+        }
+
+    }
+
+    // Progress of a level prepared in the background.
+    function levelStage(event) {
+
+        if (!app.pending) {
+            return;
+        }
+        app.pending.activeLevel = event.level;
+        if (event.status === "active") {
+            app.pending.stage = event.stage;
+        }
+        if (app.current && app.current.id === app.pending.id) {
+            renderLevelSwitchers();
+        }
+
+    }
+
+    // Returns true when the answer was already shown (first level).
     function generationFinished(data, shown) {
 
         const question = app.pending ? app.pending.question : data.topic;
+        const rendered = Boolean(app.pending && app.pending.rendered);
+        const id = data.interaction_id;
 
         app.pending = null;
         app.live = false;
 
-        if (data.interaction_id) {
-            app.cache.set(data.interaction_id, data);
+        if (id) {
+            app.cache.set(id, data);
         }
 
-        if (!shown && data.interaction_id) {
-            toast(`Your answer to “${question}” is ready.`, {
+        if (app.current && id && app.current.id === id) {
+            app.current.data = data;
+        }
+
+        if (!shown && id) {
+            toast(rendered
+                ? `All levels of your answer to “${question}” are ready.`
+                : `Your answer to “${question}” is ready.`, {
                 action: "Open",
-                onAction: () => openInteraction(data.interaction_id, { view: "ask" })
+                onAction: () => openInteraction(id, { view: "ask" })
             });
         }
 
@@ -519,6 +887,8 @@ const NexoraApp = (() => {
         if (app.view === "history") {
             loadHistoryPage();
         }
+
+        return rendered && shown;
 
     }
 
@@ -832,7 +1202,7 @@ const NexoraApp = (() => {
         const scored = typeof item.reliability_score === "number";
         const risk = String(item.risk_level || "UNVERIFIED").toUpperCase();
         const riskCss = risk === "LOW" ? "" : risk === "HIGH" ? "risk-high" : "risk-medium";
-        const prefs = [capitalize(item.level || ""), capitalize(item.style || ""),
+        const prefs = [item.level ? levelLabel(item.level) : "", capitalize(item.style || ""),
             (item.interests || []).join(", ")].filter(Boolean);
 
         return `
@@ -1102,6 +1472,9 @@ const NexoraApp = (() => {
 
         window.addEventListener("hashchange", route);
 
+        document.addEventListener("click", handleLevelClick);
+        document.addEventListener("keydown", handleLevelKeys);
+
     }
 
 
@@ -1135,6 +1508,8 @@ const NexoraApp = (() => {
         generationFinished,
         generationFailed,
         afterRender,
+        variantReady,
+        levelStage,
         openInteraction,
         refreshRecent,
         go

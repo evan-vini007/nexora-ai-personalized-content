@@ -21,7 +21,29 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 
 import app as nexora  # noqa: E402
 
+# Test-only switches (never set by the app itself):
+#   NEXORA_TEST_LEVEL_DELAY  seconds to wait before each background level,
+#                            so "preparing" states can be observed
+#   NEXORA_TEST_FAIL_LEVEL   a level whose generation raises an error
+delay = float(os.environ.get("NEXORA_TEST_LEVEL_DELAY", "0"))
+fail_level = os.environ.get("NEXORA_TEST_FAIL_LEVEL")
+
+if delay or fail_level:
+    import time
+    real_answer = nexora.answer_question
+
+    def answer_question(question, preferences, **kwargs):
+        if kwargs.get("shared") is not None and delay:
+            time.sleep(delay)
+        if preferences.get("level") == fail_level:
+            raise RuntimeError(f"test failure for {fail_level}")
+        return real_answer(question, preferences, **kwargs)
+
+    nexora.answer_question = answer_question
+
 if real:
     nexora.warm_up_models()
 
-nexora.app.run(host="127.0.0.1", port=5001, debug=False, threaded=True)
+# NEXORA_TEST_PORT lets two test runs use different ports (default 5001).
+nexora.app.run(host="127.0.0.1", port=int(os.environ.get("NEXORA_TEST_PORT", "5001")),
+               debug=False, threaded=True)

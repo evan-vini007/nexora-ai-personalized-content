@@ -11,6 +11,8 @@ VALID_LEVELS = [
 ]
 
 DEFAULT_LEVEL = "beginner"
+
+LEVEL_ALIASES = {"simple": "beginner", "basic": "beginner"}
 DEFAULT_STYLE = "simple"
 
 STYLE_MAPPING = {
@@ -49,6 +51,9 @@ def personalize_preferences(user_data):
     level = str(
         user_data.get("level") or DEFAULT_LEVEL
     ).strip().lower()
+
+    # "simple" and "basic" are what readers call the first level.
+    level = LEVEL_ALIASES.get(level, level)
 
     if level not in VALID_LEVELS:
         level = DEFAULT_LEVEL

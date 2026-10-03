@@ -34,7 +34,8 @@ LEVEL_GUIDANCE = {
     "beginner": (
         "Audience: a beginner. Use simple, everyday vocabulary and define "
         "every technical term the first time it appears. Avoid formulas "
-        "and jargon unless the question needs them.\n"
+        "and jargon unless the question needs them. Break complex ideas "
+        "into small steps.\n"
         "The answer must include: (1) a plain-language explanation of what "
         "it is; (2) one everyday analogy; (3) one concrete example."
     ),

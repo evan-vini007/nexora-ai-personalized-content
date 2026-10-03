@@ -180,10 +180,18 @@ def _short_problem(problem):
     return problem[:60]
 
 
-def answer_question(question, preferences, llm="default", progress=None):
+def answer_question(question, preferences, llm="default", progress=None,
+                    shared=None, check_input=True):
     """
     progress: optional callable(stage, status, detail) receiving live
     pipeline progress (see STAGES).
+
+    shared: {"understanding", "evidence", "evidence_error"} from an earlier
+    call for the same question (another learning level). They do not
+    depend on the level, so they are reused instead of recomputed.
+
+    check_input: verify the user's own statement (claim_assessment). Done
+    once per question, so later levels pass False.
 
     Returns the generated answer and how it was produced:
 
@@ -214,17 +222,24 @@ def answer_question(question, preferences, llm="default", progress=None):
 
     model_ready = llm is not None and llm.is_available()
 
-    emit("understanding", "active")
-    understanding = understand_question(question, llm if model_ready else None)
-    emit("understanding", "done", " · ".join(
-        part for part in (understanding["domain"] if understanding["domain"] != "Unclassified" else "",
-                          understanding["intent"].replace("_", " ")) if part
-    ))
+    if shared is not None:
+        understanding = shared["understanding"]
+        evidence, evidence_error = shared["evidence"], shared["evidence_error"]
+        emit("understanding", "done", "shared with the first level")
+        emit("evidence", "done", "shared with the first level")
 
-    emit("evidence", "active")
-    evidence, evidence_error = retrieve_evidence(question)
-    emit("evidence", "done",
-         evidence_error or f"{len(evidence)} passage{'s' if len(evidence) != 1 else ''} found")
+    else:
+        emit("understanding", "active")
+        understanding = understand_question(question, llm if model_ready else None)
+        emit("understanding", "done", " · ".join(
+            part for part in (understanding["domain"] if understanding["domain"] != "Unclassified" else "",
+                              understanding["intent"].replace("_", " ")) if part
+        ))
+
+        emit("evidence", "active")
+        evidence, evidence_error = retrieve_evidence(question)
+        emit("evidence", "done",
+             evidence_error or f"{len(evidence)} passage{'s' if len(evidence) != 1 else ''} found")
 
     emit("generation", "active")
 
@@ -405,7 +420,7 @@ def answer_question(question, preferences, llm="default", progress=None):
     # statement itself is checked against the evidence too.
     result["input_claim"] = None
 
-    if understanding.get("intent") == "claim_assessment":
+    if check_input and understanding.get("intent") == "claim_assessment":
         statement = {"claims": [{
             "id": "input",
             "text": question,

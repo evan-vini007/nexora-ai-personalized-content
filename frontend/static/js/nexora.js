@@ -65,6 +65,20 @@ function iconSvg(name) {
 
 /* ================= PERSONALIZATION ================= */
 
+// Learning levels: stored as beginner / intermediate / advanced, shown
+// as Simple / Intermediate / Advanced.
+const LEVELS = ["beginner", "intermediate", "advanced"];
+
+const LEVEL_LABELS = {
+    beginner: "Simple",
+    intermediate: "Intermediate",
+    advanced: "Advanced"
+};
+
+function levelLabel(level) {
+    return LEVEL_LABELS[level] || capitalize(level || "");
+}
+
 function updateDNA() {
 
     const interestText =
@@ -73,7 +87,7 @@ function updateDNA() {
             : "General";
 
     document.getElementById("dnaText").textContent =
-        `${capitalize(state.level)} · ${capitalize(state.style)} · Interested in ${interestText}`;
+        `${levelLabel(state.level)} · ${capitalize(state.style)} · Interested in ${interestText}`;
 }
 
 
@@ -458,6 +472,14 @@ async function runPipeline(payload) {
                 }
 
             }
+            else if (fields.event === "variant") {
+                // A learning level is ready (the first one is shown at once).
+                appHook("variantReady", data);
+            }
+            else if (fields.event === "level_stage") {
+                // Progress of the levels prepared in the background.
+                appHook("levelStage", data);
+            }
             else if (fields.event === "result") {
                 result = data;
             }
@@ -525,7 +547,7 @@ function beginStreamingView() {
 
     document.getElementById("resultTopic").textContent =
         cleanDisplayTopic(state.lastQuestion);
-    document.getElementById("resultLevel").textContent = capitalize(state.level);
+    document.getElementById("resultLevel").textContent = levelLabel(state.level);
     document.getElementById("resultStyle").textContent = capitalize(state.style);
     document.getElementById("resultInterest").textContent =
         state.interests.length ? state.interests.join(" · ") : "General";
@@ -2452,7 +2474,7 @@ function renderResults(data) {
     document.getElementById(
         "resultLevel"
     ).textContent =
-        capitalize(level);
+        levelLabel(level);
 
 
     document.getElementById(
@@ -2782,12 +2804,14 @@ function finishGeneration(data) {
 
     const shown = generationIsShown();
 
-    if (shown) {
+    // With the app shell, the first level was already shown when it was
+    // ready; the shell only updates the other levels then.
+    const handled = appHook("generationFinished", data, shown);
+
+    if (shown && handled !== true) {
         hideLoading();
         renderResults(data);
     }
-
-    appHook("generationFinished", data, shown);
 
 }
 

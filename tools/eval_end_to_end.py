@@ -218,6 +218,9 @@ def main():
     parser.add_argument("--only", help="comma-separated categories")
     parser.add_argument("--ids", help="comma-separated case ids")
     parser.add_argument("--tag", default="", help="suffix for the output files")
+    parser.add_argument("--all-levels", action="store_true",
+                        help="generate all three learning levels per question (as the app does) "
+                             "and record each level's time; default: the question's own level only")
     args = parser.parse_args()
 
     if args.model:
@@ -278,7 +281,10 @@ def main():
             {"level": level, "style": style, "interests": []})
 
         try:
-            data = process_generation(question, preferences, progress=progress)
+            # One level by default, as in earlier runs, so timings stay
+            # comparable; --all-levels measures the app's full workflow.
+            data = process_generation(question, preferences, progress=progress,
+                                      levels=None if args.all_levels else [preferences["level"]])
             error = None
         except Exception as e:  # noqa: BLE001 - recorded as a failure
             data, error = {}, str(e)
@@ -337,6 +343,13 @@ def main():
                 "math_final": (math.get("final") or {}).get("status"),
                 "math_summary": math.get("summary"),
                 "wrong_steps": len(math.get("wrong_steps") or []),
+            },
+            "levels": {
+                level: {"status": v.get("status"), "error": v.get("error"),
+                        "generation_ms": (v.get("generator") or {}).get("latency_ms"),
+                        "reliability": v.get("reliability_score"),
+                        "claims": len(((v.get("claims") or {}).get("claims")) or [])}
+                for level, v in (data.get("variants") or {}).items()
             },
             "checks": outcomes,
             "passed": all(o["passed"] for o in outcomes),

@@ -36,6 +36,7 @@ from werkzeug.utils import secure_filename
 import config
 import evidence
 import history
+import multilevel
 from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
@@ -250,20 +251,20 @@ def upload_too_large(_error):
 # COMMON GENERATION FUNCTION
 # ============================================================
 
-def process_generation(topic, preferences, progress=None):
+# Generations run one at a time: every level uses the same local model
+# and verifier, and two pipelines at once would only compete for the GPU.
+GENERATION_LOCK = threading.Lock()
+
+
+def analyse_level(topic, preferences, progress=None, shared=None, check_input=True):
     """
-    question -> understanding -> answer -> claims -> verification
-             -> reliability
-
-    progress: optional callable(stage, status, detail) for live updates.
+    One learning level: answer -> claims -> verification -> correction
+    -> checks -> reliability. Returns (answer_question result, reliability).
     """
 
-    # Wording signals in the user's own input (absolute terms, numbers,
-    # appeals to authority). Shown next to the evidence check of the
-    # input when the input is a statement.
-    input_claim_result = analyze_input_claim(topic, topic)
-
-    generated_content = answer_question(topic, preferences, progress=progress)
+    generated_content = answer_question(
+        topic, preferences, progress=progress, shared=shared, check_input=check_input
+    )
 
     if not isinstance(generated_content, dict):
         raise ValueError("Generator returned invalid content format.")
@@ -291,31 +292,77 @@ def process_generation(topic, preferences, progress=None):
             "claims_total": len(claims),
         }
 
-    input_claim_result["evidence_check"] = generated_content.get("input_claim")
-
     if progress is not None:
         score = reliability_result.get("reliability_score")
         progress("reliability", "done",
                  f"{score}% · {reliability_result['risk_level'].replace('_', ' ').lower()}"
                  if score is not None else "no score: nothing could be checked")
 
-    return {
-        "content": generated_content,
-        "understanding": generated_content.get("understanding"),
-        "generator": generated_content.get("generator"),
-        "evidence": generated_content.get("evidence", []),
-        "evidence_error": generated_content.get("evidence_error"),
-        "claims": generated_content.get("claims"),
-        "verification": generated_content.get("verification"),
-        "consistency": generated_content.get("consistency", []),
-        "correction": generated_content.get("correction"),
-        "checks": generated_content.get("checks"),
-        "input_claim_analysis": input_claim_result,
-        "reliability": reliability_result,
-        "reliability_score": reliability_result.get("reliability_score"),
-        "verification_confidence": reliability_result.get("verification_confidence"),
-        "risk_level": reliability_result.get("risk_level", "UNVERIFIED"),
-    }
+    return generated_content, reliability_result
+
+
+def process_generation(topic, preferences, progress=None, levels=None,
+                       level_progress=None, on_variant=None):
+    """
+    question -> understanding -> evidence, then for each learning level
+    (the preferred one first): answer -> claims -> verification
+    -> correction -> checks -> reliability. See multilevel.py.
+
+    progress:       callable(stage, status, detail) for the first level
+    level_progress: callable(level, stage, status, detail) for the others
+    on_variant:     callable(level, body) after each level finishes
+    levels:         the levels to produce (default: all three)
+    """
+
+    # Wording signals in the user's own input (absolute terms, numbers,
+    # appeals to authority). Shown next to the evidence check of the
+    # input when the input is a statement.
+    input_claim_result = analyze_input_claim(topic, topic)
+
+    order = multilevel.level_order(preferences.get("level"), levels)
+    variants, generated, shared, body = {}, {}, None, None
+
+    with GENERATION_LOCK:
+        for index, level in enumerate(order):
+
+            if index == 0:
+                report = progress
+            elif level_progress is not None:
+                report = (lambda stage, status, detail="", _level=level:
+                          level_progress(_level, stage, status, detail))
+            else:
+                report = None
+
+            try:
+                result, reliability = analyse_level(
+                    topic, {**preferences, "level": level}, progress=report,
+                    shared=shared, check_input=shared is None,
+                )
+            except Exception as error:  # noqa: BLE001 - reported per level
+                print(f"LEVEL {level} FAILED:", str(error))
+                variants[level] = multilevel.failed_variant(level, error)
+            else:
+                if shared is None:
+                    shared = {key: result.get(key) for key in
+                              ("understanding", "evidence", "evidence_error")}
+                    input_claim_result["evidence_check"] = result.get("input_claim")
+                variants[level] = multilevel.ready_variant(level, result, reliability)
+                generated[level] = result
+
+            body = multilevel.compose(order, variants, generated, shared, input_claim_result)
+
+            if body is not None and on_variant is not None:
+                on_variant(level, body)
+
+    if body is None:
+        errors = {v.get("error") for v in variants.values()}
+        if len(errors) == 1:
+            # The same cause for every level: say it once.
+            raise RuntimeError(errors.pop())
+        raise RuntimeError("No learning level could be generated: " + "; ".join(
+            f"{level}: {v.get('error')}" for level, v in variants.items()))
+
+    return body
 
 
 # ============================================================
@@ -370,6 +417,20 @@ def save_interaction(body):
         print("HISTORY SAVE ERROR:", str(error))
         body.update({"interaction_id": None, "created_at": None,
                      "history_error": f"The interaction could not be saved: {error}"})
+    return body
+
+
+def update_interaction(previous, body):
+    """Stores a later state of an interaction already saved (same id)."""
+
+    body.update({key: previous.get(key) for key in ("interaction_id", "created_at")})
+    body["history_error"] = previous.get("history_error")
+
+    try:
+        history.update(body["interaction_id"], body)
+    except Exception as error:  # noqa: BLE001 - reported to the client
+        print("HISTORY UPDATE ERROR:", str(error))
+        body["history_error"] = f"The other levels could not be saved: {error}"
     return body
 
 
@@ -502,20 +563,43 @@ def generate_stream():
     events = queue.Queue()
     started = time.perf_counter()
 
+    def elapsed():
+        return round((time.perf_counter() - started) * 1000)
+
     def progress(stage, status, detail=""):
         events.put(("stage", {
             "stage": stage, "status": status, "detail": detail,
-            "elapsed_ms": round((time.perf_counter() - started) * 1000),
+            "elapsed_ms": elapsed(),
         }))
+
+    # The other levels are reported separately, without their tokens:
+    # only the level being shown is streamed word by word.
+    def level_progress(level, stage, status, detail=""):
+        if status != "token":
+            events.put(("level_stage", {
+                "level": level, "stage": stage, "status": status,
+                "detail": detail, "elapsed_ms": elapsed(),
+            }))
+
+    saved = {"body": None}
+
+    # One history record per question: created when the first level is
+    # ready, then updated as the other levels finish.
+    def on_variant(level, body):
+        full = {"status": "success", "topic": topic, "adaptation": adaptation,
+                "preferences": preferences, **body}
+        if saved["body"] is None or not saved["body"].get("interaction_id"):
+            save_interaction(full)
+        else:
+            update_interaction(saved["body"], full)
+        saved["body"] = full
+        events.put(("variant", {"level": level, "interaction": full}))
 
     def run():
         try:
-            result = process_generation(topic, preferences, progress=progress)
-            events.put(("result", save_interaction({
-                "status": "success", "topic": topic,
-                "adaptation": adaptation, "preferences": preferences,
-                **result,
-            })))
+            process_generation(topic, preferences, progress=progress,
+                               level_progress=level_progress, on_variant=on_variant)
+            events.put(("result", saved["body"]))
         except Exception as e:  # noqa: BLE001 - reported to the client
             print("STREAM ERROR:", str(e))
             events.put(("error", {"message": str(e)}))
