@@ -81,6 +81,9 @@ function levelLabel(level) {
 
 function updateDNA() {
 
+    // Visual style: say that a diagram comes with each answer.
+    document.getElementById("visualHint").hidden = state.style !== "visual";
+
     const interestText =
         state.interests.length > 0
             ? state.interests.join(", ")
@@ -294,6 +297,7 @@ const STAGE_ORDER = [
     "verification",
     "correction",
     "checks",
+    "diagram",
     "reliability"
 ];
 
@@ -305,6 +309,7 @@ const STAGE_ACTIVE_TEXT = {
     verification: "Checking each claim against the evidence…",
     correction: "Correcting risky sentences…",
     checks: "Running the code and recomputing the maths…",
+    diagram: "Drawing the diagram from the answer…",
     reliability: "Calculating reliability…"
 };
 
@@ -313,6 +318,19 @@ function resetPipeline() {
 
     state.streamingShown = false;
     state.streamText = "";
+
+    // The diagram step exists only for the Visual style; the visible
+    // steps are numbered in order.
+    const visual = state.style === "visual";
+    document.getElementById("step-diagram").hidden = !visual;
+    document.querySelector(".steps").classList.toggle("has-diagram", visual);
+    let number = 0;
+    STAGE_ORDER.forEach(stage => {
+        const step = document.getElementById(`step-${stage}`);
+        if (!step.hidden) {
+            step.querySelector(".step-number").textContent = ++number;
+        }
+    });
 
     STAGE_ORDER.forEach(stage => {
 
@@ -563,6 +581,8 @@ function beginStreamingView() {
     document.getElementById("claimAnalysisCard").style.display = "none";
     document.getElementById("answerCheckBanner").hidden = true;
     document.getElementById("checksCard").hidden = true;
+
+    NexoraDiagram.pending(state.style === "visual");
 
     const answer = document.getElementById("answerBody");
     answer.classList.add("streaming");
@@ -2539,6 +2559,9 @@ function renderResults(data) {
     renderAnswer(
         rawContent
     );
+
+    // Visual style: this level's diagram (hidden for other styles).
+    NexoraDiagram.show(data);
 
 
     renderCorrection(

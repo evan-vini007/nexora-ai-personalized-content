@@ -31,6 +31,12 @@
         <path d="M14.5 3A2.5 2.5 0 0 1 17 5.5v.3A3 3 0 0 1 19.4 9a3 3 0 0 1-.4 5.2 3 3 0 0 1-2.5 4.3A2.5 2.5 0 0 1 12 20"/>
         <path d="M9 9.5h1.5M14.5 12H13M9 14.5h1.5"/>
     </symbol>
+    <symbol id="i-minus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <path d="M5 12h14"/>
+    </symbol>
+    <symbol id="i-expand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+    </symbol>
     <symbol id="i-plus" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
         <path d="M12 5v14M5 12h14"/>
     </symbol>
@@ -353,6 +359,10 @@
                             <button class="option" data-group="style" data-value="simple">Simple</button>
                         </div>
 
+                        <p id="visualHint" class="pref-hint" hidden>
+                            Each level's answer comes with a flowchart or concept map drawn from it.
+                        </p>
+
                     </div>
 
 
@@ -434,6 +444,12 @@
                         <div class="step-detail" id="detail-checks"></div>
                         <div class="step-time" id="time-checks"></div>
                     </li>
+                    <li class="step" id="step-diagram" data-stage="diagram" hidden>
+                        <div class="step-number" aria-hidden="true">8</div>
+                        <div class="step-title">Diagram</div>
+                        <div class="step-detail" id="detail-diagram"></div>
+                        <div class="step-time" id="time-diagram"></div>
+                    </li>
                     <li class="step" id="step-reliability" data-stage="reliability">
                         <div class="step-number" aria-hidden="true">8</div>
                         <div class="step-title">Reliability</div>
@@ -495,6 +511,42 @@
                             <p class="level-status" data-level-status role="status" aria-live="polite"></p>
 
                             <div id="answerCheckBanner" class="check-banner" role="alert" hidden></div>
+
+                            <!-- VISUAL STYLE: diagram of this level's answer (nexora-diagram.js) -->
+                            <section id="diagramPanel" class="diagram-panel" aria-labelledby="diagramHeading" hidden>
+                                <div id="diagramBackdrop" class="diagram-backdrop" aria-hidden="true"></div>
+                                <div class="diagram-frame">
+                                    <div class="diagram-head">
+                                        <div class="diagram-heading">
+                                            <h4 id="diagramHeading">Visual explanation</h4>
+                                            <p id="diagramMeta" class="diagram-meta"></p>
+                                        </div>
+                                        <div id="diagramTools" class="diagram-tools" role="toolbar" aria-label="Diagram view" hidden>
+                                            <button id="diagramZoomOut" type="button" class="diagram-tool" aria-label="Zoom out">
+                                                <svg class="icon" aria-hidden="true"><use href="#i-minus"></use></svg>
+                                            </button>
+                                            <button id="diagramFit" type="button" class="diagram-tool diagram-tool-text" aria-label="Fit the diagram to the panel">
+                                                <span id="diagramZoomLevel">100%</span>
+                                            </button>
+                                            <button id="diagramZoomIn" type="button" class="diagram-tool" aria-label="Zoom in">
+                                                <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+                                            </button>
+                                            <button id="diagramFocus" type="button" class="diagram-tool diagram-tool-text" aria-pressed="false" aria-label="Open the diagram full screen">
+                                                <svg class="icon" aria-hidden="true"><use href="#i-expand"></use></svg>
+                                                <span>Focus</span>
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <p id="diagramMessage" class="diagram-message" role="status" hidden></p>
+                                    <div id="diagramViewport" class="diagram-viewport" tabindex="0" aria-label="Diagram. Use the zoom buttons, or + and - keys, and scroll to move around." hidden></div>
+                                    <div id="diagramLegend"></div>
+                                    <details id="diagramText" class="diagram-text" hidden>
+                                        <summary>Diagram as text</summary>
+                                        <div id="diagramTextBody"></div>
+                                    </details>
+                                    <p id="diagramNote" class="diagram-note"></p>
+                                </div>
+                            </section>
 
                             <div id="answerBody" class="answer-body"></div>
 
@@ -1059,6 +1111,7 @@
 <script src="{{ url_for('static', filename='vendor/purify.min.js') }}"></script>
 <script src="{{ url_for('static', filename='vendor/highlight.min.js') }}"></script>
 
+<script src="{{ url_for('static', filename='js/nexora-diagram.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-app.js') }}"></script>
 

@@ -25,6 +25,7 @@ import app as nexora  # noqa: E402
 #   NEXORA_TEST_LEVEL_DELAY  seconds to wait before each background level,
 #                            so "preparing" states can be observed
 #   NEXORA_TEST_FAIL_LEVEL   a level whose generation raises an error
+#   NEXORA_TEST_DIAGRAM_FAIL diagram extraction raises an error
 delay = float(os.environ.get("NEXORA_TEST_LEVEL_DELAY", "0"))
 fail_level = os.environ.get("NEXORA_TEST_FAIL_LEVEL")
 
@@ -40,6 +41,14 @@ if delay or fail_level:
         return real_answer(question, preferences, **kwargs)
 
     nexora.answer_question = answer_question
+
+if os.environ.get("NEXORA_TEST_DIAGRAM_FAIL"):
+    import diagram
+
+    def failing_extraction(*args, **kwargs):
+        raise RuntimeError("test failure in diagram extraction")
+
+    diagram.from_answer = failing_extraction
 
 if real:
     nexora.warm_up_models()

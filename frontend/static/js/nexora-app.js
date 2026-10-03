@@ -316,7 +316,7 @@ const NexoraApp = (() => {
 
     const LEVEL_FIELDS = [
         "generator", "claims", "verification", "consistency", "correction", "checks",
-        "reliability", "reliability_score", "verification_confidence", "risk_level"
+        "diagram", "reliability", "reliability_score", "verification_confidence", "risk_level"
     ];
 
     // The level an interaction opens at.

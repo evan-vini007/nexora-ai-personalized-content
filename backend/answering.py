@@ -15,6 +15,7 @@ import evidence as evidence_layer
 from claims import claim_signals, extract_claims
 from correction import self_correct
 from deterministic import run_checks
+from diagram import build_diagram
 from nli import get_nli
 from verification import check_consistency, verify_claims
 from generator import generate_content as rule_based_generate
@@ -158,6 +159,14 @@ def _describe_checks(checks):
     return " · ".join(parts) or "nothing checkable found"
 
 
+def _describe_diagram(diagram):
+    if not diagram["available"]:
+        return diagram["error"]
+    kind = "flowchart" if diagram["kind"] == "flowchart" else "concept map"
+    source = "drafted by the model" if diagram["method"] == "model" else "from the answer's structure"
+    return f"{kind} · {len(diagram['nodes'])} boxes · {source}"
+
+
 def _chat(llm, messages, **kwargs):
     """llm.chat, passing on_token only to backends that accept it."""
 
@@ -216,6 +225,8 @@ def answer_question(question, preferences, llm="default", progress=None,
     if cached is not None:
         for stage in STAGES:
             emit(stage, "done", "reused from an identical earlier question")
+        if cached.get("diagram"):
+            emit("diagram", "done", "reused from an identical earlier question")
         return {**cached, "cached": True}
 
     started = time.perf_counter()
@@ -415,6 +426,20 @@ def answer_question(question, preferences, llm="default", progress=None,
     result["checks"].pop("claims")
     emit("checks", "done" if result["checks"]["ran"] else "skipped",
          _describe_checks(result["checks"]))
+
+    # Visual style: the final answer (after correction) drawn as a
+    # flowchart or concept map. A failure leaves the answer untouched.
+    result["diagram"] = None
+    if preferences.get("style") == "visual":
+        emit("diagram", "active")
+        result["diagram"] = build_diagram(
+            result.get("content", ""), question,
+            subject=understanding.get("subject", ""),
+            understanding=understanding,
+            llm=llm if used_model else None,
+        )
+        emit("diagram", "done" if result["diagram"]["available"] else "skipped",
+             _describe_diagram(result["diagram"]))
 
     # When the user wrote a statement rather than a question, the
     # statement itself is checked against the evidence too.

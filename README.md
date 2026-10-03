@@ -25,6 +25,7 @@ question → understanding → evidence → answer (streamed live)
 | Verification | A local NLI model (DeBERTa-v3, trained on MNLI, FEVER and ANLI) compares each claim with evidence sentences: supported, likely supported, uncertain, contradicted or not verified |
 | Self-correction | Strongly contradicted sentences are rewritten from the evidence (the rewrite must itself be supported) or removed; unsupported absolute wording is qualified |
 | Code & maths | Code blocks are compiled and run in an isolated temporary folder (Python, Java, JavaScript; 10 s limit). The question's maths is solved independently with SymPy, the answer's result compared and every written step recomputed |
+| Diagram (Visual style) | Each level's final answer is drawn as a flowchart (processes, algorithms) or a concept map (ideas and their parts). The local model drafts it as JSON; otherwise it is read from the answer's numbered steps, arrow chains or sections. Every box must be worded in the answer, or it is left out |
 | Reliability | Expected share of correct claims, reported next to verification confidence (how much the evidence could decide). Explained in [RELIABILITY.md](RELIABILITY.md) |
 
 Every number on the dashboard is computed from the claim verdicts. Claims
@@ -38,7 +39,7 @@ feature:
 
 | Page | What it shows |
 |---|---|
-| **Question Generation** (start page) | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer, and a short summary linking to the analysis pages |
+| **Question Generation** (start page) | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its diagram: zoom, fit, full screen and a text version), and a short summary linking to the analysis pages |
 | **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
 | **History** | Every saved question, newest first, with search, open (on any page), delete and clear-all with confirmation |
@@ -150,6 +151,8 @@ project brief passed every automatic check with qwen2.5:3b.
 ```bash
 pytest                                             # unit tests (no models needed)
 python tools/ui_test/scenarios.py                  # the pages in headless Chrome (no models needed)
+python tools/ui_test/multilevel_scenarios.py       # the three learning levels in the browser
+python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
 python tools/eval_verification.py --set holdout_v2  # verifier accuracy
 python tools/eval_end_to_end.py                    # full pipeline, real models
 ```
@@ -171,4 +174,9 @@ python tools/eval_end_to_end.py                    # full pipeline, real models
   only.
 * Maths is read from plain text and LaTeX; unusual notation is reported
   as "not found" rather than guessed.
+* Diagrams show the answer's structure, not new facts: a box not worded in
+  the answer is removed, but whether two boxes are linked in the right way
+  is the model's reading of the answer and is not verified. Drafting a
+  diagram adds about 15-30 s per level with the model; without it, an
+  answer with no numbered steps, arrows or sections gets no diagram.
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).
