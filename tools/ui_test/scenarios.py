@@ -104,7 +104,46 @@ async def main():
         await expand_recent(page)
 
         check("no Settings in the sidebar", not await page.eval("!!document.querySelector('[data-nav=\"settings\"]')")
-              and await page.visible('.sb-nav [data-nav="about"]'))
+              and await page.visible('.sb-about'))
+
+        # ---- About: icon only, at the very bottom, with a tooltip -------
+        about = await page.eval('''(() => {
+            const a = document.querySelector('.sb-about');
+            const sb = document.getElementById('sidebar').getBoundingClientRect();
+            const r = a.getBoundingClientRect();
+            const last = [...document.querySelectorAll('.sb-bottom > *')].pop();
+            return {text: a.innerText.trim(), label: a.getAttribute('aria-label'),
+                    inNav: !!a.closest('.sb-nav'), isLast: last === a,
+                    nearBottom: sb.bottom - r.bottom < 24};
+        })()''')
+        check("About is an icon without a text label at the bottom",
+              about["text"] == "" and about["label"] == "About" and not about["inNav"]
+              and about["isLast"] and about["nearBottom"], about)
+        box = await page.eval("(() => { const r = document.querySelector('.sb-about').getBoundingClientRect();"
+                              " return [r.left + r.width / 2, r.top + r.height / 2]; })()")
+        await page.send("Input.dispatchMouseEvent", type="mouseMoved", x=box[0], y=box[1])
+        await asyncio.sleep(0.3)
+        tip = await page.eval("[getComputedStyle(document.querySelector('.sb-about'), '::after').content,"
+                              " getComputedStyle(document.querySelector('.sb-about'), '::after').opacity]")
+        check("About tooltip shows on hover", tip[0] == '"About"' and float(tip[1]) > 0.9, tip)
+        await page.send("Input.dispatchMouseEvent", type="mouseMoved", x=700, y=450)
+        await page.eval("document.querySelector('.sb-about').focus()")
+        await asyncio.sleep(0.3)
+        check("About tooltip shows on keyboard focus",
+              float(await page.eval("getComputedStyle(document.querySelector('.sb-about'), '::after').opacity")) > 0.9)
+        await page.screenshot(os.path.join(SHOTS, "13-about-tooltip.png"))
+        await page.click(".sb-about")
+        await page.wait_for("!document.getElementById('view-about').hidden")
+        check("About icon opens the About page",
+              (await page.eval("location.hash")) == "#/about"
+              and await page.eval("document.querySelector('.sb-about').getAttribute('aria-current')") == "page")
+        await page.click("#sbCollapse")
+        await asyncio.sleep(0.4)
+        check("About icon visible when the sidebar is collapsed", await page.visible(".sb-about"))
+        await page.screenshot(os.path.join(SHOTS, "14-about-collapsed.png"))
+        await page.click("#sbCollapse")
+        await asyncio.sleep(0.3)
+        await nav(page, "ask")
         check("promotional badge removed",
               "AI-powered personalized learning" not in (await page.text("#view-ask")))
         check("personalization visible without clicking",
@@ -388,6 +427,9 @@ async def main():
             check(f"{name}: no horizontal scroll",
                   await page.eval("document.documentElement.scrollWidth <= window.innerWidth + 1"),
                   await page.eval("[document.documentElement.scrollWidth, window.innerWidth]"))
+            check(f"{name}: page not wider than the screen (no mobile zoom-out)",
+                  await page.eval(f"window.innerWidth === {width} && document.documentElement.scrollWidth <= {width}"),
+                  await page.eval("[window.innerWidth, document.documentElement.scrollWidth]"))
             await page.screenshot(os.path.join(SHOTS, f"09-{name}-ask.png"))
             await page.click("#menuBtn")
             await asyncio.sleep(0.5)
@@ -403,6 +445,17 @@ async def main():
             await page.press("Escape", "Escape", 27)
             await asyncio.sleep(0.4)
             check(f"{name}: Escape closes the drawer", not await page.visible("#sidebarBackdrop"))
+            await page.click("#menuBtn")
+            await asyncio.sleep(0.4)
+            check(f"{name}: About icon visible in the drawer", await page.visible(".sb-about"))
+            await page.click(".sb-about")
+            await asyncio.sleep(0.6)
+            check(f"{name}: About icon opens About and closes the drawer",
+                  await page.visible("#view-about") and not await page.visible("#sidebarBackdrop"))
+            await page.click("#menuBtn")
+            await asyncio.sleep(0.4)
+            await page.click('.sb-item[data-nav="history"]')
+            await asyncio.sleep(0.6)
             await page.screenshot(os.path.join(SHOTS, f"11-{name}-history.png"))
             await page.click('.history-item [data-view="hallucination"]')
             await asyncio.sleep(0.8)

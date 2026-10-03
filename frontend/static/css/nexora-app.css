@@ -1533,3 +1533,60 @@ textarea.question-input {
     font-size: 22px;
     font-weight: 800;
 }
+
+/* ================= ABOUT (icon only, bottom of the sidebar) ================= */
+
+.sb-about {
+    align-self: flex-start;
+    justify-content: center;
+    width: 40px;
+    padding: 0;
+    margin-top: 6px;
+    color: var(--muted);
+}
+
+.sb-about[aria-current="page"]::before {
+    left: -6px;
+}
+
+/* Tooltip to the right of the icon */
+.sb-about::after {
+    content: attr(data-tooltip);
+    position: absolute;
+    left: calc(100% + 8px);
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 70;
+    padding: 4px 9px;
+    border-radius: 7px;
+    background: var(--ink);
+    color: #ffffff;
+    font-size: 12px;
+    font-weight: 600;
+    white-space: nowrap;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s;
+}
+
+.sb-about:hover::after,
+.sb-about:focus-visible::after {
+    opacity: 1;
+}
+
+@media (hover: none) {
+    .sb-about:hover::after {
+        opacity: 0;
+    }
+}
+
+@media (min-width: 901px) {
+    .sb-collapsed .sb-about {
+        align-self: center;
+    }
+
+    /* the icon rail is narrower than the tooltip; let it show over the page */
+    .sb-collapsed .sidebar {
+        overflow: visible;
+    }
+}
