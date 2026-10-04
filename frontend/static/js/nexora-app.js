@@ -1370,8 +1370,9 @@ const NexoraApp = (() => {
             state.style = prefs.style;
         }
         if (Array.isArray(prefs.interests)) {
-            setGroup("interest", prefs.interests);
-            state.interests = prefs.interests.slice();
+            const interests = knownInterests(prefs.interests);
+            setGroup("interest", interests);
+            state.interests = interests;
         }
 
         syncPressedState();

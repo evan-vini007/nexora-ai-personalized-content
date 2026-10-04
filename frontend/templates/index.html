@@ -378,7 +378,7 @@
                         Personalization
                     </h3>
                     <span id="dnaText" class="dna-text">
-                        Beginner · Story-based · Interested in AI
+                        Simple · Story-based · No interests chosen
                     </span>
                     <span class="prefs-actions">
                         <span id="defaultsStatus" class="defaults-status" role="status"></span>
@@ -424,19 +424,31 @@
                     </div>
 
 
-                    <div class="card pref-card">
+                    <div class="card pref-card pref-card-interests">
 
                         <div id="interestLabel" class="pref-title">
-                            Your Interests <span class="sr-only">(choose any)</span>
+                            Your Interests <span class="pref-optional">optional · choose any</span>
                         </div>
 
+                        <p class="pref-note">
+                            Examples and analogies come from the interest that fits your question best.
+                        </p>
+
                         <div class="options" role="group" aria-labelledby="interestLabel">
-                            <button class="option active" data-group="interest" data-value="AI">AI</button>
-                            <button class="option" data-group="interest" data-value="cybersecurity">Cybersecurity</button>
-                            <button class="option" data-group="interest" data-value="Java">Java</button>
-                            <button class="option" data-group="interest" data-value="ML">ML</button>
-                            <button class="option" data-group="interest" data-value="Python">Python</button>
-                            <button class="option" data-group="interest" data-value="web">Web</button>
+                            <button class="option option-general" data-group="interest" data-value="General Knowledge"
+                                    title="Broad, everyday examples instead of a particular field">General Knowledge</button>
+                            <button class="option" data-group="interest" data-value="Education & Learning">Education &amp; Learning</button>
+                            <button class="option" data-group="interest" data-value="Science & Technology">Science &amp; Technology</button>
+                            <button class="option" data-group="interest" data-value="Business & Finance">Business &amp; Finance</button>
+                            <button class="option" data-group="interest" data-value="Health & Wellness">Health &amp; Wellness</button>
+                            <button class="option" data-group="interest" data-value="Psychology">Psychology</button>
+                            <button class="option" data-group="interest" data-value="Arts & Creativity">Arts &amp; Creativity</button>
+                            <button class="option" data-group="interest" data-value="History & Culture">History &amp; Culture</button>
+                            <button class="option" data-group="interest" data-value="Nature & Environment">Nature &amp; Environment</button>
+                            <button class="option" data-group="interest" data-value="Sports & Fitness">Sports &amp; Fitness</button>
+                            <button class="option" data-group="interest" data-value="Current Affairs">Current Affairs</button>
+                            <button class="option" data-group="interest" data-value="Travel & Exploration">Travel &amp; Exploration</button>
+                            <button class="option" data-group="interest" data-value="Personal Development">Personal Development</button>
                         </div>
 
                     </div>
@@ -548,7 +560,7 @@
                     <div class="result-meta">
                         <span id="resultLevel" class="meta">Beginner</span>
                         <span id="resultStyle" class="meta">Story-based</span>
-                        <span id="resultInterest" class="meta">AI</span>
+                        <span id="resultInterest" class="meta">No interests</span>
                         <span id="resultQuestionType" class="meta">General</span>
                         <span id="resultDate" class="meta meta-date" hidden></span>
                     </div>

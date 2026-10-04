@@ -896,6 +896,22 @@ def extract_comparison_subjects(question):
 # PERSONALIZATION
 # ============================================================
 
+UNIVERSAL_INTERESTS = {
+    "Education & Learning": "how people study, teach and learn",
+    "Science & Technology": "experiments, inventions and the devices around you",
+    "Business & Finance": "how companies plan, decide and manage money",
+    "Health & Wellness": "the body, food, sleep and exercise",
+    "Psychology": "how people think, remember and behave",
+    "Arts & Creativity": "patterns, design, music and art",
+    "History & Culture": "how ideas and traditions developed over time",
+    "Nature & Environment": "plants, animals, weather and ecosystems",
+    "Sports & Fitness": "training, matches and athletes' performance",
+    "Current Affairs": "news and decisions that affect society today",
+    "Travel & Exploration": "journeys, maps and new places",
+    "Personal Development": "habits, goals and everyday skills",
+}
+
+
 def create_personalized_connection(interests, subject):
 
     interests_lower = [
@@ -912,7 +928,7 @@ def create_personalized_connection(interests, subject):
         )
 
     if any(
-        "ai" in i or
+        i == "ai" or
         "artificial intelligence" in i
         for i in interests_lower
     ):
@@ -953,6 +969,20 @@ def create_personalized_connection(interests, subject):
 
         connections.append(
             "This concept can also appear in cloud-based applications."
+        )
+
+    # The interests offered on the page: a pointer to where the reader
+    # can look for the idea, never a claim about the topic.
+    for name, where in UNIVERSAL_INTERESTS.items():
+        if name.lower() in interests_lower:
+            connections.append(
+                f"With your interest in {name.lower()}, look for {subject} in {where}."
+            )
+            break
+
+    if "general knowledge" in interests_lower and not connections:
+        connections.append(
+            f"Think of where {subject} shows up in everyday life."
         )
 
     if not connections:

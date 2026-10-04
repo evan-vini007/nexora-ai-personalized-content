@@ -12,6 +12,10 @@ VALID_LEVELS = [
 
 DEFAULT_LEVEL = "beginner"
 
+# The page offers General Knowledge and twelve interests.
+MAX_INTERESTS = 13
+MAX_INTEREST_CHARS = 40
+
 LEVEL_ALIASES = {"simple": "beginner", "basic": "beginner"}
 DEFAULT_STYLE = "simple"
 
@@ -87,12 +91,15 @@ def personalize_preferences(user_data):
     elif not isinstance(interests, list):
         interests = [interests]
 
-    # Clean individual interests
-    interests = [
-        str(interest).strip()
-        for interest in interests
-        if str(interest).strip()
-    ]
+    # Clean individual interests: trimmed, no duplicates, short (they
+    # go into the model's prompt), and a limited number.
+    cleaned, seen = [], set()
+    for interest in interests:
+        text = " ".join(str(interest).split())[:MAX_INTEREST_CHARS]
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
+            cleaned.append(text)
+    interests = cleaned[:MAX_INTERESTS]
 
     # --------------------------------------------------------
     # FINAL PREFERENCES

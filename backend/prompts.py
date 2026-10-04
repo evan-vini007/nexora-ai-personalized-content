@@ -91,6 +91,112 @@ MAX_TOKENS = {
 }
 
 
+# What each interest offered on the page brings to mind, so a small
+# model picks fitting examples. Other interests (older clients, API
+# users) are passed on by name.
+GENERAL_INTEREST = "General Knowledge"
+
+INTEREST_HINTS = {
+    "Education & Learning": "studying, classrooms, teachers, exams",
+    "Science & Technology": "experiments, inventions, engineering, computers",
+    "Business & Finance": "companies, customers, money, budgets, forecasting",
+    "Health & Wellness": "the body, food, sleep, exercise, medicine",
+    "Psychology": "the mind, behaviour, memory, emotions, decisions",
+    "Arts & Creativity": "drawing, music, design, patterns, writing",
+    "History & Culture": "past events, traditions, civilisations, languages",
+    "Nature & Environment": "plants, animals, weather, ecosystems, climate",
+    "Sports & Fitness": "athletes, training, matches, scores, performance",
+    "Current Affairs": "news, public decisions, society today",
+    "Travel & Exploration": "journeys, maps, places, navigation",
+    "Personal Development": "habits, goals, productivity, communication",
+}
+
+
+# The checklist items the interest rule applies to.
+EXAMPLE_ITEMS = (
+    ("one everyday analogy", "one analogy"),
+    ("one concrete example", "one concrete example"),
+    ("a realistic example", "a realistic example"),
+    ("(4) an example", "(4) an example"),
+)
+
+
+def level_guidance(level, interests):
+    """
+    The level's checklist. With chosen interests (not General
+    Knowledge), its example and analogy point to the Personalization
+    rule: a small model follows the checklist over a separate rule.
+    """
+
+    text = LEVEL_GUIDANCE.get(level, LEVEL_GUIDANCE["beginner"])
+    if [i for i in interests or [] if i and i != GENERAL_INTEREST]:
+        for old, new in EXAMPLE_ITEMS:
+            text = text.replace(old, new + " (see Personalization below)")
+    return text
+
+
+def interest_guidance(interests):
+    """
+    The interest rule of the answer prompt, or None.
+
+    No interest: no rule (a neutral answer). General Knowledge alone:
+    everyday examples for anyone. Otherwise the model picks the one
+    interest that fits this question best, or none.
+    """
+
+    interests = [i for i in interests or [] if i]
+    if not interests:
+        return None
+
+    if interests == [GENERAL_INTEREST]:
+        return (
+            "Personalization: the learner wants general knowledge. Make "
+            "the examples and analogies everyday situations anyone would "
+            "recognise, not examples from a particular field or hobby."
+        )
+
+    interests = [i for i in interests if i != GENERAL_INTEREST]
+    named = "; ".join(
+        f"{i} ({INTEREST_HINTS[i]})" if i in INTEREST_HINTS else i
+        for i in interests
+    )
+    choose = (
+        "Pick the ONE of these that fits this question best and use only "
+        "that one; do not give an example for each interest."
+        if len(interests) > 1 else ""
+    )
+    return (
+        "Personalization (important): the learner is interested in "
+        + named + ". " + choose + "\n"
+        "Set the answer's concrete example, and its analogy if it has "
+        "one, in that interest's world, so the idea feels familiar to "
+        "this learner. If that would be strained or misleading for this "
+        "particular question (for example a pure calculation), use an "
+        "ordinary everyday example instead. The example illustrates the "
+        "explanation; it must not add facts the explanation does not "
+        "support."
+    )
+
+
+def interest_reminder(interests):
+    """
+    A short note after the question. Measured with qwen2.5:3b (3 runs
+    each): the system rule alone used a fitting interest in 5 of 12
+    answers; with this note in the question turn, 9 of 12.
+    """
+
+    interests = [i for i in interests or [] if i and i != GENERAL_INTEREST]
+    if not interests:
+        return ""
+    which = interests[0] if len(interests) == 1 else "at most ONE of: " + ", ".join(interests)
+    return (
+        f"\n\n(For the example and analogy, use {which}, if it fits this "
+        "question naturally; for a calculation, or where it would be "
+        "strained, use an everyday example instead. Do not write a "
+        "heading or a sentence about personalization.)"
+    )
+
+
 def format_guidance(understanding):
 
     intent = understanding.get("intent")
@@ -174,17 +280,10 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
         "You are Nexora, a careful tutor. Answer the user's question "
         "accurately and clearly in Markdown.",
         ACCURACY_RULES,
-        LEVEL_GUIDANCE.get(level, LEVEL_GUIDANCE["beginner"]),
+        level_guidance(level, interests),
         STYLE_GUIDANCE.get(style, STYLE_GUIDANCE["simple"]),
     ]
 
-    if interests:
-        parts.append(
-            "The learner is interested in: " + ", ".join(interests) + ". "
-            "Where it fits naturally, draw an analogy or example from one "
-            "of these interests. Do not force it, and do not change any "
-            "facts to fit it."
-        )
 
     layout = [
         "Layout:",
@@ -208,9 +307,14 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
     if evidence:
         parts.append(evidence_block(evidence))
 
+    # Last, so a small model does not lose it behind the checklists.
+    interest_rule = interest_guidance(interests)
+    if interest_rule:
+        parts.append(interest_rule)
+
     return [
         {"role": "system", "content": "\n\n".join(parts)},
-        {"role": "user", "content": question}
+        {"role": "user", "content": question + interest_reminder(interests)}
     ]
 
 

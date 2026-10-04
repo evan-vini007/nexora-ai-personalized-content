@@ -12,7 +12,8 @@ const state = {
 
     style: "story-based",
 
-    interests: ["AI"],
+    // optional: none chosen gives a neutral answer
+    interests: [],
 
     lastQuestion: "",
 
@@ -89,18 +90,39 @@ function levelLabel(level) {
     return LEVEL_LABELS[level] || capitalize(level || "");
 }
 
+const GENERAL_INTEREST = "General Knowledge";
+
+
+// The interests this page offers (older saved choices such as "AI" are
+// not offered any more and are left out).
+function knownInterests(values) {
+    const offered = new Set(Array.from(
+        document.querySelectorAll('[data-group="interest"]'), b => b.dataset.value));
+    const kept = (values || []).filter(v => offered.has(v));
+    return kept.includes(GENERAL_INTEREST) && kept.length > 1
+        ? kept.filter(v => v !== GENERAL_INTEREST)
+        : kept;
+}
+
+
+function interestSummary(interests) {
+    if (!interests.length) {
+        return "No interests chosen";
+    }
+    if (interests.length === 1 && interests[0] === GENERAL_INTEREST) {
+        return "General knowledge";
+    }
+    return `Interested in ${interests.join(", ")}`;
+}
+
+
 function updateDNA() {
 
     // Visual style: say that a diagram comes with each answer.
     document.getElementById("visualHint").hidden = state.style !== "visual";
 
-    const interestText =
-        state.interests.length > 0
-            ? state.interests.join(", ")
-            : "General";
-
     document.getElementById("dnaText").textContent =
-        `${levelLabel(state.level)} · ${capitalize(state.style)} · Interested in ${interestText}`;
+        `${levelLabel(state.level)} · ${capitalize(state.style)} · ${interestSummary(state.interests)}`;
 }
 
 
@@ -176,6 +198,17 @@ document.querySelectorAll(".option").forEach(button => {
         else if (group === "interest") {
 
             button.classList.toggle("active");
+
+            // General Knowledge (broad, everyday examples) and the
+            // particular interests exclude each other.
+            if (button.classList.contains("active")) {
+                const general = value === GENERAL_INTEREST;
+                document.querySelectorAll('[data-group="interest"].active').forEach(other => {
+                    if (other !== button && (general || other.dataset.value === GENERAL_INTEREST)) {
+                        other.classList.remove("active");
+                    }
+                });
+            }
 
             const selected =
                 document.querySelectorAll(
@@ -681,7 +714,7 @@ function beginStreamingView() {
     document.getElementById("resultLevel").textContent = levelLabel(state.level);
     document.getElementById("resultStyle").textContent = capitalize(state.style);
     document.getElementById("resultInterest").textContent =
-        state.interests.length ? state.interests.join(" · ") : "General";
+        state.interests.length ? state.interests.join(" · ") : "No interests";
     document.getElementById("resultQuestionType").textContent = "Analysing…";
 
     ["uDomain", "uIntent", "uDifficulty", "uAnswerType"].forEach(id => {

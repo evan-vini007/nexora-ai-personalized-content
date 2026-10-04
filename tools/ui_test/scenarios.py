@@ -356,7 +356,7 @@ async def main():
         await nav(page, "ask")
         await page.click('.option[data-group="level"][data-value="intermediate"]')
         await page.click('.option[data-group="style"][data-value="practical"]')
-        await page.click('.option[data-group="interest"][data-value="Python"]')
+        await page.click('.option[data-group="interest"][data-value="Nature & Environment"]')
         await page.click("#saveDefaultsBtn")
         await asyncio.sleep(0.3)
         check("Save as default confirms", "Saved" in await page.text("#defaultsStatus"))
@@ -364,7 +364,7 @@ async def main():
         await asyncio.sleep(0.8)
         dna = await page.text("#dnaText")
         check("saved defaults applied after reopening",
-              "Intermediate" in dna and "Practical" in dna and "Python" in dna, dna)
+              "Intermediate" in dna and "Practical" in dna and "Nature & Environment" in dna, dna)
 
         # ---- About with the installation panel ----------------------------
         await nav(page, "about")
