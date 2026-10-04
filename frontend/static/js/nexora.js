@@ -35,6 +35,16 @@ const topicInput =
 const generateBtn =
     document.getElementById("generateBtn");
 
+const stopBtn =
+    document.getElementById("stopBtn");
+
+/*
+ * The running generation, or null. Each Generate / Adapt starts a new
+ * run; a stopped run's late events are ignored (run !== activeRun), so
+ * they can never overwrite a newer question.
+ */
+let activeRun = null;
+
 const loading =
     document.getElementById("loading");
 
@@ -269,7 +279,10 @@ topicInput.addEventListener("keydown", event => {
 
         event.preventDefault();
 
-        generateContent();
+        // one generation at a time: Stop first to ask something else
+        if (!activeRun) {
+            generateContent();
+        }
 
     }
 
@@ -380,6 +393,25 @@ function updateStage(event) {
 }
 
 
+function markActiveStageStopped() {
+
+    STAGE_ORDER.forEach(stage => {
+
+        const step =
+            document.getElementById(`step-${stage}`);
+
+        if (step.classList.contains("active")) {
+            step.classList.remove("active");
+            step.classList.add("skipped");
+            step.removeAttribute("aria-current");
+            document.getElementById(`detail-${stage}`).textContent = "stopped";
+        }
+
+    });
+
+}
+
+
 function markActiveStageFailed() {
 
     STAGE_ORDER.forEach(stage => {
@@ -403,13 +435,14 @@ function markActiveStageFailed() {
  * result. Stage events update the pipeline as the backend reports
  * them; nothing here is simulated.
  */
-async function runPipeline(payload) {
+async function runPipeline(payload, run) {
 
     const response =
         await fetch("/generate/stream", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify(payload)
+            body: JSON.stringify(payload),
+            signal: run.controller.signal
         });
 
     if (!response.ok) {
@@ -467,9 +500,18 @@ async function runPipeline(payload) {
                 continue;
             }
 
+            // A stopped run shows nothing more.
+            if (run.stopped) {
+                return { stopped: true };
+            }
+
             const data = JSON.parse(fields.data);
 
-            if (fields.event === "stage") {
+            if (fields.event === "started") {
+                // the id that stops this generation on the server
+                run.jobId = data.job_id;
+            }
+            else if (fields.event === "stage") {
 
                 if (!generationIsShown()) {
                     continue;
@@ -500,6 +542,10 @@ async function runPipeline(payload) {
             }
             else if (fields.event === "result") {
                 result = data;
+            }
+            else if (fields.event === "cancelled") {
+                // stopped on the server (this page or the reader's other tab)
+                return { stopped: true, interaction: data.interaction };
             }
             else if (fields.event === "error") {
                 throw new Error(data.message);
@@ -2756,7 +2802,114 @@ function cleanDisplayTopic(topic) {
 }
 
 
-/* ================= GENERATE ================= */
+/* ================= GENERATE / STOP ================= */
+
+function setGenerating(on) {
+
+    // Stop takes the place of Generate while a generation runs.
+    generateBtn.hidden = on;
+    generateBtn.disabled = on;
+    stopBtn.hidden = !on;
+    stopBtn.disabled = false;
+    document.getElementById("adaptBtn").disabled = on;
+    document.getElementById("pipelineStopped").hidden = true;
+
+}
+
+
+function startRun() {
+
+    activeRun = {
+        controller: new AbortController(),
+        jobId: null,
+        stopped: false
+    };
+    setGenerating(true);
+    return activeRun;
+
+}
+
+
+function endRun(run) {
+
+    // only the current run gives the buttons back (a stopped run already did)
+    if (run === activeRun) {
+        activeRun = null;
+        setGenerating(false);
+    }
+
+}
+
+
+/*
+ * Stop Generating: the server stops the model and starts no further
+ * level; the page is free at once for a new question. Levels that had
+ * finished stay saved; nothing unfinished is.
+ */
+function stopGeneration() {
+
+    const run = activeRun;
+
+    if (!run) {
+        return;
+    }
+
+    run.stopped = true;
+    activeRun = null;
+
+    if (run.jobId) {
+        fetch("/generate/cancel", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ job_id: run.jobId }),
+            keepalive: true
+        }).catch(() => {
+            // closing the stream below stops it as well
+        });
+    }
+
+    // Closing the stream also stops the server (it notices within 1 s),
+    // even before the job id arrived.
+    run.controller.abort();
+
+    if (streamFrame !== null) {
+        cancelAnimationFrame(streamFrame);
+        streamFrame = null;
+    }
+
+    setGenerating(false);
+    showStopped();
+
+    topicInput.focus();
+
+}
+
+
+function showStopped() {
+
+    markActiveStageStopped();
+    hideLoading();
+
+    const answer = document.getElementById("answerBody");
+    answer.classList.remove("streaming");
+    answer.setAttribute("aria-busy", "false");
+
+    // With the app shell: keep the finished levels, mark the others.
+    const kept = appHook("generationStopped");
+
+    const note = document.getElementById("pipelineStopped");
+    note.textContent = kept
+        ? "Generation stopped. The finished levels are kept; the others were not generated."
+        : "Generation stopped before any level was finished, so nothing was saved.";
+    note.hidden = false;
+
+    if (!kept) {
+        // a half-written answer is not shown as if it were one
+        results.classList.remove("show");
+    }
+
+}
+
 
 async function generateContent() {
 
@@ -2796,22 +2949,31 @@ async function generateContent() {
                     style: state.style,
                     interests: state.interests
                 }
-            });
+            }, run);
 
-        finishGeneration(data);
+        if (run === activeRun) {
+            if (data.stopped) {
+                stoppedElsewhere(run, data);
+            }
+            else {
+                finishGeneration(data);
+            }
+        }
 
     }
 
     catch (error) {
 
-        failGeneration(error, "Unable to generate content.");
+        // Stopping aborts the request: not an error.
+        if (!run.stopped && run === activeRun) {
+            failGeneration(error, "Unable to generate content.");
+        }
 
     }
 
     finally {
 
-        generateBtn.disabled = false;
-        document.getElementById("adaptBtn").disabled = false;
+        endRun(run);
 
     }
 
@@ -2835,6 +2997,18 @@ function finishGeneration(data) {
         hideLoading();
         renderResults(data);
     }
+
+}
+
+
+// The server reported the stop (it was stopped by another request).
+function stoppedElsewhere(run, data) {
+
+    run.stopped = true;
+    activeRun = null;
+    setGenerating(false);
+    appHook("adoptStopped", data.interaction);
+    showStopped();
 
 }
 
@@ -2875,8 +3049,11 @@ async function adaptContent() {
     const buttonLabel =
         document.getElementById("adaptBtnLabel");
 
-    button.disabled = true;
-    generateBtn.disabled = true;
+    if (activeRun) {
+        return;
+    }
+
+    const run = startRun();
     buttonLabel.textContent = "Adapting...";
 
     appHook("generationStarted", state.lastQuestion);
@@ -2893,23 +3070,31 @@ async function adaptContent() {
                     style: state.style,
                     interests: state.interests
                 }
-            });
+            }, run);
 
-        finishGeneration(data);
+        if (run === activeRun) {
+            if (data.stopped) {
+                stoppedElsewhere(run, data);
+            }
+            else {
+                finishGeneration(data);
+            }
+        }
 
     }
 
     catch (error) {
 
-        failGeneration(error, "Unable to adapt content.");
+        if (!run.stopped && run === activeRun) {
+            failGeneration(error, "Unable to adapt content.");
+        }
 
     }
 
     finally {
 
-        button.disabled = false;
-        generateBtn.disabled = false;
         buttonLabel.textContent = "Adapt Content";
+        endRun(run);
 
     }
 
@@ -2921,6 +3106,12 @@ async function adaptContent() {
 generateBtn.addEventListener(
     "click",
     generateContent
+);
+
+
+stopBtn.addEventListener(
+    "click",
+    stopGeneration
 );
 
 

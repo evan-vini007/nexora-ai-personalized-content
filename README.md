@@ -64,6 +64,20 @@ questions and the History page read the same data.
 `/generate`, `/adapt` and `/generate/stream` save the finished answer
 and return its `interaction_id`; a failed generation is not saved.
 
+**Stop generating.** While an answer is produced, *Stop generating*
+replaces the Generate button. It stops the work on the server, not just
+the page: the local model stops writing (the request to Ollama is
+closed), no further learning level starts, and verification, checks and
+scoring of the unfinished level are not run. Levels that had already
+finished stay saved and viewable; the others are marked as stopped, and
+if none had finished nothing is saved. The page is free for a new
+question at once, and nothing late from the stopped question can replace
+the new one.
+
+| Endpoint | |
+|---|---|
+| `POST /generate/cancel` with `{"job_id"}` | stop a running generation (the id is the first event of `/generate/stream`; closing the stream stops it too) |
+
 ## Requirements
 
 * Windows, macOS or Linux, Python 3.12
@@ -153,6 +167,7 @@ pytest                                             # unit tests (no models neede
 python tools/ui_test/scenarios.py                  # the pages in headless Chrome (no models needed)
 python tools/ui_test/multilevel_scenarios.py       # the three learning levels in the browser
 python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
+python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
 python tools/eval_verification.py --set holdout_v2  # verifier accuracy
 python tools/eval_end_to_end.py                    # full pipeline, real models
 ```

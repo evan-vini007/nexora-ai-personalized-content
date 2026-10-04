@@ -22,8 +22,11 @@ def client():
 def read_events(response):
     events = []
     for block in response.get_data(as_text=True).strip().split("\n\n"):
-        lines = dict(line.split(": ", 1) for line in block.split("\n") if ": " in line)
-        events.append((lines["event"], json.loads(lines["data"])))
+        # lines starting with ":" are SSE comments (the keep-alive)
+        lines = dict(line.split(": ", 1) for line in block.split("\n")
+                     if ": " in line and not line.startswith(":"))
+        if "event" in lines:
+            events.append((lines["event"], json.loads(lines["data"])))
     return events
 
 

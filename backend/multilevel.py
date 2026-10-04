@@ -22,14 +22,16 @@
 #   "selected_level":  the level the top-level fields describe (the
 #                      preferred one, unless it failed)
 #   "levels":          generation order
-#   "variants":        {level: {"status": "ready" | "failed" | "pending",
+#   "variants":        {level: {"status": "ready" | "failed" | "pending" | "cancelled",
 #                               "error", "content", "generator", "claims",
 #                               "verification", "consistency",
 #                               "correction", "checks", "reliability",
 #                               "reliability_score",
 #                               "verification_confidence", "risk_level",
 #                               "diagram" (Visual style, else None)}}
-#   "variants_complete": every level has finished (ready or failed)
+#   "variants_complete": every level has finished (ready, failed or cancelled)
+#   "cancelled":       the reader stopped the generation; the levels that
+#                      were not finished are "cancelled"
 
 LEVELS = ("beginner", "intermediate", "advanced")
 
@@ -80,7 +82,11 @@ def pending_variant(level):
     return {"level": level, "status": "pending", "error": None}
 
 
-def compose(order, variants, generated, shared, input_claim):
+def cancelled_variant(level):
+    return {"level": level, "status": "cancelled", "error": None}
+
+
+def compose(order, variants, generated, shared, input_claim, cancelled=False):
     """
     The response body (without status/topic/preferences) for the levels
     finished so far, or None while no level has succeeded.
@@ -117,6 +123,8 @@ def compose(order, variants, generated, shared, input_claim):
         "levels": list(order),
         "variants": {level: variants.get(level) or pending_variant(level) for level in order},
         "variants_complete": all(
-            (variants.get(level) or {}).get("status") in ("ready", "failed") for level in order
+            (variants.get(level) or {}).get("status") in ("ready", "failed", "cancelled")
+            for level in order
         ),
+        "cancelled": cancelled,
     }

@@ -33,6 +33,7 @@ if BACKEND_DIR not in sys.path:
 
 from werkzeug.utils import secure_filename
 
+import cancellation
 import config
 import evidence
 import history
@@ -322,8 +323,21 @@ def process_generation(topic, preferences, progress=None, levels=None,
     order = multilevel.level_order(preferences.get("level"), levels)
     variants, generated, shared, body = {}, {}, None, None
 
-    with GENERATION_LOCK:
+    # Wait for an earlier generation to finish, unless this one is
+    # stopped meanwhile.
+    while not GENERATION_LOCK.acquire(timeout=0.25):
+        cancellation.check()
+
+    try:
         for index, level in enumerate(order):
+
+            # A stopped generation starts no further level.
+            try:
+                cancellation.check()
+            except cancellation.GenerationCancelled:
+                body = _stopped(order, variants, generated, shared, input_claim_result,
+                                on_variant, level)
+                break
 
             if index == 0:
                 report = progress
@@ -338,6 +352,10 @@ def process_generation(topic, preferences, progress=None, levels=None,
                     topic, {**preferences, "level": level}, progress=report,
                     shared=shared, check_input=shared is None,
                 )
+            except cancellation.GenerationCancelled:
+                body = _stopped(order, variants, generated, shared, input_claim_result,
+                                on_variant, level)
+                break
             except Exception as error:  # noqa: BLE001 - reported per level
                 print(f"LEVEL {level} FAILED:", str(error))
                 variants[level] = multilevel.failed_variant(level, error)
@@ -353,6 +371,11 @@ def process_generation(topic, preferences, progress=None, levels=None,
 
             if body is not None and on_variant is not None:
                 on_variant(level, body)
+    finally:
+        GENERATION_LOCK.release()
+
+    if body is not None and body.get("cancelled"):
+        return body
 
     if body is None:
         errors = {v.get("error") for v in variants.values()}
@@ -362,6 +385,26 @@ def process_generation(topic, preferences, progress=None, levels=None,
         raise RuntimeError("No learning level could be generated: " + "; ".join(
             f"{level}: {v.get('error')}" for level, v in variants.items()))
 
+    return body
+
+
+def _stopped(order, variants, generated, shared, input_claim, on_variant, level):
+    """
+    The response of a stopped generation: the finished levels as they
+    were, the others "cancelled". Raises GenerationCancelled when no level
+    had finished (there is nothing to keep).
+    """
+
+    if not generated:
+        raise cancellation.GenerationCancelled()
+
+    for other in order:
+        if other not in variants:
+            variants[other] = multilevel.cancelled_variant(other)
+
+    body = multilevel.compose(order, variants, generated, shared, input_claim, cancelled=True)
+    if on_variant is not None:
+        on_variant(level, body)
     return body
 
 
@@ -540,12 +583,31 @@ def adapt():
 # The same pipeline as /generate and /adapt, reported live as
 # Server-Sent Events so the page can show each real stage:
 #
-#   event: stage   data: {"stage", "status", "detail", "elapsed_ms"}
-#   event: result  data: {...same body as /generate...}
-#   event: error   data: {"message"}
+#   event: started     data: {"job_id"}  (for POST /generate/cancel)
+#   event: stage       data: {"stage", "status", "detail", "elapsed_ms"}
+#   event: level_stage data: {"level", "stage", "status", "detail", "elapsed_ms"}
+#   event: variant     data: {"level", "interaction"}  (a level finished)
+#   event: result      data: {...same body as /generate...}
+#   event: cancelled   data: {"interaction"}  (stopped; the finished levels,
+#                                              or null when none had finished)
+#   event: error       data: {"message"}
+#   ": waiting" comment lines every second while nothing else is sent
 
 def _sse(event, payload):
     return f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+
+@app.route("/generate/cancel", methods=["POST"])
+def generate_cancel():
+    """Stops a running generation (its id comes in the stream's "started" event)."""
+
+    data = request.get_json(silent=True) or {}
+    job_id = str(data.get("job_id") or "")
+    if not job_id:
+        return error_response("No job_id given.", 400)
+    stopped = cancellation.cancel(job_id)
+    # Not running any more is not an error: it finished or was stopped.
+    return jsonify({"status": "success", "job_id": job_id, "stopping": stopped})
 
 
 @app.route("/generate/stream", methods=["POST"])
@@ -562,6 +624,12 @@ def generate_stream():
 
     events = queue.Queue()
     started = time.perf_counter()
+
+    # The reader can stop this generation (POST /generate/cancel with this
+    # id, or by closing the stream).
+    token = cancellation.CancelToken()
+    job_id = cancellation.register(token)
+    events.put(("started", {"job_id": job_id}))
 
     def elapsed():
         return round((time.perf_counter() - started) * 1000)
@@ -596,24 +664,46 @@ def generate_stream():
         events.put(("variant", {"level": level, "interaction": full}))
 
     def run():
+        cancellation.bind(token)
         try:
-            process_generation(topic, preferences, progress=progress,
-                               level_progress=level_progress, on_variant=on_variant)
-            events.put(("result", saved["body"]))
+            body = process_generation(topic, preferences, progress=progress,
+                                      level_progress=level_progress, on_variant=on_variant)
+            if body.get("cancelled"):
+                events.put(("cancelled", {"interaction": saved["body"]}))
+            else:
+                events.put(("result", saved["body"]))
+        except cancellation.GenerationCancelled:
+            # stopped before any level finished: nothing was saved
+            events.put(("cancelled", {"interaction": None}))
         except Exception as e:  # noqa: BLE001 - reported to the client
             print("STREAM ERROR:", str(e))
             events.put(("error", {"message": str(e)}))
         finally:
+            cancellation.bind(None)
+            cancellation.release(job_id)
             events.put(None)
 
     threading.Thread(target=run, name="generation", daemon=True).start()
 
     def stream():
-        while True:
-            item = events.get()
-            if item is None:
-                return
-            yield _sse(*item)
+        finished = False
+        try:
+            while True:
+                try:
+                    item = events.get(timeout=1)
+                except queue.Empty:
+                    # A comment line: lets the server notice a reader
+                    # who has gone (the write fails and the stream closes).
+                    yield ": waiting\n\n"
+                    continue
+                if item is None:
+                    finished = True
+                    return
+                yield _sse(*item)
+        finally:
+            if not finished:
+                # the reader left (or stopped): stop the work too
+                token.cancel()
 
     return Response(
         stream_with_context(stream()),

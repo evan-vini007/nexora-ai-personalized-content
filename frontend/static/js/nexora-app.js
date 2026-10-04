@@ -394,6 +394,7 @@ const NexoraApp = (() => {
         active: "Preparing",
         queued: "Queued",
         failed: "Failed",
+        cancelled: "Stopped",
         interrupted: "Not finished",
         missing: "Not generated"
     };
@@ -423,6 +424,11 @@ const NexoraApp = (() => {
         of("failed").forEach(level => {
             parts.push(`${levelLabel(level)} could not be generated: ${states[level].error || "unknown error"}.`);
         });
+
+        if (of("cancelled").length) {
+            parts.push(`${names(of("cancelled"))} ${of("cancelled").length === 1 ? "was" : "were"} ` +
+                       "not generated: you stopped the generation.");
+        }
 
         if (of("interrupted").length) {
             parts.push(`${names(of("interrupted"))} ${of("interrupted").length === 1 ? "was" : "were"} ` +
@@ -890,6 +896,61 @@ const NexoraApp = (() => {
 
         return rendered && shown;
 
+    }
+
+    // Stop Generating was pressed. Returns true when a finished level is
+    // shown (it stays; the unfinished levels are marked as stopped).
+    function generationStopped() {
+
+        const pending = app.pending;
+        app.pending = null;
+        app.live = false;
+
+        const data = app.current && pending && app.current.id === pending.id ? app.current.data : null;
+
+        if (data && data.variants) {
+            markStopped(data);
+            display(data, app.level);
+            updateSelectionUi();
+        }
+        else {
+            app.current = null;
+            updateSelectionUi();
+        }
+
+        // The server keeps what had finished (it may finish a level in the
+        // moment before the stop arrives): the lists show what it saved.
+        refreshRecent();
+        setTimeout(refreshRecent, 1500);
+
+        return Boolean(data);
+
+    }
+
+    function markStopped(data) {
+        Object.values(data.variants || {}).forEach(variant => {
+            if (variant.status === "pending") {
+                variant.status = "cancelled";
+            }
+        });
+        data.cancelled = true;
+        data.variants_complete = true;
+        if (data.interaction_id) {
+            app.cache.set(data.interaction_id, data);
+        }
+    }
+
+    // The server reported a stop it carried out itself: show what it kept.
+    function adoptStopped(interaction) {
+        if (interaction && interaction.interaction_id && app.pending) {
+            app.pending.id = interaction.interaction_id;
+            if (!app.current || app.current.id !== interaction.interaction_id) {
+                app.current = { id: interaction.interaction_id, data: interaction };
+            }
+            else {
+                app.current.data = interaction;
+            }
+        }
     }
 
     function generationFailed(error, prefix) {
@@ -1507,6 +1568,8 @@ const NexoraApp = (() => {
         generationStarted,
         generationFinished,
         generationFailed,
+        generationStopped,
+        adoptStopped,
         afterRender,
         variantReady,
         levelStage,

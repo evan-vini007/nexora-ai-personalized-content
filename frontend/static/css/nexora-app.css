@@ -2147,3 +2147,67 @@ body.diagram-focus-open {
     }
 
 }
+
+/* ================= STOP GENERATING ================= */
+
+.stop-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 150px;
+    min-height: 58px;
+    align-self: stretch;
+    padding: 0 20px;
+    border: 1.5px solid var(--green-rich);
+    border-radius: 999px;
+    background: var(--white);
+    color: var(--ink);
+    font-size: 15px;
+    font-weight: 800;
+    transition: background 0.15s, border-color 0.15s;
+}
+
+.stop-btn[hidden],
+.generate-btn[hidden] {
+    display: none;
+}
+
+.stop-btn .icon {
+    width: 14px;
+    height: 14px;
+    color: var(--green-rich);
+}
+
+.stop-btn:hover:not(:disabled) {
+    background: var(--green-tint);
+}
+
+.stop-btn:disabled {
+    opacity: 0.55;
+    cursor: progress;
+}
+
+.pipeline-stopped {
+    margin: -6px 0 16px;
+    padding: 10px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 10px;
+    background: var(--bg);
+    color: var(--ink-soft);
+    font-size: 13px;
+    font-weight: 600;
+}
+
+.level-tab.is-cancelled .level-note {
+    color: var(--muted);
+}
+
+@media (max-width: 650px) {
+
+    .stop-btn {
+        min-height: 55px;
+    }
+
+}
+

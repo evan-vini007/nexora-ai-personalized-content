@@ -24,21 +24,46 @@ import app as nexora  # noqa: E402
 # Test-only switches (never set by the app itself):
 #   NEXORA_TEST_LEVEL_DELAY  seconds to wait before each background level,
 #                            so "preparing" states can be observed
+#   NEXORA_TEST_STAGE_DELAY  seconds to wait at each pipeline stage, so a
+#                            generation can be stopped part-way through
+#   NEXORA_TEST_LEVEL_LOG    file that records every level started
 #   NEXORA_TEST_FAIL_LEVEL   a level whose generation raises an error
 #   NEXORA_TEST_DIAGRAM_FAIL diagram extraction raises an error
+# The waits can be stopped like real work (cancellation.check()).
 delay = float(os.environ.get("NEXORA_TEST_LEVEL_DELAY", "0"))
+stage_delay = float(os.environ.get("NEXORA_TEST_STAGE_DELAY", "0"))
+level_log = os.environ.get("NEXORA_TEST_LEVEL_LOG")
 fail_level = os.environ.get("NEXORA_TEST_FAIL_LEVEL")
 
-if delay or fail_level:
+if delay or stage_delay or level_log or fail_level:
     import time
+
+    import cancellation
     real_answer = nexora.answer_question
 
-    def answer_question(question, preferences, **kwargs):
+    def wait(seconds):
+        until = time.monotonic() + seconds
+        while time.monotonic() < until:
+            cancellation.check()
+            time.sleep(0.05)
+
+    def answer_question(question, preferences, progress=None, **kwargs):
+        if level_log:
+            with open(level_log, "a", encoding="utf-8") as log:
+                log.write(f"{question}|{preferences.get('level')}\n")
         if kwargs.get("shared") is not None and delay:
-            time.sleep(delay)
+            wait(delay)
         if preferences.get("level") == fail_level:
             raise RuntimeError(f"test failure for {fail_level}")
-        return real_answer(question, preferences, **kwargs)
+
+        def slow(stage, status, detail=""):
+            if progress is not None:
+                progress(stage, status, detail)
+            if status == "active" and stage_delay:
+                wait(stage_delay)
+
+        return real_answer(question, preferences,
+                           progress=slow if (progress is not None or stage_delay) else None, **kwargs)
 
     nexora.answer_question = answer_question
 

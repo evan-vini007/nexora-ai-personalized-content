@@ -14,6 +14,7 @@ import os
 import threading
 import time
 
+import cancellation
 import config
 
 
@@ -159,6 +160,7 @@ class NLIModel:
         results = []
 
         for start in range(0, len(pairs), self.batch_size):
+            cancellation.check()
             batch = pairs[start:start + self.batch_size]
 
             encoded = self.tokenizer(

@@ -7,6 +7,7 @@ import time
 
 import requests
 
+import cancellation
 from llm.base import LLMBackend, LLMResult, LLMUnavailable
 
 
@@ -143,6 +144,11 @@ class OllamaBackend(LLMBackend):
 
                 for line in response.iter_lines():
 
+                    # Stopped by the reader: raising here leaves the
+                    # block, which closes the connection and so stops
+                    # the generation inside Ollama as well.
+                    cancellation.check()
+
                     if time.perf_counter() > deadline:
                         # Leaving the block closes the connection, which
                         # also cancels the generation inside Ollama.
@@ -171,6 +177,10 @@ class OllamaBackend(LLMBackend):
 
         except (requests.RequestException, ValueError) as error:
 
+            # Closing the connection of a stopped generation can itself
+            # fail mid-chunk: that is the stop, not a model failure.
+            cancellation.check()
+
             # Force a fresh availability check next time, and stop
             # further calls for a while.
             self._available = None
@@ -181,6 +191,7 @@ class OllamaBackend(LLMBackend):
             ) from error
 
         if not data:
+            cancellation.check()
             self._available = None
             self._failed_at = time.monotonic()
             raise LLMUnavailable("Ollama closed the stream before finishing.")

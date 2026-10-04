@@ -10,6 +10,7 @@
 import time
 from collections import OrderedDict
 
+import cancellation
 import config
 import evidence as evidence_layer
 from claims import claim_signals, extract_claims
@@ -219,6 +220,9 @@ def answer_question(question, preferences, llm="default", progress=None,
     cached = _cache_get(key)
 
     def emit(stage, status, detail=""):
+        # every progress report (and every streamed token) is a point
+        # where a stopped generation ends
+        cancellation.check()
         if progress is not None:
             progress(stage, status, detail)
 
@@ -305,6 +309,8 @@ def answer_question(question, preferences, llm="default", progress=None,
                 retried = True
 
         except LLMUnavailable as error:
+            # a stopped generation never falls back to the rules
+            cancellation.check()
             result = _rule_based_answer(
                 question, preferences, understanding, str(error)
             )
