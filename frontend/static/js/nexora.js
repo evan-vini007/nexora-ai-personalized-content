@@ -768,10 +768,10 @@ function beginStreamingView() {
 
     results.classList.add("show");
 
-    results.scrollIntoView({
-        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
-        block: "start"
-    });
+    // the answer starts: move to it, unless the reader scrolled away
+    if (follow.on) {
+        scrollToSection(results);
+    }
 
 }
 
@@ -2854,8 +2854,9 @@ function renderResults(data) {
     answerBody.setAttribute("aria-busy", "false");
 
     // When the answer was already streamed in, the reader is reading it:
-    // update in place instead of jumping back to the top.
-    if (state.streamingShown) {
+    // update in place instead of jumping back to the top. During a
+    // generation the page moves only while it follows the answer.
+    if (state.streamingShown || (activeRun && !follow.on)) {
         return;
     }
 
@@ -2900,6 +2901,63 @@ function cleanDisplayTopic(topic) {
     return capitalize(value);
 
 }
+
+
+/* ================= FOLLOWING A NEW ANSWER ================= */
+
+/*
+ * After Generate the page follows the new answer: at once to the
+ * progress card (just above the answer), then to the answer when it
+ * starts to appear. Scrolling by the reader ends the following until
+ * the next Generate, so the page never jumps under them; background
+ * levels, level switches and Stop never scroll.
+ */
+const follow = { on: false };
+
+function scrollToSection(element) {
+
+    element.scrollIntoView({
+        behavior: prefersReducedMotion.matches ? "auto" : "smooth",
+        block: "start"
+    });
+
+}
+
+// The progress of the generation that was just started: the pipeline
+// card, or, where it is taller than most of the screen (phones, one
+// step per row), the live status line right below it.
+function revealProgress() {
+
+    const pipeline = document.getElementById("pipelineCard");
+    const tall = pipeline.getBoundingClientRect().height > window.innerHeight * 0.6;
+    scrollToSection(pipeline.hidden || tall ? loading : pipeline);
+
+}
+
+function followGeneration() {
+
+    follow.on = true;
+    revealProgress();
+
+}
+
+function isFollowing() {
+    return follow.on;
+}
+
+function stopFollowing() {
+    follow.on = false;
+}
+
+["wheel", "touchmove"].forEach(type =>
+    window.addEventListener(type, stopFollowing, { passive: true }));
+
+window.addEventListener("keydown", event => {
+    const scrolling = ["PageUp", "PageDown", "Home", "End", "ArrowUp", "ArrowDown", " "];
+    if (scrolling.includes(event.key) && !event.target.closest("textarea, input, select, [contenteditable]")) {
+        stopFollowing();
+    }
+});
 
 
 /* ================= GENERATE / STOP ================= */
@@ -3045,6 +3103,8 @@ async function generateContent() {
 
     showLoading(STAGE_ACTIVE_TEXT.understanding);
 
+    followGeneration();
+
     try {
 
         const data =
@@ -3165,6 +3225,8 @@ async function adaptContent() {
     appHook("generationStarted", state.lastQuestion);
 
     showLoading(STAGE_ACTIVE_TEXT.understanding);
+
+    followGeneration();
 
     try {
 

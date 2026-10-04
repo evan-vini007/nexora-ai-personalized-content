@@ -287,7 +287,13 @@ const NexoraApp = (() => {
         updateSelectionUi();
 
         if (!app.firstRoute) {
-            window.scrollTo({ top: 0 });
+            // a generation that brought the reader here shows its progress
+            if (view === "ask" && isFollowing()) {
+                revealProgress();
+            }
+            else {
+                window.scrollTo({ top: 0 });
+            }
             $("mainContent").focus({ preventScroll: true });
         }
 
@@ -478,9 +484,13 @@ const NexoraApp = (() => {
         });
 
         const text = levelStatusText(states, data);
+        // While levels are prepared the line keeps a steady height, so its
+        // changing text does not move the answer below it.
+        const preparing = Boolean(app.pending && app.live);
         document.querySelectorAll("[data-level-status]").forEach(line => {
             line.textContent = text;
             line.hidden = !text;
+            line.classList.toggle("is-preparing", preparing);
         });
 
         if (focused) {

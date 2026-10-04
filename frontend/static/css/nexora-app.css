@@ -2469,3 +2469,38 @@ body.diagram-focus-open {
 }
 
 
+/* ================= SCROLLING TO THE ANSWER ================= */
+
+/* Sections the page scrolls to stay clear of the sticky top bar. */
+#pipelineCard,
+#loading,
+#results {
+    scroll-margin-top: calc(var(--topbar-height) + 16px);
+}
+
+/* The level-status line above the answer changes while the other levels
+   are prepared; it is never the browser's scroll anchor. */
+.level-status {
+    overflow-anchor: none;
+}
+
+.level-status.is-preparing {
+    min-height: calc(2 * 1.5em);
+}
+
+@media (max-width: 650px) {
+    .level-status.is-preparing {
+        min-height: calc(3 * 1.5em);
+    }
+}
+
+/* Phones (one step per row): each step keeps a line for its detail and
+   its time, so
+   the progress card does not grow, and push the answer down, as steps
+   finish. */
+@media (max-width: 560px) {
+    .step-detail,
+    .step-time {
+        min-height: 1.4em;
+    }
+}
