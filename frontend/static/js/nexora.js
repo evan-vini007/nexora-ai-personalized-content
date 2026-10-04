@@ -251,6 +251,70 @@ async function pollModelStatus() {
 pollModelStatus();
 
 
+/* ================= QUESTION BOX SIZE ================= */
+
+/*
+ * The question box is as tall as its text, between the CSS min-height
+ * and max-height; beyond that it scrolls inside. Called whenever the
+ * text changes (typing, pasting, deleting, or set by the page).
+ */
+// Height the placeholder needs at a given width (it wraps on phones). A
+// short question keeps that height, so the box does not jump at the
+// first key.
+const placeholderFit = { width: 0, height: 0 };
+
+function fitQuestionBox() {
+
+    const box = topicInput;
+
+    // hidden (another page is shown): measured when it is shown again
+    if (!box.clientWidth) {
+        return;
+    }
+
+    // measure the text's own height, not the current box's
+    box.style.height = "auto";
+
+    const borders = box.offsetHeight - box.clientHeight;
+    let wanted = box.scrollHeight + borders;
+    const max = parseFloat(getComputedStyle(box).maxHeight) || Infinity;
+
+    if (!box.value) {
+        placeholderFit.width = box.clientWidth;
+        placeholderFit.height = wanted;
+    }
+    else if (placeholderFit.width === box.clientWidth) {
+        wanted = Math.max(wanted, placeholderFit.height);
+    }
+
+    box.style.height = `${Math.min(wanted, max)}px`;
+    box.style.overflowY = wanted > max ? "auto" : "hidden";
+
+}
+
+
+// Refit when the box's width changes: a resized window, the sidebar
+// collapsing, or the page becoming visible.
+if ("ResizeObserver" in window) {
+    let lastWidth = 0;
+    new ResizeObserver(() => {
+        if (topicInput.clientWidth !== lastWidth) {
+            lastWidth = topicInput.clientWidth;
+            fitQuestionBox();
+        }
+    }).observe(topicInput);
+}
+else {
+    window.addEventListener("resize", fitQuestionBox);
+}
+
+if (document.fonts && document.fonts.ready) {
+    document.fonts.ready.then(fitQuestionBox);
+}
+
+fitQuestionBox();
+
+
 /* ================= QUICK PROMPTS ================= */
 
 document.querySelectorAll(".quick-btn").forEach(button => {
@@ -262,6 +326,7 @@ document.querySelectorAll(".quick-btn").forEach(button => {
         topicInput.value =
             button.dataset.question;
 
+        fitQuestionBox();
         hideFieldError();
 
         topicInput.focus();
@@ -290,6 +355,8 @@ topicInput.addEventListener("keydown", event => {
 
 
 topicInput.addEventListener("input", () => {
+
+    fitQuestionBox();
 
     if (topicInput.value.trim()) {
 

@@ -826,12 +826,15 @@ body {
     line-height: 1.65;
 }
 
+/* The question box grows with its text (fitQuestionBox in nexora.js) up
+   to max-height, then scrolls inside; it cannot be resized by hand. */
 textarea.question-input {
     height: auto;
     min-height: 58px;
-    max-height: 260px;
+    max-height: min(260px, 40vh);
     padding: 16px 18px;
-    resize: vertical;
+    resize: none;
+    overflow-y: hidden;
     line-height: 1.5;
     font-family: inherit;
     color: var(--ink);
@@ -844,6 +847,20 @@ textarea.question-input {
 .question-row .generate-btn {
     align-self: stretch;
     min-height: 58px;
+}
+
+/* Side by side, the buttons keep their height and sit level with the
+   last line of a growing question. */
+@media (min-width: 651px) {
+    .question-row {
+        align-items: flex-end;
+    }
+
+    .question-row .generate-btn,
+    .question-row .stop-btn {
+        align-self: flex-end;
+        height: 58px;
+    }
 }
 
 .field-hint {

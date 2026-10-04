@@ -680,6 +680,7 @@ const NexoraApp = (() => {
         $("pipelineCard").hidden = true;
 
         topicInput.value = data.topic || "";
+        fitQuestionBox();
         state.lastQuestion = data.topic || "";
 
         if (!(level && display(data, level))) {
@@ -1482,6 +1483,7 @@ const NexoraApp = (() => {
 
         clearSelection();
         topicInput.value = "";
+        fitQuestionBox();
         hideFieldError();
         go("ask");
         closeDrawer();
