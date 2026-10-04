@@ -3000,7 +3000,13 @@ async function generateContent() {
     resetPipeline();
 
     state.lastQuestion = question;
-    generateBtn.disabled = true;
+
+    // a question being dictated is complete once it is sent
+    if (typeof NexoraVoice !== "undefined") {
+        NexoraVoice.stop();
+    }
+
+    const run = startRun();
 
     appHook("generationStarted", question);
 

@@ -2228,3 +2228,201 @@ body.diagram-focus-open {
 
 }
 
+/* ================= VOICE INPUT ================= */
+
+/* the question box with the microphone in its corner */
+.question-field {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
+.question-field textarea.question-input {
+    width: 100%;
+    padding-right: 60px;
+}
+
+.mic-btn {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 42px;
+    height: 42px;
+    border: none;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--green-text);
+    transition: background 0.15s, color 0.15s, box-shadow 0.15s;
+}
+
+.mic-btn .icon {
+    width: 20px;
+    height: 20px;
+}
+
+.mic-btn:hover:not(:disabled) {
+    background: var(--green-tint);
+}
+
+.mic-btn:disabled {
+    color: var(--neutral);
+    cursor: progress;
+}
+
+/* recording: filled, with a gentle pulse */
+.mic-btn.is-listening {
+    background: var(--green);
+    color: var(--ink);
+    animation: mic-pulse 1.4s ease-out infinite;
+}
+
+@keyframes mic-pulse {
+    0% { box-shadow: 0 0 0 0 rgba(53, 181, 106, 0.45); }
+    100% { box-shadow: 0 0 0 12px rgba(53, 181, 106, 0); }
+}
+
+.voice-lang {
+    display: inline-block;
+    white-space: nowrap;
+}
+
+.voice-lang label {
+    color: var(--muted);
+}
+
+.voice-lang select {
+    margin-left: 4px;
+    padding: 1px 4px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    background: var(--white);
+    color: var(--ink-soft);
+    font: inherit;
+}
+
+.voice-status {
+    margin-top: 8px;
+    color: var(--ink-soft);
+    font-size: 13px;
+    line-height: 1.5;
+}
+
+.voice-status.is-live {
+    color: var(--green-text);
+    font-weight: 700;
+}
+
+.voice-status.is-busy {
+    color: var(--muted);
+}
+
+.voice-status.is-error {
+    color: #A3303D;
+}
+
+.voice-consent {
+    margin-top: 10px;
+    padding: 14px 16px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ink-soft);
+    font-size: 13.5px;
+    line-height: 1.55;
+}
+
+.voice-consent-remember {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 8px;
+    font-size: 12.5px;
+}
+
+.voice-consent-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+.voice-consent-actions button {
+    min-height: 36px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.voice-consent-ok {
+    border: none;
+    background: var(--gradient-primary);
+    color: var(--ink);
+}
+
+.voice-consent-cancel {
+    border: 1px solid var(--border-strong);
+    background: var(--white);
+    color: var(--ink);
+}
+
+@media (pointer: coarse) {
+
+    .mic-btn {
+        width: 44px;
+        height: 44px;
+        bottom: 7px;
+    }
+
+}
+
+@media (prefers-reduced-motion: reduce) {
+
+    .mic-btn.is-listening {
+        animation: none;
+        box-shadow: 0 0 0 4px rgba(53, 181, 106, 0.3);
+    }
+
+}
+
+/* Phones: the box keeps its full width; the microphone sits beside
+   Generate (or Stop) on the row below it. */
+@media (max-width: 650px) {
+
+    .question-row {
+        display: grid;
+        grid-template-columns: 55px 1fr;
+        gap: 12px;
+    }
+
+    .question-field {
+        display: contents;
+    }
+
+    .question-field textarea.question-input {
+        grid-column: 1 / -1;
+        padding-right: 18px;
+    }
+
+    .mic-btn {
+        position: static;
+        grid-column: 1;
+        width: 55px;
+        height: 55px;
+        border: 1.5px solid var(--border-strong);
+        background: var(--white);
+    }
+
+    .question-row .generate-btn,
+    .question-row .stop-btn {
+        grid-column: 2;
+        min-width: 0;
+    }
+
+}
+
+
