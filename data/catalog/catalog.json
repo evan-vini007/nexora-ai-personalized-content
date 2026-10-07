@@ -1,0 +1,1956 @@
+{
+ "description": "Demo content catalog for the PS4 recommender (written for NEXORA; replace with the official content metadata when available).",
+ "topics": [
+  {
+   "topic_id": "java-variables",
+   "name": "Variables and data types",
+   "subject": "Java",
+   "prerequisites": [],
+   "aliases": [
+    "java syntax",
+    "data types",
+    "variables"
+   ],
+   "outcome": "declare variables of the right type and read simple Java code"
+  },
+  {
+   "topic_id": "java-operators",
+   "name": "Operators and expressions",
+   "subject": "Java",
+   "prerequisites": [
+    "java-variables"
+   ],
+   "aliases": [
+    "operators",
+    "expressions"
+   ],
+   "outcome": "evaluate arithmetic, comparison and logical expressions"
+  },
+  {
+   "topic_id": "java-conditionals",
+   "name": "Conditionals",
+   "subject": "Java",
+   "prerequisites": [
+    "java-operators"
+   ],
+   "aliases": [
+    "if else",
+    "switch",
+    "conditions"
+   ],
+   "outcome": "choose between paths with if/else and switch"
+  },
+  {
+   "topic_id": "java-loops",
+   "name": "Loops",
+   "subject": "Java",
+   "prerequisites": [
+    "java-conditionals"
+   ],
+   "aliases": [
+    "for loop",
+    "while loop",
+    "iteration"
+   ],
+   "outcome": "repeat work with for and while loops"
+  },
+  {
+   "topic_id": "java-methods",
+   "name": "Methods",
+   "subject": "Java",
+   "prerequisites": [
+    "java-loops"
+   ],
+   "aliases": [
+    "functions",
+    "methods",
+    "parameters",
+    "return values"
+   ],
+   "outcome": "write methods with parameters and return values"
+  },
+  {
+   "topic_id": "java-arrays",
+   "name": "Arrays",
+   "subject": "Java",
+   "prerequisites": [
+    "java-loops"
+   ],
+   "aliases": [
+    "array",
+    "arrays"
+   ],
+   "outcome": "store and process collections of values in arrays"
+  },
+  {
+   "topic_id": "java-recursion",
+   "name": "Recursion",
+   "subject": "Java",
+   "prerequisites": [
+    "java-methods"
+   ],
+   "aliases": [
+    "recursion",
+    "recursive",
+    "base case",
+    "factorial"
+   ],
+   "outcome": "solve problems with recursive methods and base cases"
+  },
+  {
+   "topic_id": "java-classes",
+   "name": "Classes and objects",
+   "subject": "Java",
+   "prerequisites": [
+    "java-methods"
+   ],
+   "aliases": [
+    "class",
+    "object",
+    "classes and objects",
+    "constructor"
+   ],
+   "outcome": "model data with classes, objects and constructors"
+  },
+  {
+   "topic_id": "java-inheritance",
+   "name": "Inheritance",
+   "subject": "Java",
+   "prerequisites": [
+    "java-classes"
+   ],
+   "aliases": [
+    "inheritance",
+    "extends",
+    "superclass",
+    "subclass"
+   ],
+   "outcome": "reuse code with extends, super and method overriding"
+  },
+  {
+   "topic_id": "java-polymorphism",
+   "name": "Polymorphism",
+   "subject": "Java",
+   "prerequisites": [
+    "java-inheritance"
+   ],
+   "aliases": [
+    "polymorphism",
+    "overriding",
+    "overloading",
+    "dynamic dispatch"
+   ],
+   "outcome": "use one interface for many object types"
+  },
+  {
+   "topic_id": "java-abstraction",
+   "name": "Abstraction and interfaces",
+   "subject": "Java",
+   "prerequisites": [
+    "java-polymorphism"
+   ],
+   "aliases": [
+    "abstraction",
+    "interface",
+    "abstract class"
+   ],
+   "outcome": "design with abstract classes and interfaces"
+  },
+  {
+   "topic_id": "java-exceptions",
+   "name": "Exception handling",
+   "subject": "Java",
+   "prerequisites": [
+    "java-classes"
+   ],
+   "aliases": [
+    "exceptions",
+    "try catch",
+    "error handling"
+   ],
+   "outcome": "handle errors with try, catch and finally"
+  },
+  {
+   "topic_id": "java-collections",
+   "name": "Collections framework",
+   "subject": "Java",
+   "prerequisites": [
+    "java-arrays",
+    "java-classes"
+   ],
+   "aliases": [
+    "arraylist",
+    "hashmap",
+    "collections",
+    "list",
+    "map"
+   ],
+   "outcome": "choose and use lists, sets and maps"
+  },
+  {
+   "topic_id": "algo-complexity",
+   "name": "Big-O complexity",
+   "subject": "Algorithms",
+   "prerequisites": [
+    "java-loops"
+   ],
+   "aliases": [
+    "big o",
+    "time complexity",
+    "complexity"
+   ],
+   "outcome": "estimate how running time grows with input size"
+  },
+  {
+   "topic_id": "algo-searching",
+   "name": "Linear and binary search",
+   "subject": "Algorithms",
+   "prerequisites": [
+    "java-arrays",
+    "algo-complexity"
+   ],
+   "aliases": [
+    "binary search",
+    "linear search",
+    "searching"
+   ],
+   "outcome": "search arrays and explain why binary search needs sorted data"
+  },
+  {
+   "topic_id": "algo-sorting",
+   "name": "Sorting algorithms",
+   "subject": "Algorithms",
+   "prerequisites": [
+    "java-arrays",
+    "algo-complexity"
+   ],
+   "aliases": [
+    "sorting",
+    "bubble sort",
+    "merge sort",
+    "quick sort"
+   ],
+   "outcome": "compare simple and efficient sorting algorithms"
+  },
+  {
+   "topic_id": "ds-stacks-queues",
+   "name": "Stacks and queues",
+   "subject": "Algorithms",
+   "prerequisites": [
+    "java-collections"
+   ],
+   "aliases": [
+    "stack",
+    "queue",
+    "lifo",
+    "fifo",
+    "data structures"
+   ],
+   "outcome": "use stacks and queues and know when each fits"
+  },
+  {
+   "topic_id": "net-basics",
+   "name": "Computer network basics",
+   "subject": "Networking",
+   "prerequisites": [],
+   "aliases": [
+    "computer networks",
+    "network",
+    "internet basics"
+   ],
+   "outcome": "describe how computers exchange data over a network"
+  },
+  {
+   "topic_id": "net-ip",
+   "name": "IP addressing",
+   "subject": "Networking",
+   "prerequisites": [
+    "net-basics"
+   ],
+   "aliases": [
+    "ip address",
+    "subnet",
+    "ipv4"
+   ],
+   "outcome": "read IP addresses and the idea of subnets"
+  },
+  {
+   "topic_id": "net-tcp-udp",
+   "name": "TCP and UDP",
+   "subject": "Networking",
+   "prerequisites": [
+    "net-ip"
+   ],
+   "aliases": [
+    "tcp",
+    "udp",
+    "transport layer",
+    "protocols"
+   ],
+   "outcome": "compare TCP and UDP and pick one for an application"
+  },
+  {
+   "topic_id": "ml-intro",
+   "name": "What is machine learning",
+   "subject": "Machine Learning",
+   "prerequisites": [],
+   "aliases": [
+    "machine learning",
+    "ai basics"
+   ],
+   "outcome": "explain what it means for a program to learn from data"
+  },
+  {
+   "topic_id": "ml-supervised",
+   "name": "Supervised learning",
+   "subject": "Machine Learning",
+   "prerequisites": [
+    "ml-intro"
+   ],
+   "aliases": [
+    "supervised learning",
+    "classification",
+    "regression",
+    "labelled data"
+   ],
+   "outcome": "train and evaluate a model on labelled data"
+  },
+  {
+   "topic_id": "ml-overfitting",
+   "name": "Overfitting and regularisation",
+   "subject": "Machine Learning",
+   "prerequisites": [
+    "ml-supervised"
+   ],
+   "aliases": [
+    "overfitting",
+    "regularisation",
+    "regularization",
+    "generalisation"
+   ],
+   "outcome": "recognise overfitting and reduce it"
+  },
+  {
+   "topic_id": "ml-neural-networks",
+   "name": "Neural networks",
+   "subject": "Machine Learning",
+   "prerequisites": [
+    "ml-supervised"
+   ],
+   "aliases": [
+    "neural network",
+    "neurons",
+    "deep learning",
+    "backpropagation",
+    "weights"
+   ],
+   "outcome": "explain how a neural network learns its weights"
+  },
+  {
+   "topic_id": "bio-photosynthesis",
+   "name": "Photosynthesis",
+   "subject": "Biology",
+   "prerequisites": [],
+   "aliases": [
+    "photosynthesis",
+    "chloroplast",
+    "chlorophyll"
+   ],
+   "outcome": "explain how plants turn light, water and carbon dioxide into glucose"
+  },
+  {
+   "topic_id": "econ-inflation",
+   "name": "Inflation",
+   "subject": "Economics",
+   "prerequisites": [],
+   "aliases": [
+    "inflation",
+    "prices",
+    "purchasing power"
+   ],
+   "outcome": "explain what inflation is and how it affects money"
+  },
+  {
+   "topic_id": "math-percentages",
+   "name": "Percentages",
+   "subject": "Mathematics",
+   "prerequisites": [],
+   "aliases": [
+    "percentage",
+    "percent",
+    "percentages"
+   ],
+   "outcome": "calculate percentages and percentage change"
+  },
+  {
+   "topic_id": "math-probability",
+   "name": "Probability basics",
+   "subject": "Mathematics",
+   "prerequisites": [
+    "math-percentages"
+   ],
+   "aliases": [
+    "probability",
+    "chance",
+    "odds"
+   ],
+   "outcome": "calculate the probability of simple events"
+  }
+ ],
+ "content": [
+  {
+   "content_id": "java-variables-1",
+   "title": "Variables and data types: the essentials",
+   "topic_id": "java-variables",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to declare variables of the right type and read simple Java code.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-variables-2",
+   "title": "Variables and data types explained visually",
+   "topic_id": "java-variables",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to declare variables of the right type and read simple Java code.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-variables-3",
+   "title": "Practice set: Variables and data types",
+   "topic_id": "java-variables",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to declare variables of the right type and read simple Java code.",
+   "prerequisites": [
+    "java-variables-2"
+   ]
+  },
+  {
+   "content_id": "java-variables-4",
+   "title": "Variables and data types in depth",
+   "topic_id": "java-variables",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to declare variables of the right type and read simple Java code.",
+   "prerequisites": [
+    "java-variables-3"
+   ]
+  },
+  {
+   "content_id": "java-operators-1",
+   "title": "Operators and expressions: the essentials",
+   "topic_id": "java-operators",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to evaluate arithmetic, comparison and logical expressions.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-operators-2",
+   "title": "Operators and expressions explained visually",
+   "topic_id": "java-operators",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to evaluate arithmetic, comparison and logical expressions.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-operators-3",
+   "title": "Practice set: Operators and expressions",
+   "topic_id": "java-operators",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to evaluate arithmetic, comparison and logical expressions.",
+   "prerequisites": [
+    "java-operators-2"
+   ]
+  },
+  {
+   "content_id": "java-operators-4",
+   "title": "Operators and expressions in depth",
+   "topic_id": "java-operators",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to evaluate arithmetic, comparison and logical expressions.",
+   "prerequisites": [
+    "java-operators-3"
+   ]
+  },
+  {
+   "content_id": "java-conditionals-1",
+   "title": "Conditionals: the essentials",
+   "topic_id": "java-conditionals",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to choose between paths with if/else and switch.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-conditionals-2",
+   "title": "Conditionals explained visually",
+   "topic_id": "java-conditionals",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to choose between paths with if/else and switch.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-conditionals-3",
+   "title": "Practice set: Conditionals",
+   "topic_id": "java-conditionals",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to choose between paths with if/else and switch.",
+   "prerequisites": [
+    "java-conditionals-2"
+   ]
+  },
+  {
+   "content_id": "java-conditionals-4",
+   "title": "Conditionals in depth",
+   "topic_id": "java-conditionals",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to choose between paths with if/else and switch.",
+   "prerequisites": [
+    "java-conditionals-3"
+   ]
+  },
+  {
+   "content_id": "java-loops-1",
+   "title": "Loops: the essentials",
+   "topic_id": "java-loops",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to repeat work with for and while loops.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-loops-2",
+   "title": "Loops explained visually",
+   "topic_id": "java-loops",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to repeat work with for and while loops.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-loops-3",
+   "title": "Practice set: Loops",
+   "topic_id": "java-loops",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to repeat work with for and while loops.",
+   "prerequisites": [
+    "java-loops-2"
+   ]
+  },
+  {
+   "content_id": "java-loops-4",
+   "title": "Loops in depth",
+   "topic_id": "java-loops",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to repeat work with for and while loops.",
+   "prerequisites": [
+    "java-loops-3"
+   ]
+  },
+  {
+   "content_id": "java-methods-1",
+   "title": "Methods: the essentials",
+   "topic_id": "java-methods",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to write methods with parameters and return values.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-methods-2",
+   "title": "Methods explained visually",
+   "topic_id": "java-methods",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to write methods with parameters and return values.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-methods-3",
+   "title": "Practice set: Methods",
+   "topic_id": "java-methods",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to write methods with parameters and return values.",
+   "prerequisites": [
+    "java-methods-2"
+   ]
+  },
+  {
+   "content_id": "java-methods-4",
+   "title": "Methods in depth",
+   "topic_id": "java-methods",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to write methods with parameters and return values.",
+   "prerequisites": [
+    "java-methods-3"
+   ]
+  },
+  {
+   "content_id": "java-arrays-1",
+   "title": "Arrays: the essentials",
+   "topic_id": "java-arrays",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to store and process collections of values in arrays.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-arrays-2",
+   "title": "Arrays explained visually",
+   "topic_id": "java-arrays",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to store and process collections of values in arrays.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-arrays-3",
+   "title": "Practice set: Arrays",
+   "topic_id": "java-arrays",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to store and process collections of values in arrays.",
+   "prerequisites": [
+    "java-arrays-2"
+   ]
+  },
+  {
+   "content_id": "java-arrays-4",
+   "title": "Arrays in depth",
+   "topic_id": "java-arrays",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to store and process collections of values in arrays.",
+   "prerequisites": [
+    "java-arrays-3"
+   ]
+  },
+  {
+   "content_id": "java-recursion-1",
+   "title": "Recursion: the essentials",
+   "topic_id": "java-recursion",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to solve problems with recursive methods and base cases.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-recursion-2",
+   "title": "Recursion explained visually",
+   "topic_id": "java-recursion",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to solve problems with recursive methods and base cases.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-recursion-3",
+   "title": "Practice set: Recursion",
+   "topic_id": "java-recursion",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to solve problems with recursive methods and base cases.",
+   "prerequisites": [
+    "java-recursion-2"
+   ]
+  },
+  {
+   "content_id": "java-recursion-4",
+   "title": "Recursion in depth",
+   "topic_id": "java-recursion",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to solve problems with recursive methods and base cases.",
+   "prerequisites": [
+    "java-recursion-3"
+   ]
+  },
+  {
+   "content_id": "java-recursion-5",
+   "title": "Mini project: apply Recursion",
+   "topic_id": "java-recursion",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to solve problems with recursive methods and base cases.",
+   "prerequisites": [
+    "java-recursion-4"
+   ]
+  },
+  {
+   "content_id": "java-classes-1",
+   "title": "Classes and objects: the essentials",
+   "topic_id": "java-classes",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to model data with classes, objects and constructors.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-classes-2",
+   "title": "Classes and objects explained visually",
+   "topic_id": "java-classes",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to model data with classes, objects and constructors.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-classes-3",
+   "title": "Practice set: Classes and objects",
+   "topic_id": "java-classes",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to model data with classes, objects and constructors.",
+   "prerequisites": [
+    "java-classes-2"
+   ]
+  },
+  {
+   "content_id": "java-classes-4",
+   "title": "Classes and objects in depth",
+   "topic_id": "java-classes",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to model data with classes, objects and constructors.",
+   "prerequisites": [
+    "java-classes-3"
+   ]
+  },
+  {
+   "content_id": "java-inheritance-1",
+   "title": "Inheritance: the essentials",
+   "topic_id": "java-inheritance",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to reuse code with extends, super and method overriding.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-inheritance-2",
+   "title": "Inheritance explained visually",
+   "topic_id": "java-inheritance",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to reuse code with extends, super and method overriding.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-inheritance-3",
+   "title": "Practice set: Inheritance",
+   "topic_id": "java-inheritance",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to reuse code with extends, super and method overriding.",
+   "prerequisites": [
+    "java-inheritance-2"
+   ]
+  },
+  {
+   "content_id": "java-inheritance-4",
+   "title": "Inheritance in depth",
+   "topic_id": "java-inheritance",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to reuse code with extends, super and method overriding.",
+   "prerequisites": [
+    "java-inheritance-3"
+   ]
+  },
+  {
+   "content_id": "java-inheritance-5",
+   "title": "Mini project: apply Inheritance",
+   "topic_id": "java-inheritance",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to reuse code with extends, super and method overriding.",
+   "prerequisites": [
+    "java-inheritance-4"
+   ]
+  },
+  {
+   "content_id": "java-polymorphism-1",
+   "title": "Polymorphism: the essentials",
+   "topic_id": "java-polymorphism",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to use one interface for many object types.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-polymorphism-2",
+   "title": "Polymorphism explained visually",
+   "topic_id": "java-polymorphism",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to use one interface for many object types.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-polymorphism-3",
+   "title": "Practice set: Polymorphism",
+   "topic_id": "java-polymorphism",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to use one interface for many object types.",
+   "prerequisites": [
+    "java-polymorphism-2"
+   ]
+  },
+  {
+   "content_id": "java-polymorphism-4",
+   "title": "Polymorphism in depth",
+   "topic_id": "java-polymorphism",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to use one interface for many object types.",
+   "prerequisites": [
+    "java-polymorphism-3"
+   ]
+  },
+  {
+   "content_id": "java-abstraction-1",
+   "title": "Abstraction and interfaces: the essentials",
+   "topic_id": "java-abstraction",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to design with abstract classes and interfaces.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-abstraction-2",
+   "title": "Abstraction and interfaces explained visually",
+   "topic_id": "java-abstraction",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to design with abstract classes and interfaces.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-abstraction-3",
+   "title": "Practice set: Abstraction and interfaces",
+   "topic_id": "java-abstraction",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to design with abstract classes and interfaces.",
+   "prerequisites": [
+    "java-abstraction-2"
+   ]
+  },
+  {
+   "content_id": "java-abstraction-4",
+   "title": "Abstraction and interfaces in depth",
+   "topic_id": "java-abstraction",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to design with abstract classes and interfaces.",
+   "prerequisites": [
+    "java-abstraction-3"
+   ]
+  },
+  {
+   "content_id": "java-exceptions-1",
+   "title": "Exception handling: the essentials",
+   "topic_id": "java-exceptions",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to handle errors with try, catch and finally.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-exceptions-2",
+   "title": "Exception handling explained visually",
+   "topic_id": "java-exceptions",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to handle errors with try, catch and finally.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-exceptions-3",
+   "title": "Practice set: Exception handling",
+   "topic_id": "java-exceptions",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to handle errors with try, catch and finally.",
+   "prerequisites": [
+    "java-exceptions-2"
+   ]
+  },
+  {
+   "content_id": "java-exceptions-4",
+   "title": "Exception handling in depth",
+   "topic_id": "java-exceptions",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to handle errors with try, catch and finally.",
+   "prerequisites": [
+    "java-exceptions-3"
+   ]
+  },
+  {
+   "content_id": "java-collections-1",
+   "title": "Collections framework: the essentials",
+   "topic_id": "java-collections",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to choose and use lists, sets and maps.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-collections-2",
+   "title": "Collections framework explained visually",
+   "topic_id": "java-collections",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to choose and use lists, sets and maps.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "java-collections-3",
+   "title": "Practice set: Collections framework",
+   "topic_id": "java-collections",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to choose and use lists, sets and maps.",
+   "prerequisites": [
+    "java-collections-2"
+   ]
+  },
+  {
+   "content_id": "java-collections-4",
+   "title": "Collections framework in depth",
+   "topic_id": "java-collections",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to choose and use lists, sets and maps.",
+   "prerequisites": [
+    "java-collections-3"
+   ]
+  },
+  {
+   "content_id": "java-collections-5",
+   "title": "Mini project: apply Collections framework",
+   "topic_id": "java-collections",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to choose and use lists, sets and maps.",
+   "prerequisites": [
+    "java-collections-4"
+   ]
+  },
+  {
+   "content_id": "algo-complexity-1",
+   "title": "Big-O complexity: the essentials",
+   "topic_id": "algo-complexity",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to estimate how running time grows with input size.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-complexity-2",
+   "title": "Big-O complexity explained visually",
+   "topic_id": "algo-complexity",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to estimate how running time grows with input size.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-complexity-3",
+   "title": "Practice set: Big-O complexity",
+   "topic_id": "algo-complexity",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to estimate how running time grows with input size.",
+   "prerequisites": [
+    "algo-complexity-2"
+   ]
+  },
+  {
+   "content_id": "algo-complexity-4",
+   "title": "Big-O complexity in depth",
+   "topic_id": "algo-complexity",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to estimate how running time grows with input size.",
+   "prerequisites": [
+    "algo-complexity-3"
+   ]
+  },
+  {
+   "content_id": "algo-searching-1",
+   "title": "Linear and binary search: the essentials",
+   "topic_id": "algo-searching",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to search arrays and explain why binary search needs sorted data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-searching-2",
+   "title": "Linear and binary search explained visually",
+   "topic_id": "algo-searching",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to search arrays and explain why binary search needs sorted data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-searching-3",
+   "title": "Practice set: Linear and binary search",
+   "topic_id": "algo-searching",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to search arrays and explain why binary search needs sorted data.",
+   "prerequisites": [
+    "algo-searching-2"
+   ]
+  },
+  {
+   "content_id": "algo-searching-4",
+   "title": "Linear and binary search in depth",
+   "topic_id": "algo-searching",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to search arrays and explain why binary search needs sorted data.",
+   "prerequisites": [
+    "algo-searching-3"
+   ]
+  },
+  {
+   "content_id": "algo-sorting-1",
+   "title": "Sorting algorithms: the essentials",
+   "topic_id": "algo-sorting",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to compare simple and efficient sorting algorithms.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-sorting-2",
+   "title": "Sorting algorithms explained visually",
+   "topic_id": "algo-sorting",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to compare simple and efficient sorting algorithms.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "algo-sorting-3",
+   "title": "Practice set: Sorting algorithms",
+   "topic_id": "algo-sorting",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to compare simple and efficient sorting algorithms.",
+   "prerequisites": [
+    "algo-sorting-2"
+   ]
+  },
+  {
+   "content_id": "algo-sorting-4",
+   "title": "Sorting algorithms in depth",
+   "topic_id": "algo-sorting",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to compare simple and efficient sorting algorithms.",
+   "prerequisites": [
+    "algo-sorting-3"
+   ]
+  },
+  {
+   "content_id": "algo-sorting-5",
+   "title": "Mini project: apply Sorting algorithms",
+   "topic_id": "algo-sorting",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to compare simple and efficient sorting algorithms.",
+   "prerequisites": [
+    "algo-sorting-4"
+   ]
+  },
+  {
+   "content_id": "ds-stacks-queues-1",
+   "title": "Stacks and queues: the essentials",
+   "topic_id": "ds-stacks-queues",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to use stacks and queues and know when each fits.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ds-stacks-queues-2",
+   "title": "Stacks and queues explained visually",
+   "topic_id": "ds-stacks-queues",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to use stacks and queues and know when each fits.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ds-stacks-queues-3",
+   "title": "Practice set: Stacks and queues",
+   "topic_id": "ds-stacks-queues",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to use stacks and queues and know when each fits.",
+   "prerequisites": [
+    "ds-stacks-queues-2"
+   ]
+  },
+  {
+   "content_id": "ds-stacks-queues-4",
+   "title": "Stacks and queues in depth",
+   "topic_id": "ds-stacks-queues",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to use stacks and queues and know when each fits.",
+   "prerequisites": [
+    "ds-stacks-queues-3"
+   ]
+  },
+  {
+   "content_id": "net-basics-1",
+   "title": "Computer network basics: the essentials",
+   "topic_id": "net-basics",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to describe how computers exchange data over a network.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-basics-2",
+   "title": "Computer network basics explained visually",
+   "topic_id": "net-basics",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to describe how computers exchange data over a network.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-basics-3",
+   "title": "Practice set: Computer network basics",
+   "topic_id": "net-basics",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to describe how computers exchange data over a network.",
+   "prerequisites": [
+    "net-basics-2"
+   ]
+  },
+  {
+   "content_id": "net-basics-4",
+   "title": "Computer network basics in depth",
+   "topic_id": "net-basics",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to describe how computers exchange data over a network.",
+   "prerequisites": [
+    "net-basics-3"
+   ]
+  },
+  {
+   "content_id": "net-ip-1",
+   "title": "IP addressing: the essentials",
+   "topic_id": "net-ip",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to read IP addresses and the idea of subnets.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-ip-2",
+   "title": "IP addressing explained visually",
+   "topic_id": "net-ip",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to read IP addresses and the idea of subnets.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-ip-3",
+   "title": "Practice set: IP addressing",
+   "topic_id": "net-ip",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to read IP addresses and the idea of subnets.",
+   "prerequisites": [
+    "net-ip-2"
+   ]
+  },
+  {
+   "content_id": "net-ip-4",
+   "title": "IP addressing in depth",
+   "topic_id": "net-ip",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to read IP addresses and the idea of subnets.",
+   "prerequisites": [
+    "net-ip-3"
+   ]
+  },
+  {
+   "content_id": "net-tcp-udp-1",
+   "title": "TCP and UDP: the essentials",
+   "topic_id": "net-tcp-udp",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to compare TCP and UDP and pick one for an application.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-tcp-udp-2",
+   "title": "TCP and UDP explained visually",
+   "topic_id": "net-tcp-udp",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to compare TCP and UDP and pick one for an application.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "net-tcp-udp-3",
+   "title": "Practice set: TCP and UDP",
+   "topic_id": "net-tcp-udp",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to compare TCP and UDP and pick one for an application.",
+   "prerequisites": [
+    "net-tcp-udp-2"
+   ]
+  },
+  {
+   "content_id": "net-tcp-udp-4",
+   "title": "TCP and UDP in depth",
+   "topic_id": "net-tcp-udp",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to compare TCP and UDP and pick one for an application.",
+   "prerequisites": [
+    "net-tcp-udp-3"
+   ]
+  },
+  {
+   "content_id": "net-tcp-udp-5",
+   "title": "Mini project: apply TCP and UDP",
+   "topic_id": "net-tcp-udp",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to compare TCP and UDP and pick one for an application.",
+   "prerequisites": [
+    "net-tcp-udp-4"
+   ]
+  },
+  {
+   "content_id": "ml-intro-1",
+   "title": "What is machine learning: the essentials",
+   "topic_id": "ml-intro",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to explain what it means for a program to learn from data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-intro-2",
+   "title": "What is machine learning explained visually",
+   "topic_id": "ml-intro",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to explain what it means for a program to learn from data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-intro-3",
+   "title": "Practice set: What is machine learning",
+   "topic_id": "ml-intro",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to explain what it means for a program to learn from data.",
+   "prerequisites": [
+    "ml-intro-2"
+   ]
+  },
+  {
+   "content_id": "ml-intro-4",
+   "title": "What is machine learning in depth",
+   "topic_id": "ml-intro",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to explain what it means for a program to learn from data.",
+   "prerequisites": [
+    "ml-intro-3"
+   ]
+  },
+  {
+   "content_id": "ml-supervised-1",
+   "title": "Supervised learning: the essentials",
+   "topic_id": "ml-supervised",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to train and evaluate a model on labelled data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-supervised-2",
+   "title": "Supervised learning explained visually",
+   "topic_id": "ml-supervised",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to train and evaluate a model on labelled data.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-supervised-3",
+   "title": "Practice set: Supervised learning",
+   "topic_id": "ml-supervised",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to train and evaluate a model on labelled data.",
+   "prerequisites": [
+    "ml-supervised-2"
+   ]
+  },
+  {
+   "content_id": "ml-supervised-4",
+   "title": "Supervised learning in depth",
+   "topic_id": "ml-supervised",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to train and evaluate a model on labelled data.",
+   "prerequisites": [
+    "ml-supervised-3"
+   ]
+  },
+  {
+   "content_id": "ml-supervised-5",
+   "title": "Mini project: apply Supervised learning",
+   "topic_id": "ml-supervised",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to train and evaluate a model on labelled data.",
+   "prerequisites": [
+    "ml-supervised-4"
+   ]
+  },
+  {
+   "content_id": "ml-overfitting-1",
+   "title": "Overfitting and regularisation: the essentials",
+   "topic_id": "ml-overfitting",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to recognise overfitting and reduce it.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-overfitting-2",
+   "title": "Overfitting and regularisation explained visually",
+   "topic_id": "ml-overfitting",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to recognise overfitting and reduce it.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-overfitting-3",
+   "title": "Practice set: Overfitting and regularisation",
+   "topic_id": "ml-overfitting",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to recognise overfitting and reduce it.",
+   "prerequisites": [
+    "ml-overfitting-2"
+   ]
+  },
+  {
+   "content_id": "ml-overfitting-4",
+   "title": "Overfitting and regularisation in depth",
+   "topic_id": "ml-overfitting",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to recognise overfitting and reduce it.",
+   "prerequisites": [
+    "ml-overfitting-3"
+   ]
+  },
+  {
+   "content_id": "ml-neural-networks-1",
+   "title": "Neural networks: the essentials",
+   "topic_id": "ml-neural-networks",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to explain how a neural network learns its weights.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-neural-networks-2",
+   "title": "Neural networks explained visually",
+   "topic_id": "ml-neural-networks",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to explain how a neural network learns its weights.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "ml-neural-networks-3",
+   "title": "Practice set: Neural networks",
+   "topic_id": "ml-neural-networks",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to explain how a neural network learns its weights.",
+   "prerequisites": [
+    "ml-neural-networks-2"
+   ]
+  },
+  {
+   "content_id": "ml-neural-networks-4",
+   "title": "Neural networks in depth",
+   "topic_id": "ml-neural-networks",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to explain how a neural network learns its weights.",
+   "prerequisites": [
+    "ml-neural-networks-3"
+   ]
+  },
+  {
+   "content_id": "ml-neural-networks-5",
+   "title": "Mini project: apply Neural networks",
+   "topic_id": "ml-neural-networks",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.85,
+   "level": "advanced",
+   "format": "project",
+   "duration_min": 45,
+   "learning_outcome": "Be able to explain how a neural network learns its weights.",
+   "prerequisites": [
+    "ml-neural-networks-4"
+   ]
+  },
+  {
+   "content_id": "bio-photosynthesis-1",
+   "title": "Photosynthesis: the essentials",
+   "topic_id": "bio-photosynthesis",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to explain how plants turn light, water and carbon dioxide into glucose.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "bio-photosynthesis-2",
+   "title": "Photosynthesis explained visually",
+   "topic_id": "bio-photosynthesis",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to explain how plants turn light, water and carbon dioxide into glucose.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "bio-photosynthesis-3",
+   "title": "Practice set: Photosynthesis",
+   "topic_id": "bio-photosynthesis",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to explain how plants turn light, water and carbon dioxide into glucose.",
+   "prerequisites": [
+    "bio-photosynthesis-2"
+   ]
+  },
+  {
+   "content_id": "bio-photosynthesis-4",
+   "title": "Photosynthesis in depth",
+   "topic_id": "bio-photosynthesis",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to explain how plants turn light, water and carbon dioxide into glucose.",
+   "prerequisites": [
+    "bio-photosynthesis-3"
+   ]
+  },
+  {
+   "content_id": "econ-inflation-1",
+   "title": "Inflation: the essentials",
+   "topic_id": "econ-inflation",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to explain what inflation is and how it affects money.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "econ-inflation-2",
+   "title": "Inflation explained visually",
+   "topic_id": "econ-inflation",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to explain what inflation is and how it affects money.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "econ-inflation-3",
+   "title": "Practice set: Inflation",
+   "topic_id": "econ-inflation",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to explain what inflation is and how it affects money.",
+   "prerequisites": [
+    "econ-inflation-2"
+   ]
+  },
+  {
+   "content_id": "econ-inflation-4",
+   "title": "Inflation in depth",
+   "topic_id": "econ-inflation",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to explain what inflation is and how it affects money.",
+   "prerequisites": [
+    "econ-inflation-3"
+   ]
+  },
+  {
+   "content_id": "math-percentages-1",
+   "title": "Percentages: the essentials",
+   "topic_id": "math-percentages",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to calculate percentages and percentage change.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "math-percentages-2",
+   "title": "Percentages explained visually",
+   "topic_id": "math-percentages",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to calculate percentages and percentage change.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "math-percentages-3",
+   "title": "Practice set: Percentages",
+   "topic_id": "math-percentages",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to calculate percentages and percentage change.",
+   "prerequisites": [
+    "math-percentages-2"
+   ]
+  },
+  {
+   "content_id": "math-percentages-4",
+   "title": "Percentages in depth",
+   "topic_id": "math-percentages",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to calculate percentages and percentage change.",
+   "prerequisites": [
+    "math-percentages-3"
+   ]
+  },
+  {
+   "content_id": "math-probability-1",
+   "title": "Probability basics: the essentials",
+   "topic_id": "math-probability",
+   "subtopic": "concepts",
+   "difficulty": 0.2,
+   "level": "beginner",
+   "format": "article",
+   "duration_min": 10,
+   "learning_outcome": "Be able to calculate the probability of simple events.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "math-probability-2",
+   "title": "Probability basics explained visually",
+   "topic_id": "math-probability",
+   "subtopic": "concepts",
+   "difficulty": 0.35,
+   "level": "beginner",
+   "format": "video",
+   "duration_min": 8,
+   "learning_outcome": "Be able to calculate the probability of simple events.",
+   "prerequisites": []
+  },
+  {
+   "content_id": "math-probability-3",
+   "title": "Practice set: Probability basics",
+   "topic_id": "math-probability",
+   "subtopic": "practice",
+   "difficulty": 0.55,
+   "level": "intermediate",
+   "format": "exercise",
+   "duration_min": 20,
+   "learning_outcome": "Be able to calculate the probability of simple events.",
+   "prerequisites": [
+    "math-probability-2"
+   ]
+  },
+  {
+   "content_id": "math-probability-4",
+   "title": "Probability basics in depth",
+   "topic_id": "math-probability",
+   "subtopic": "deeper concepts",
+   "difficulty": 0.8,
+   "level": "advanced",
+   "format": "article",
+   "duration_min": 15,
+   "learning_outcome": "Be able to calculate the probability of simple events.",
+   "prerequisites": [
+    "math-probability-3"
+   ]
+  }
+ ]
+}

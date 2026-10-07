@@ -1,0 +1,40 @@
+{
+ "data": "synthetic",
+ "students_evaluated": 300,
+ "cutoff": "2026-09-01T00:00:00+00:00",
+ "catalog_items": 119,
+ "results": {
+  "nexora": {
+   "p5": 0.338,
+   "r5": 0.38,
+   "ndcg10": 0.493,
+   "hit5": 0.853
+  },
+  "random": {
+   "p5": 0.045,
+   "r5": 0.052,
+   "ndcg10": 0.073,
+   "hit5": 0.207
+  },
+  "popularity": {
+   "p5": 0.062,
+   "r5": 0.068,
+   "ndcg10": 0.096,
+   "hit5": 0.253
+  },
+  "mastery_gap": {
+   "p5": 0.159,
+   "r5": 0.179,
+   "ndcg10": 0.225,
+   "hit5": 0.453
+  }
+ },
+ "simulated_engagement_lift_vs_random": 7.51,
+ "lift_vs_best_baseline_ndcg10": 2.19,
+ "latency_ms": {
+  "live_p50": 11.0,
+  "live_p95": 52.2,
+  "eval_p95": 52.0
+ },
+ "process_rss_mb": 23.1
+}
