@@ -32,6 +32,12 @@ class Page:
         self.reader = asyncio.ensure_future(self._read())
 
     async def _read(self):
+        try:
+            await self._read_messages()
+        except websockets.ConnectionClosed:
+            pass        # the browser was closed at the end of a run
+
+    async def _read_messages(self):
         async for message in self.ws:
             data = json.loads(message)
             if "id" in data and data["id"] in self.pending:
@@ -164,6 +170,18 @@ class Browser:
 
     def stop(self):
         if self.process:
+            if os.name == "nt":
+                # On Windows the started process hands over to a browser
+                # process of its own, and terminate() left it and its
+                # renderer and GPU processes running after every test run.
+                # End every Chrome process that uses this run's profile.
+                profile = os.path.basename(self.profile)
+                subprocess.run(["powershell", "-NoProfile", "-Command",
+                                "Get-CimInstance Win32_Process -Filter \"Name='chrome.exe'\" | "
+                                f"Where-Object {{ $_.CommandLine -like '*{profile}*' }} | "
+                                "ForEach-Object { Stop-Process -Id $_.ProcessId -Force "
+                                "-ErrorAction SilentlyContinue }"],
+                               stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=30)
             self.process.terminate()
             try:
                 self.process.wait(10)

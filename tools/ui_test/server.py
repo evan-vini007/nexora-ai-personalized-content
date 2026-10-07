@@ -12,6 +12,7 @@ history_path = sys.argv[1]
 real = len(sys.argv) > 2 and sys.argv[2] == "real"
 
 os.environ["NEXORA_HISTORY_PATH"] = history_path
+os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(os.path.dirname(history_path), "learners.db")
 if not real:
     os.environ["NEXORA_LLM_BACKEND"] = "rules"
     os.environ["NEXORA_NLI_ENABLED"] = "0"
@@ -74,6 +75,23 @@ if os.environ.get("NEXORA_TEST_DIAGRAM_FAIL"):
         raise RuntimeError("test failure in diagram extraction")
 
     diagram.from_answer = failing_extraction
+
+#   NEXORA_TEST_FAKE_QUIZ    "1": quizzes are written by fake_quiz.py from the
+#                            answer's sentences; "fail": the quiz writer fails
+#   NEXORA_TEST_QUIZ_DELAY   seconds per fake quiz-model call
+fake_quiz = os.environ.get("NEXORA_TEST_FAKE_QUIZ")
+if fake_quiz:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from fake_quiz import FakeQuizLLM  # noqa: E402
+
+    writer = FakeQuizLLM(delay=float(os.environ.get("NEXORA_TEST_QUIZ_DELAY", "0")),
+                         fail=fake_quiz == "fail")
+    real_create = nexora.quiz_engine.create
+
+    def create(interaction, level, llm, nli=None, rng=None):
+        return real_create(interaction, level, writer, None, rng)
+
+    nexora.quiz_engine.create = create
 
 if real:
     nexora.warm_up_models()
