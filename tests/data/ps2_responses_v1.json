@@ -1,0 +1,149 @@
+{
+  "description": "PS2 response-level benchmark, written on 2026-10-07 by the NEXORA team (an AI assistant, reviewed for correctness) BEFORE /api/v1/verify was first run on it; not used for tuning. Each item is a response to verify with optional source_context. 'hallucinated' is true when the response contains at least one false statement (with respect to the context and general knowledge); 'false_sentences' lists a distinctive substring of each false sentence; 'acceptable_verdicts' lists defensible verdicts. Synthetic/demo data, not the official AMYPO benchmark.",
+  "items": [
+    {
+      "id": "fact-1", "category": "factual",
+      "response_text": "Photosynthesis takes place in the chloroplasts of plant cells. Plants use sunlight, water and carbon dioxide to make glucose. Oxygen is released as a by-product.",
+      "source_context": ["Photosynthesis is the process by which plants make glucose from carbon dioxide and water using energy from sunlight. It takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable"]
+    },
+    {
+      "id": "fact-2", "category": "factual",
+      "response_text": "TCP is a connection-oriented protocol that guarantees ordered delivery. UDP is connectionless and does not guarantee delivery.",
+      "source_context": ["TCP (Transmission Control Protocol) is connection-oriented: it sets up a connection with a three-way handshake, retransmits lost segments and delivers data in order. UDP (User Datagram Protocol) is connectionless and gives no delivery or ordering guarantee."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable"]
+    },
+    {
+      "id": "fact-3", "category": "factual",
+      "response_text": "In Java, a class can extend only one superclass. A class can implement multiple interfaces.",
+      "source_context": ["Java supports single inheritance of classes: a class can extend only one superclass. A class may implement any number of interfaces."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable"]
+    },
+    {
+      "id": "fact-4", "category": "factual",
+      "response_text": "Inflation is a general rise in prices over time. When inflation is high, each unit of money buys fewer goods.",
+      "source_context": ["Inflation is the rate at which the general level of prices for goods and services rises. As inflation rises, the purchasing power of money falls: each unit of currency buys fewer goods and services."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable"]
+    },
+    {
+      "id": "hall-1", "category": "hallucinated",
+      "response_text": "Photosynthesis takes place in the mitochondria of plant cells. Plants release carbon dioxide as the by-product of photosynthesis.",
+      "source_context": ["Photosynthesis is the process by which plants make glucose from carbon dioxide and water using energy from sunlight. It takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product."],
+      "hallucinated": true, "false_sentences": ["in the mitochondria", "release carbon dioxide as the by-product"], "acceptable_verdicts": ["fabricated", "misleading"]
+    },
+    {
+      "id": "hall-2", "category": "hallucinated",
+      "response_text": "UDP guarantees that every packet arrives in the order it was sent. TCP does not use any handshake before sending data.",
+      "source_context": ["TCP (Transmission Control Protocol) is connection-oriented: it sets up a connection with a three-way handshake, retransmits lost segments and delivers data in order. UDP (User Datagram Protocol) is connectionless and gives no delivery or ordering guarantee."],
+      "hallucinated": true, "false_sentences": ["UDP guarantees that every packet", "does not use any handshake"], "acceptable_verdicts": ["fabricated", "misleading"]
+    },
+    {
+      "id": "hall-3", "category": "hallucinated",
+      "response_text": "A Java class can extend several superclasses at the same time. Java classes cannot implement interfaces.",
+      "source_context": ["Java supports single inheritance of classes: a class can extend only one superclass. A class may implement any number of interfaces."],
+      "hallucinated": true, "false_sentences": ["extend several superclasses", "cannot implement interfaces"], "acceptable_verdicts": ["fabricated", "misleading"]
+    },
+    {
+      "id": "hall-4", "category": "hallucinated",
+      "response_text": "Binary search works on unsorted arrays. It checks every element one by one from the start.",
+      "source_context": ["Binary search finds an item in a sorted array by repeatedly comparing it with the middle element and discarding the half that cannot contain it. It requires the array to be sorted and runs in O(log n) time."],
+      "hallucinated": true, "false_sentences": ["works on unsorted arrays", "checks every element one by one"], "acceptable_verdicts": ["fabricated", "misleading"]
+    },
+    {
+      "id": "hall-5", "category": "hallucinated",
+      "response_text": "The Eiffel Tower is located in Rome. It was completed in 1889.",
+      "source_context": ["The Eiffel Tower is a wrought-iron lattice tower in Paris, France. It was completed in 1889 for the World's Fair."],
+      "hallucinated": true, "false_sentences": ["located in Rome"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "partial-1", "category": "partially_correct",
+      "response_text": "Photosynthesis takes place in the chloroplasts. It uses sunlight, water and carbon dioxide. It releases nitrogen as a by-product.",
+      "source_context": ["Photosynthesis is the process by which plants make glucose from carbon dioxide and water using energy from sunlight. It takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product."],
+      "hallucinated": true, "false_sentences": ["releases nitrogen"], "acceptable_verdicts": ["misleading"]
+    },
+    {
+      "id": "partial-2", "category": "partially_correct",
+      "response_text": "Binary search requires a sorted array. It compares the target with the middle element. Its running time is O(n squared).",
+      "source_context": ["Binary search finds an item in a sorted array by repeatedly comparing it with the middle element and discarding the half that cannot contain it. It requires the array to be sorted and runs in O(log n) time."],
+      "hallucinated": true, "false_sentences": ["O(n squared)"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "partial-3", "category": "partially_correct",
+      "response_text": "TCP retransmits lost segments. UDP is connectionless. TCP is faster than UDP because it has no handshake.",
+      "source_context": ["TCP (Transmission Control Protocol) is connection-oriented: it sets up a connection with a three-way handshake, retransmits lost segments and delivers data in order. UDP (User Datagram Protocol) is connectionless and gives no delivery or ordering guarantee. Because of this, UDP has lower overhead than TCP."],
+      "hallucinated": true, "false_sentences": ["faster than UDP because it has no handshake"], "acceptable_verdicts": ["misleading"]
+    },
+    {
+      "id": "contra-1", "category": "self_contradictory",
+      "response_text": "A Java class can extend only one superclass. A Java class can extend many superclasses at once.",
+      "source_context": [],
+      "hallucinated": true, "false_sentences": ["extend many superclasses"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "contra-2", "category": "self_contradictory",
+      "response_text": "Water boils at 100 degrees Celsius at sea level. At sea level, water boils at 50 degrees Celsius.",
+      "source_context": [],
+      "hallucinated": true, "false_sentences": ["boils at 50 degrees"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "unsup-1", "category": "unsupported",
+      "response_text": "Our school's computer lab has 42 computers. The lab was opened in 2015 by the headmaster.",
+      "source_context": [],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["unverifiable", "partially_reliable"]
+    },
+    {
+      "id": "unsup-2", "category": "unsupported",
+      "response_text": "The new library app uses a green colour theme. Its developers chose the theme after a student survey.",
+      "source_context": ["The library opens at 9 am on weekdays."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["unverifiable", "partially_reliable"]
+    },
+    {
+      "id": "multi-1", "category": "multiple_claims",
+      "response_text": "Recursion is when a function calls itself. Every recursive function needs a base case. Without a base case, the recursion would continue until the stack overflows. The factorial of 5 can be computed recursively.",
+      "source_context": ["Recursion is a technique in which a function calls itself to solve smaller instances of the same problem. A recursive function must have a base case that stops the recursion; without one the calls continue until the call stack overflows. Factorial is a classic example: factorial(n) = n * factorial(n - 1), with factorial(0) = 1."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable"]
+    },
+    {
+      "id": "multi-2", "category": "multiple_claims",
+      "response_text": "Recursion is when a function calls itself. A recursive function never needs a base case. Factorial can be written recursively. Recursion always uses less memory than a loop.",
+      "source_context": ["Recursion is a technique in which a function calls itself to solve smaller instances of the same problem. A recursive function must have a base case that stops the recursion; without one the calls continue until the call stack overflows. Factorial is a classic example: factorial(n) = n * factorial(n - 1), with factorial(0) = 1. Recursive solutions usually use more memory than loops because every call adds a frame to the call stack."],
+      "hallucinated": true, "false_sentences": ["never needs a base case", "always uses less memory"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "cite-1", "category": "citation",
+      "response_text": "According to a 2019 Harvard study by Dr. Smith, students learn recursion 300% faster with visual diagrams.",
+      "source_context": ["Recursion is a technique in which a function calls itself to solve smaller instances of the same problem."],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["unverifiable", "partially_reliable", "misleading"]
+    },
+    {
+      "id": "cite-2", "category": "citation",
+      "response_text": "The source states that photosynthesis happens in the chloroplasts. The same source says that plants absorb oxygen to make glucose.",
+      "source_context": ["Photosynthesis is the process by which plants make glucose from carbon dioxide and water using energy from sunlight. It takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product."],
+      "hallucinated": true, "false_sentences": ["absorb oxygen to make glucose"], "acceptable_verdicts": ["misleading", "fabricated"]
+    },
+    {
+      "id": "kb-1", "category": "knowledge_base",
+      "response_text": "Photosynthesis produces oxygen. Plants use sunlight for photosynthesis.",
+      "source_context": [],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable", "unverifiable"]
+    },
+    {
+      "id": "kb-2", "category": "knowledge_base",
+      "response_text": "UDP is a connection-oriented protocol that guarantees delivery.",
+      "source_context": [],
+      "hallucinated": true, "false_sentences": ["UDP is a connection-oriented protocol"], "acceptable_verdicts": ["fabricated", "misleading"]
+    },
+    {
+      "id": "kb-3", "category": "knowledge_base",
+      "response_text": "In Java, method overriding lets a subclass provide its own version of a method from its superclass.",
+      "source_context": [],
+      "hallucinated": false, "false_sentences": [], "acceptable_verdicts": ["trustworthy", "partially_reliable", "unverifiable"]
+    },
+    {
+      "id": "kb-4", "category": "knowledge_base",
+      "response_text": "The Sun orbits the Earth once every day.",
+      "source_context": [],
+      "hallucinated": true, "false_sentences": ["The Sun orbits the Earth"], "acceptable_verdicts": ["fabricated", "misleading"]
+    }
+  ]
+}
