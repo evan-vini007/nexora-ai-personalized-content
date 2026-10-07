@@ -8,6 +8,7 @@
 
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-app.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-learning.css') }}">
 </head>
 
 <body>
@@ -18,6 +19,12 @@
     <symbol id="i-sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/>
         <path d="M19 15v4M17 17h4"/>
+    </symbol>
+    <symbol id="i-path" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="6" cy="19" r="2"/><circle cx="18" cy="5" r="2"/><path d="M8 19h8a3 3 0 0 0 0-6H8a3 3 0 0 1 0-6h8"/>
+    </symbol>
+    <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>
     </symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 6L9 17l-5-5"/>
@@ -140,6 +147,11 @@
             <span class="sb-label">Question Generation</span>
         </a>
 
+        <a class="sb-item" data-nav="path" href="#/path" title="Learning Path">
+            <svg class="icon" aria-hidden="true"><use href="#i-path"></use></svg>
+            <span class="sb-label">Learning Path</span>
+        </a>
+
         <a class="sb-item" data-nav="hallucination" href="#/hallucination" title="Hallucination Detection">
             <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
             <span class="sb-label">Hallucination Detection</span>
@@ -148,6 +160,11 @@
         <a class="sb-item" data-nav="reliability" href="#/reliability" title="Reliability Score">
             <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
             <span class="sb-label">Reliability Score</span>
+        </a>
+
+        <a class="sb-item" data-nav="learning" href="#/learning" title="My Progress">
+            <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+            <span class="sb-label">My Progress</span>
         </a>
 
         <a class="sb-item" data-nav="history" href="#/history" title="History">
@@ -563,6 +580,7 @@
                         <span id="resultInterest" class="meta">No interests</span>
                         <span id="resultQuestionType" class="meta">General</span>
                         <span id="resultDate" class="meta meta-date" hidden></span>
+                        <span id="resultLearner" class="meta meta-learner" hidden></span>
                     </div>
 
                 </div>
@@ -623,6 +641,17 @@
                             <div id="answerBody" class="answer-body"></div>
 
                         </div>
+
+
+                        <!-- TEST YOUR UNDERSTANDING (nexora-learning.js) -->
+
+                        <section id="quizCard" class="card quiz-card" aria-labelledby="quizTitle" hidden>
+                            <div class="quiz-head">
+                                <span class="quiz-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"></use></svg></span>
+                                <h3 id="quizTitle">Test your understanding</h3>
+                            </div>
+                            <div id="quizBody" class="quiz-body"></div>
+                        </section>
 
 
                         <!-- UNDERSTANDING -->
@@ -962,6 +991,12 @@
                     <p class="level-status" data-level-status role="status" aria-live="polite"></p>
                 </div>
 
+                <!-- PS2 VALIDATION REPORT (nexora-path.js) -->
+                <section id="validationCard" class="card lx-card validation-card" aria-labelledby="validationTitle" hidden>
+                    <h3 id="validationTitle" class="lx-title">Validation report</h3>
+                    <div id="validationBody"></div>
+                </section>
+
                 <div class="rel-grid">
 
                     <!-- RELIABILITY ANALYSIS -->
@@ -1070,6 +1105,169 @@
                     </aside>
 
                 </div>
+
+            </div>
+
+        </section>
+
+
+        <!-- =============================================
+             PAGE: LEARNING PATH (PS4 recommendations, nexora-path.js)
+             ============================================= -->
+
+        <section id="view-path" class="view" data-view="path" aria-labelledby="lpHeading" hidden>
+
+            <div class="page-head">
+                <h2 id="lpHeading" class="page-title">
+                    <svg class="icon" aria-hidden="true"><use href="#i-path"></use></svg>
+                    Learning Path
+                </h2>
+                <p class="page-sub">
+                    What to learn next and why, ranked from the learner's mastery, assessments, prerequisites,
+                    preferences and activity. The recommendation chooses <strong>what</strong> to learn;
+                    NEXORA's generator writes <strong>how</strong>, and its verifier checks <strong>whether</strong>
+                    the result can be trusted.
+                </p>
+            </div>
+
+            <form id="lpTopicForm" class="lp-controls">
+                <label class="lp-field">
+                    <span>Learner</span>
+                    <select id="lpStudent"></select>
+                </label>
+                <label class="lp-field lp-field-grow">
+                    <span>Working towards (optional)</span>
+                    <input id="lpTopic" type="text" placeholder="e.g. recursion, binary search, neural networks" autocomplete="off">
+                </label>
+                <button class="btn-primary" type="submit">Update</button>
+            </form>
+            <p id="lpStatus" class="history-count" role="status"></p>
+            <div id="lpError" class="error-box" role="alert"></div>
+            <p id="lpCold" class="lp-cold" hidden>
+                No assessments yet: starting estimates come from the learner's level. Take a quiz under any
+                answer and the ranking adapts to the result.
+            </p>
+
+            <div class="lx-body">
+                <section class="card lx-card" aria-labelledby="lpRecsTitle">
+                    <h3 id="lpRecsTitle" class="lx-title">Recommended next</h3>
+                    <p id="lpCurrent" class="lx-muted"></p>
+                    <ol id="lpRecs" class="lp-recs"></ol>
+                </section>
+                <section class="card lx-card" aria-labelledby="lpPathTitle">
+                    <h3 id="lpPathTitle" class="lx-title">Learning path</h3>
+                    <ol id="lpPath" class="lp-path"></ol>
+                </section>
+                <section class="card lx-card" aria-labelledby="lpMasteryTitle">
+                    <h3 id="lpMasteryTitle" class="lx-title">Topic mastery</h3>
+                    <p id="lpMethod" class="lx-muted"></p>
+                    <div id="lpMastery" class="lp-mastery"></div>
+                </section>
+            </div>
+
+        </section>
+
+
+        <!-- =============================================
+             PAGE: LEARNING INTELLIGENCE (nexora-learning.js)
+             ============================================= -->
+
+        <section id="view-learning" class="view" data-view="learning" aria-labelledby="lxHeading" hidden>
+
+            <div class="page-head page-head-row">
+                <div>
+                    <h2 id="lxHeading" class="page-title">
+                        <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+                        NEXORA Learning Intelligence
+                    </h2>
+                    <p class="page-sub">
+                        Learn, practise, measure, adapt. Everything here is worked out from the questions you
+                        asked and the quizzes you took on this computer; nothing is estimated or made up.
+                    </p>
+                    <ol class="lx-loop" aria-label="The learning loop">
+                        <li>Learn</li><li>Practise</li><li>Measure</li><li>Understand</li><li>Adapt</li><li>Improve</li>
+                    </ol>
+                </div>
+                <button id="learningReset" class="btn-danger" type="button" hidden>
+                    <svg class="icon" aria-hidden="true"><use href="#i-trash"></use></svg>
+                    Reset profile
+                </button>
+            </div>
+
+            <p id="learningStatus" class="history-count" role="status"></p>
+            <div id="learningError" class="error-box" role="alert"></div>
+
+            <div id="learningEmpty" class="empty-state" hidden>
+                <svg class="icon empty-icon" aria-hidden="true"><use href="#i-target"></use></svg>
+                <h3>Start learning to build your profile</h3>
+                <p>Ask a question, then test your understanding under the answer. Your profile, knowledge map
+                   and recommendations grow from what you actually do.</p>
+                <div class="empty-actions">
+                    <a class="btn-primary" href="#/ask">Ask a question</a>
+                </div>
+            </div>
+
+            <div id="learningBody" class="lx-body" hidden>
+
+                <section class="card lx-card lx-next" aria-labelledby="lxNextTitle">
+                    <h3 id="lxNextTitle" class="lx-title">Recommended next step</h3>
+                    <div id="lxNextBody"></div>
+                </section>
+
+                <section class="card lx-card" aria-labelledby="lxProfileTitle">
+                    <h3 id="lxProfileTitle" class="lx-title">My learning profile</h3>
+                    <div id="lxStats" class="lx-stats"></div>
+                    <div class="lx-columns">
+                        <div>
+                            <h4 class="lx-sub">Strong areas</h4>
+                            <div id="lxStrong"></div>
+                        </div>
+                        <div>
+                            <h4 class="lx-sub">Needs practice</h4>
+                            <div id="lxWeak"></div>
+                        </div>
+                        <div>
+                            <h4 class="lx-sub">Studied, not tested yet</h4>
+                            <div id="lxUntested"></div>
+                        </div>
+                        <div>
+                            <h4 class="lx-sub">Revisited often</h4>
+                            <div id="lxRevisited"></div>
+                        </div>
+                    </div>
+                    <div class="lx-columns lx-columns-2">
+                        <div>
+                            <h4 class="lx-sub">Repeated mistakes</h4>
+                            <div id="lxMistakes"></div>
+                        </div>
+                        <div>
+                            <h4 class="lx-sub">Improvement over time</h4>
+                            <div id="lxImprovement"></div>
+                        </div>
+                    </div>
+                    <h4 class="lx-sub">Results by question difficulty</h4>
+                    <div id="lxDifficulty" class="lx-practice-runs"></div>
+                    <h4 class="lx-sub">Recent activity</h4>
+                    <ul id="lxActivity" class="lx-activity"></ul>
+                </section>
+
+                <section class="card lx-card" aria-labelledby="lxMapTitle">
+                    <div class="lx-title-row">
+                        <h3 id="lxMapTitle" class="lx-title">Knowledge map</h3>
+                        <details class="lx-legend-box">
+                            <summary>How states are decided</summary>
+                            <ul id="lxLegend" class="lx-legend"></ul>
+                        </details>
+                    </div>
+                    <p class="lx-muted lx-map-note">Subject → area → topic, from how NEXORA classified your questions.
+                        Under each topic: the concepts your quizzes tested, with your answers on each. Select a topic for details.</p>
+                    <div id="lxMap" class="lx-map"></div>
+                </section>
+
+                <section class="card lx-card" aria-labelledby="lxPracticeTitle">
+                    <h3 id="lxPracticeTitle" class="lx-title">Practice &amp; quiz history</h3>
+                    <div id="lxPractice"></div>
+                </section>
 
             </div>
 
@@ -1186,6 +1384,8 @@
 <script src="{{ url_for('static', filename='js/nexora-diagram.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-voice.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-learning.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-path.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-app.js') }}"></script>
 
 </body>

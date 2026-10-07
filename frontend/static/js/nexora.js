@@ -2491,6 +2491,11 @@ function renderDashboard(data) {
     renderFactors(reliability.factors || []);
     renderWarnings(reliability.warnings);
 
+    // PS2 validation report (verdict, decision, flagged statements)
+    if (typeof NexoraPath !== "undefined") {
+        NexoraPath.renderValidation(reliability.validation);
+    }
+
 }
 
 

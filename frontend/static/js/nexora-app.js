@@ -21,6 +21,8 @@ const NexoraApp = (() => {
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
+        path: "Learning Path",
+        learning: "My Progress",
         history: "History",
         about: "About NEXORA"
     };
@@ -254,6 +256,12 @@ const NexoraApp = (() => {
 
         if (view === "history") {
             loadHistoryPage();
+        }
+        else if (view === "learning") {
+            NexoraLearning.loadPage();
+        }
+        else if (view === "path") {
+            NexoraPath.loadPage();
         }
         else if (view === "about") {
             loadAboutPage();
@@ -743,6 +751,7 @@ const NexoraApp = (() => {
         results.classList.remove("show");
         $("pipelineCard").hidden = true;
         hideError();
+        NexoraLearning.hideQuiz();
         updateSelectionUi();
 
     }
@@ -773,6 +782,9 @@ const NexoraApp = (() => {
         renderAskSummary(data);
         renderOverview(data);
 
+        // "Test your understanding" for the level being shown
+        NexoraLearning.answerShown(full, app.level);
+
         if (SELECTION_VIEWS.includes(app.view)) {
             setHash(app.view);
         }
@@ -797,6 +809,7 @@ const NexoraApp = (() => {
         app.live = true;
         app.current = null;
         app.level = state.level;
+        NexoraLearning.hideQuiz();
 
         $("pipelineCard").hidden = false;
         $("askSummaryBody").innerHTML =
@@ -1502,6 +1515,22 @@ const NexoraApp = (() => {
 
     }
 
+    // A question suggested by the learning page, ready to send.
+    function prefillQuestion(text, level) {
+
+        newQuestion();
+        topicInput.value = text;
+        fitQuestionBox();
+        if (level) {
+            applyPreferences({ level });
+        }
+        setTimeout(() => {
+            topicInput.focus();
+            topicInput.setSelectionRange(text.length, text.length);
+        }, 0);
+
+    }
+
     function bindShell() {
 
         $("sbCollapse").addEventListener("click", () =>
@@ -1588,9 +1617,15 @@ const NexoraApp = (() => {
         levelStage,
         openInteraction,
         refreshRecent,
-        go
+        go,
+        toast,
+        confirmAction,
+        prefillQuestion,
+        currentView: () => app.view
     };
 
 })();
 
+NexoraLearning.start();
+NexoraPath.start();
 NexoraApp.start();
