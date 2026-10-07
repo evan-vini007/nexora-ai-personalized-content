@@ -1,0 +1,280 @@
+openapi: 3.0.3
+info:
+  title: NEXORA API
+  version: "1.0"
+  description: |
+    NEXORA combines PS2 (AI hallucination detection and reliability scoring) and
+    PS4 (personalized content recommendation). Everything runs locally: a local
+    language model (Ollama, qwen2.5:3b) writes content, a local NLI model
+    (DeBERTa-v3-base MNLI/FEVER/ANLI) verifies it against local knowledge, and a
+    deterministic recommender ranks the content catalog from learner data.
+    No paid or third-party AI service is called.
+servers:
+  - url: http://127.0.0.1:5000
+paths:
+  /api/v1/health:
+    get:
+      summary: Components and their state
+      responses:
+        "200":
+          description: Health report ("ok" when verifier, knowledge base and learner store are ready, else "degraded")
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [ok, degraded]}
+                  service: {type: string}
+                  version: {type: string}
+                  time: {type: string, format: date-time}
+                  components:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        status: {type: string, enum: [ok, unavailable, error]}
+  /api/v1/verify:
+    post:
+      summary: PS2 - verify an AI response
+      description: |
+        Extracts the response's claims, verifies each against the given
+        source_context and (unless use_knowledge_base is false) the local
+        knowledge base with the NLI model, checks the claims against each other,
+        and returns the validation report.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [response_text]
+              properties:
+                response_text: {type: string, maxLength: 20000}
+                source_context: {type: array, items: {type: string}, maxItems: 50}
+                use_knowledge_base: {type: boolean, default: true}
+                subject: {type: string, description: Optional subject hint for claim extraction}
+            example:
+              response_text: Photosynthesis takes place in the mitochondria. Oxygen is released.
+              source_context: ["Photosynthesis takes place in the chloroplasts. Oxygen is released as a by-product."]
+      responses:
+        "200":
+          description: Validation report
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/ValidationReport"}
+        "400": {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {description: The verification model is not installed}
+  /api/v1/recommend:
+    post:
+      summary: PS4 - ranked next learning resources for a student
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [student_id]
+              properties:
+                student_id: {type: string}
+                top_k: {type: integer, minimum: 1, maximum: 50, default: 5}
+                context:
+                  type: object
+                  properties:
+                    current_topic: {type: string, description: Topic id or free text, matched to the catalog}
+                    minutes_available: {type: integer}
+                    preferred_format: {type: string, enum: [article, video, exercise, project]}
+            example: {student_id: demo-weak, top_k: 5, context: {current_topic: recursion}}
+      responses:
+        "200":
+          description: Recommendations, each with its reason
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/Recommendations"}
+        "400": {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/v1/students:
+    get:
+      summary: Learners in the local store
+      responses:
+        "200": {description: Student ids, their data source and level}
+  /api/v1/students/{student_id}:
+    put:
+      summary: Create or update a learner profile
+      parameters: [{$ref: "#/components/parameters/StudentId"}]
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                cohort: {type: string}
+                grade: {type: string}
+                enrolled_at: {type: string}
+                level: {type: string, enum: [beginner, intermediate, advanced]}
+                preferred_format: {type: string}
+                learning_style: {type: string}
+                goals: {type: array, items: {type: string}}
+                interests: {type: array, items: {type: string}}
+                minutes_per_day: {type: integer}
+      responses:
+        "200": {description: The stored profile}
+  /api/v1/students/{student_id}/mastery:
+    get:
+      summary: PS4 - topic mastery (0-1), gaps and mastered topics
+      parameters: [{$ref: "#/components/parameters/StudentId"}]
+      responses:
+        "200":
+          description: Mastery per catalog topic
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  student_id: {type: string}
+                  known_student: {type: boolean}
+                  method: {type: string}
+                  thresholds: {type: object}
+                  gaps: {type: array, items: {type: string}}
+                  mastered: {type: array, items: {type: string}}
+                  topics:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        topic_id: {type: string}
+                        name: {type: string}
+                        subject: {type: string}
+                        mastery: {type: number, minimum: 0, maximum: 1}
+                        evidence: {type: integer, description: number of assessments}
+                        last_score: {type: number, nullable: true}
+                        state: {type: string, enum: [gap, developing, mastered, not_assessed]}
+                        updated_at: {type: string, nullable: true}
+  /api/v1/students/{student_id}/assessments:
+    post:
+      summary: PS4 - record an assessment (mastery and recommendations update)
+      parameters: [{$ref: "#/components/parameters/StudentId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [score, max_score]
+              properties:
+                topic_id: {type: string}
+                content_id: {type: string, description: Used for the topic when topic_id is missing}
+                score: {type: number}
+                max_score: {type: number}
+                kind: {type: string, default: quiz}
+                attempt: {type: integer}
+                timestamp: {type: string, format: date-time}
+      responses:
+        "201": {description: Recorded; mastery before and after}
+        "404": {description: Unknown topic or content}
+  /api/v1/students/{student_id}/engagement:
+    post:
+      summary: PS4 - record content accessed
+      parameters: [{$ref: "#/components/parameters/StudentId"}]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [event_type]
+              properties:
+                content_id: {type: string}
+                event_type: {type: string, enum: [view, start, complete, skip, like, question]}
+                time_spent_s: {type: number}
+                timestamp: {type: string, format: date-time}
+      responses:
+        "201": {description: Recorded}
+  /api/v1/content:
+    get:
+      summary: PS4 - the content catalog (topics with prerequisites, resources)
+      parameters:
+        - {name: topic_id, in: query, schema: {type: string}}
+      responses:
+        "200": {description: Topics and content metadata}
+components:
+  parameters:
+    StudentId: {name: student_id, in: path, required: true, schema: {type: string}}
+  schemas:
+    Error:
+      type: object
+      properties: {error: {type: string}}
+    FlaggedSpan:
+      type: object
+      required: [text, reason]
+      properties:
+        text: {type: string}
+        reason: {type: string}
+        type: {type: string, enum: [contradicted, self_contradiction, inconclusive, unverified]}
+        severity: {type: string, enum: [high, medium, low]}
+        start: {type: integer, nullable: true, description: character offset in response_text}
+        end: {type: integer, nullable: true}
+        evidence:
+          type: object
+          nullable: true
+          properties:
+            text: {type: string}
+            source: {type: string}
+            entailment: {type: number}
+            contradiction: {type: number}
+        contradiction_probability: {type: number, nullable: true}
+        support_probability: {type: number, nullable: true}
+    ValidationReport:
+      type: object
+      required: [reliability_score, hallucination_probability, verdict, flagged_spans]
+      properties:
+        reliability_score: {type: number, nullable: true, minimum: 0, maximum: 1, description: expected share of correct claims}
+        hallucination_probability: {type: number, nullable: true, minimum: 0, maximum: 1,
+                                    description: "probability that at least one claim is false (contradicted claims and self-contradictions; unverified claims add nothing)"}
+        confidence_score: {type: number, nullable: true, description: how much of the response the evidence could decide}
+        factual_consistency: {type: number, nullable: true, description: share of decided claims that are supported}
+        verdict: {type: string, enum: [trustworthy, partially_reliable, misleading, fabricated, unverifiable]}
+        decision: {type: string, enum: [accept, review, reject]}
+        verdict_reason: {type: string}
+        flagged_spans: {type: array, items: {$ref: "#/components/schemas/FlaggedSpan"}}
+        claims_total: {type: integer}
+        claims_decided: {type: integer}
+        counts: {type: object}
+        claims: {type: array, items: {type: object}}
+        timing_ms: {type: object}
+    Recommendations:
+      type: object
+      required: [student_id, generated_at, recommendations]
+      properties:
+        student_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        cold_start: {type: boolean}
+        current_topic: {type: object, nullable: true}
+        recommendations:
+          type: array
+          items:
+            type: object
+            required: [content_id, title, score, reason]
+            properties:
+              content_id: {type: string}
+              title: {type: string}
+              score: {type: number}
+              reason: {type: string}
+              rank: {type: integer}
+              action: {type: string, enum: [reinforce, prerequisite, learn_next, advance]}
+              topic_id: {type: string}
+              topic: {type: string}
+              format: {type: string}
+              difficulty: {type: number}
+              duration_min: {type: integer}
+              topic_mastery: {type: number}
+              features: {type: object, description: the ranking signals, each 0-1}
+        learning_path:
+          type: array
+          items:
+            type: object
+            properties:
+              topic_id: {type: string}
+              name: {type: string}
+              mastery: {type: number}
+              state: {type: string}
+              step: {type: string, enum: [done, next, later, unassessed]}
+        latency_ms: {type: number}

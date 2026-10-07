@@ -59,6 +59,60 @@ example another Nexora server holding its own copy of the NLI model).
 The measurements here were made on a laptop with an RTX 3050 (4 GB),
 an i5-13420H and 16 GB of RAM.
 
+## PS2 and PS4 results (2026-10-07)
+
+### PS2: hallucination detection on whole responses (`tools/eval_ps2.py`)
+
+Data: `tests/data/ps2_responses_v1.json`, 24 responses with source context
+(factual, hallucinated, partially correct, self-contradictory, unsupported,
+multi-claim, citation, knowledge-base only). **Written by us before the first
+run and not used for tuning; not the official benchmark.** First complete run
+(an earlier attempt crashed on a console-encoding error after one item):
+`ps2_responses_v1.json` / `.md`.
+
+| Measure | Value |
+|---|---|
+| Hallucination detection precision | 1.00 (12 of 12 flagged responses contained a false statement) |
+| Recall | 0.86 (12 of 14) |
+| F1 | 0.92 |
+| False-positive rate | 0.00 (0 of 10 correct responses rejected) |
+| Flagged-span precision / recall | 0.95 / 0.84 |
+| Verdict in the acceptable set | 22 / 24 |
+| Latency p50 / p95 / max | 1.9 / 3.4 / 4.2 s (NLI on the GPU; target < 10 s) |
+
+Misses: "The Sun orbits the Earth" found no evidence in the knowledge base
+(unverifiable, not detected); a response claiming its source said plants
+absorb oxygen to make glucose was not contradicted strongly enough
+(partially reliable). Small set: one item moves recall by 0.07.
+
+### PS4: recommendation ranking (`tools/eval_recommender.py --generate`)
+
+Data: 300 **synthetic** learners from `tools/make_demo_learners.py` (seed 7),
+loaded through the ingestion pipeline; rankings use only data before
+2026-09-01; relevant = resources each learner completed after it.
+`ps4_recommender_synthetic.json` / `.md`.
+
+| Method | Precision@5 | Recall@5 | NDCG@10 | HitRate@5 |
+|---|---|---|---|---|
+| **NEXORA** | **0.338** | **0.380** | **0.493** | **0.853** |
+| mastery-gap baseline | 0.159 | 0.179 | 0.225 | 0.453 |
+| popularity | 0.062 | 0.068 | 0.096 | 0.253 |
+| random | 0.045 | 0.052 | 0.073 | 0.207 |
+
+Recommendation latency (live path, 100 learners): p50 11 ms, p95 52 ms;
+recommender process memory 23 MB.
+
+**Caveat.** The simulated learners' useful next resources depend on the same
+kinds of signals the ranker uses (gap, prerequisites, difficulty, format). The
+result shows how well the ranker recovers them from noisy observed scores
+compared with baselines; it is not evidence of real learning gains. The same
+harness runs on real data: load it with `tools/ingest_learning_data.py` and
+pass `--db` and `--cutoff`.
+
+### The complete loop with the real models (`tools/e2e_loop.py`)
+
+See the latest run in `e2e_loop.log`.
+
 ## Results (2026-10-02)
 
 ### Complete runs with code execution and maths checks: qwen2.5:3b vs llama3.2:3b

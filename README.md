@@ -8,11 +8,29 @@ shows exactly which parts are supported, uncertain or wrong.
 
 Everything runs on the local machine: no hosted AI service is used.
 
+Built for **HackWithAMYPO 2026**, combining two problem statements in one
+loop:
+
+**PERSONALIZE → RECOMMEND → GENERATE → VERIFY → EXPLAIN → ASSESS → ADAPT**
+
+| | Problem statement | In NEXORA |
+|---|---|---|
+| **PS4** | AI-powered personalized content suggestion engine | learner profiles, topic mastery (0-1), gap detection on a prerequisite graph, ranked next resources with a reason each, learning path, data ingestion, `POST /api/v1/recommend`, `GET /api/v1/students/{id}/mastery`, **Learning Path** page |
+| **PS2** | AI hallucination detection and reliability scoring | claim extraction, source verification (local knowledge base + given context, local NLI model), contradiction detection (evidence and self-consistency), reliability, confidence, hallucination probability, verdict, accept / review / reject, flagged spans with evidence, `POST /api/v1/verify`, **Reliability Score** page |
+| Both | The loop | the recommender chooses *what* to learn; the generator writes *how* (personalized); PS2 decides *whether* it can be trusted; a quiz measures understanding; the result updates mastery and the next recommendations and answers |
+
 ```
 question → understanding → evidence → answer (streamed live)
          → claims → verification against evidence → self-correction
-         → code run / maths recomputed → reliability → dashboard
+         → code run / maths recomputed → reliability → validation report
+         → quiz → mastery → recommendations
 ```
+
+Documents: [architecture](docs/architecture.md) ·
+[model and technique card](docs/model_card.md) ·
+[API (OpenAPI)](docs/openapi.yaml) · [deployment](docs/deployment.md) ·
+[demo script](docs/demo_script.md) · [one-page summary](docs/project_summary.md) ·
+[evaluation](evaluation/README.md)
 
 ## What it does
 
@@ -42,6 +60,8 @@ feature:
 | **Question Generation** (start page) | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its diagram: zoom, fit, full screen and a text version), and a short summary linking to the analysis pages |
 | **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
+| **Learning Path** (PS4) | Ranked next resources with the reason for each and its ranking factors, the learning path (prerequisites in order) and topic mastery; any learner in the store can be viewed (synthetic demo learners are labelled) |
+| **My Progress** | The learner profile, a knowledge map of everything studied, quiz history, repeated mistakes, improvement over time (see below) |
 | **History** | Every saved question, newest first, with search, open (on any page), delete and clear-all with confirmation |
 | **About** | What NEXORA is, and *This installation*: the answer model, verifier, knowledge base, code execution and saved history of the running server |
 
@@ -114,6 +134,20 @@ python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-artic
 python backend/app.py
 ```
 
+Optional, for the PS4 demo: synthetic learners and four personas
+(`demo-new`, `demo-weak`, `demo-intermediate`, `demo-advanced`), loaded
+through the ingestion pipeline and labelled `synthetic`:
+
+```bash
+python tools/make_demo_learners.py --load
+```
+
+Real learner data (for example the official anonymized dataset) is loaded
+with `python tools/ingest_learning_data.py --students ... --assessments ...
+--engagement ... --content ... --topics ...` (formats in the script).
+
+With Docker: `docker compose up --build` (see [docs/deployment.md](docs/deployment.md)).
+
 Open http://127.0.0.1:5000. The bottom of the sidebar shows **Loading
 local models…** for up to about a minute after start, then **Ready ·
 qwen2.5:3b**. Wait for "Ready" before the first question.
@@ -153,9 +187,37 @@ sidebar; every page shows the same answer.
 Answers take about 30-60 s end to end on a laptop GPU; the answer starts
 appearing after a few seconds and the checks finish while it is read.
 
+## API v1
+
+| Endpoint | |
+|---|---|
+| `GET /api/v1/health` | components (verifier, generator, knowledge base, learner store) |
+| `POST /api/v1/verify` | `{"response_text", "source_context": [...]}` → reliability_score, hallucination_probability, verdict, decision, flagged_spans, claims |
+| `POST /api/v1/recommend` | `{"student_id", "top_k", "context": {"current_topic"}}` → ranked recommendations, each with score and reason, plus the learning path |
+| `GET /api/v1/students/{id}/mastery` | topic mastery, gaps, mastered topics |
+| `PUT /api/v1/students/{id}` | learner profile |
+| `POST /api/v1/students/{id}/assessments` | record a score; mastery is recomputed |
+| `POST /api/v1/students/{id}/engagement` | record content accessed |
+| `GET /api/v1/content` | the content catalog |
+
+Full specification: [docs/openapi.yaml](docs/openapi.yaml).
+
+```bash
+curl -s -X POST http://127.0.0.1:5000/api/v1/recommend -H "Content-Type: application/json" \
+     -d '{"student_id": "demo-weak", "top_k": 5, "context": {"current_topic": "recursion"}}'
+```
+
 ## Evaluation
 
 Measured, not asserted: see [evaluation/README.md](evaluation/README.md).
+
+* **PS2** (`tools/eval_ps2.py`, 24 labelled responses we wrote; not the official
+  benchmark): hallucination detection precision 1.00, recall 0.86, false-positive
+  rate 0.00; flagged-span precision 0.95, recall 0.84; latency p95 3.4 s.
+* **PS4** (`tools/eval_recommender.py`, 300 synthetic learners, temporal split):
+  NDCG@10 0.49 against 0.23 for a mastery-gap baseline, 0.10 popularity, 0.07
+  random; Precision@5 0.34 vs 0.16; p95 latency well under 1 s; ~23 MB. Synthetic
+  data: see the caveat in the report.
 On 40 claims written after all tuning, the verifier marked 94% of its
 "supported" and 100% of its "contradicted" verdicts correctly (first run;
 after a safety fix it marks no false claim as supported, at the cost of
@@ -168,9 +230,81 @@ python tools/ui_test/scenarios.py                  # the pages in headless Chrom
 python tools/ui_test/multilevel_scenarios.py       # the three learning levels in the browser
 python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
 python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
-python tools/eval_verification.py --set holdout_v2  # verifier accuracy
+python tools/ui_test/learning_scenarios.py         # quiz, profile, knowledge map in the browser
+python tools/ui_test/ps4_scenarios.py              # Learning Path, PS2 report, the loop in the browser
+python tools/eval_verification.py --set holdout_v2  # verifier accuracy (claims)
+python tools/eval_ps2.py                           # PS2 response-level benchmark
+python tools/eval_recommender.py --generate        # PS4 ranking vs baselines (synthetic)
 python tools/eval_end_to_end.py                    # full pipeline, real models
+python tools/e2e_loop.py                           # the whole PS2+PS4 loop, real models
 ```
+
+## Learning loop: profile, quizzes, knowledge map
+
+Under every answer, **Test your understanding** writes a multiple-choice
+quiz on that answer (`quiz.py`): 5 to 8 questions, 4 options each, one
+correct. It starts only when the learner asks for it; the answer and its
+checks never wait for it.
+
+1. **Facts.** The answer is split into its distinct facts (sentences;
+   repeats such as a Key Takeaways list, meta sentences and stated
+   misconceptions left out). Each question is assigned its own fact, so
+   questions cover different parts of the answer.
+2. **5 questions in one call.** The difficulty mix follows the answer's
+   level (one step easier if the learner's recent results on the topic
+   were below 50%, one step harder at 80% or more); question kinds rotate
+   (concept, understanding, application, scenario, cause and effect,
+   comparison, practical use).
+3. **Normalize, then validate, each question on its own.** Options as a
+   list or `{"A": ...}`; the key as a letter, an index or the option's
+   text, under `correct_answer`, `answer`, `correct`, ...; a reply cut off
+   by the token limit keeps its complete questions. Then: 4 distinct,
+   non-empty options, exactly one correct, no true/false or "all of the
+   above", related to the answer, and not the same question as another
+   one (compared on content words, options and correct answers; not on
+   the model's concept label).
+4. **Key checks.** The NLI model must find the key supported by the
+   answer (and, for "which is true" or "what is the difference"
+   questions, no second option supported too); the model, answering again
+   without the key, must pick it.
+5. **Only invalid questions are replaced:** one more call, one new
+   attempt each (plus 2 spare) on unused facts. With 5 valid questions the
+   quiz is complete; questions 6-8 are added only when the answer has
+   more distinct facts and the quiz is still quick. No other retries.
+
+Measured with qwen2.5:3b on 7 real answers: 6 gave 5 valid questions in
+42-84 s (the NLI model on the CPU); the TCP vs UDP comparison passed in
+one run (7 questions) and failed in another, with ambiguous
+"difference" questions. The answer key stays on the server; the quiz is
+graded there and counted once (a repeated submission returns the stored
+result).
+
+The result updates the **learner profile** and **knowledge map** on the
+*Learning Intelligence* page. Both are derived on every read from two
+recorded event types (`learning.py`): the questions asked and the
+submitted quizzes. Topic states: *Learning* (studied, not tested),
+*Strong* (80%+ correct in the last two quizzes), *Developing* (50-79%),
+*Needs practice* (below 50%), *Not started* (suggested as a next topic
+after a quiz). Recommendations follow from these states and quote the
+results they rest on. With no data, the page says so instead of showing
+numbers.
+
+The loop closes in the next answer: a question on a topic with quiz
+results tells the model which points the learner missed (and which they
+know well), and the answer header says *Adapted to your quiz results*.
+
+Learning data is stored in the history database (`data/history.db`,
+tables `study_events`, `quizzes`, `quiz_attempts`); clearing the history
+keeps it, *Reset profile* deletes it.
+
+| Endpoint | |
+|---|---|
+| `GET /learning` | profile, knowledge map and recommendations |
+| `DELETE /learning` with `{"confirm": true}` | reset learning data |
+| `POST /learning/quiz` with `{"interaction_id", "level", "new"?}` | a quiz on one answer (the unfinished one, unless `new`) |
+| `GET /learning/quiz/latest?interaction_id=&level=` | the latest quiz on an answer, with its result if submitted |
+| `GET /learning/quiz/<id>` | one quiz (no key before submission) |
+| `POST /learning/quiz/<id>/submit` with `{"answers": {question id: option}}` | grade, record and return the result |
 
 ## Known limitations
 
@@ -194,4 +328,13 @@ python tools/eval_end_to_end.py                    # full pipeline, real models
   is the model's reading of the answer and is not verified. Drafting a
   diagram adds about 15-30 s per level with the model; without it, an
   answer with no numbered steps, arrows or sections gets no diagram.
+* Quiz answer keys are checked twice, but both checks can miss: the NLI
+  model judges statements, not every option in the context of its
+  question, and the blind re-answer comes from the same small model that
+  wrote the question. An answer that is mostly one comparison (TCP vs UDP)
+  sometimes yields fewer than 5 questions that pass; the quiz then says so
+  instead of grading on doubtful keys.
+* Topics come from the model's classification of each question, so the
+  same subject can be filed under slightly different names (for example
+  "OOP" and "Object-Oriented Programming").
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).
