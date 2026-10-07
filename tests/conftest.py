@@ -30,3 +30,4 @@ shutil.copytree(
 os.environ["NEXORA_KNOWLEDGE_DIR"] = _TEST_KNOWLEDGE
 os.environ["NEXORA_INDEX_PATH"] = os.path.join(_TEST_DIR, "index", "nexora.db")
 os.environ["NEXORA_HISTORY_PATH"] = os.path.join(_TEST_DIR, "history.db")
+os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(_TEST_DIR, "learners.db")

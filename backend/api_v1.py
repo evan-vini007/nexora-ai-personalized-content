@@ -1,0 +1,211 @@
+# ============================================================
+# NEXORA - PUBLIC API v1 (PS2 + PS4)
+# ============================================================
+#
+#   GET  /api/v1/health                        components and their state
+#   POST /api/v1/verify                        PS2: verify a response (trust.verify_text)
+#   POST /api/v1/recommend                     PS4: ranked next resources (recommender)
+#   GET  /api/v1/students/<id>/mastery         PS4: topic mastery and gaps
+#   PUT  /api/v1/students/<id>                 PS4: create / update a learner profile
+#   POST /api/v1/students/<id>/assessments     PS4: record a score (mastery is recomputed)
+#   POST /api/v1/students/<id>/engagement      PS4: record content accessed
+#   GET  /api/v1/content                       PS4: the content catalog
+#
+# Specified in docs/openapi.yaml. All processing is local.
+
+import time
+
+from flask import Blueprint, jsonify, request
+
+import config
+import evidence
+import learner_store as store
+import mastery
+import recommender
+import trust
+from llm import get_backend
+from nli import get_nli
+
+api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
+
+MAX_RESPONSE_CHARS = 20000
+MAX_CONTEXT_ITEMS = 50
+
+
+def error(message, status=400):
+    return jsonify({"error": message}), status
+
+
+def body():
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        raise ValueError("The request body must be a JSON object.")
+    return data
+
+
+@api.errorhandler(ValueError)
+def bad_request(exc):
+    return error(str(exc), 400)
+
+
+@api.route("/health", methods=["GET"])
+def health():
+    components = {}
+    try:
+        nli = get_nli()
+        components["verifier"] = {"status": "ok" if nli and nli.is_installed() else "unavailable",
+                                  "model": nli.model_name if nli else None,
+                                  "loaded": bool(nli and nli.loaded), "device": getattr(nli, "device", None)}
+    except Exception as exc:  # noqa: BLE001
+        components["verifier"] = {"status": "error", "detail": str(exc)}
+    try:
+        llm = get_backend()
+        components["generator"] = {"status": "ok" if llm and llm.is_available() else "unavailable",
+                                   "model": getattr(llm, "model", None) if llm else None}
+    except Exception as exc:  # noqa: BLE001
+        components["generator"] = {"status": "error", "detail": str(exc)}
+    try:
+        stats = evidence.get_store().stats()
+        components["knowledge_base"] = {"status": "ok", "documents": stats.get("documents"),
+                                        "chunks": stats.get("chunks")}
+    except Exception as exc:  # noqa: BLE001
+        components["knowledge_base"] = {"status": "error", "detail": str(exc)}
+    try:
+        store.ensure_catalog()
+        components["learner_store"] = {"status": "ok", **store.counts()}
+    except Exception as exc:  # noqa: BLE001
+        components["learner_store"] = {"status": "error", "detail": str(exc)}
+
+    # verify and recommend work without the generator; verify needs the verifier
+    essential = ("verifier", "knowledge_base", "learner_store")
+    status = "ok" if all(components[c]["status"] == "ok" for c in essential) else "degraded"
+    return jsonify({"status": status, "service": "nexora", "version": "1.0",
+                    "time": store.now(), "components": components})
+
+
+@api.route("/verify", methods=["POST"])
+def verify():
+    data = body()
+    text = data.get("response_text")
+    if not isinstance(text, str) or not text.strip():
+        return error("response_text must be a non-empty string.")
+    if len(text) > MAX_RESPONSE_CHARS:
+        return error(f"response_text is limited to {MAX_RESPONSE_CHARS} characters.")
+    context = data.get("source_context", [])
+    if isinstance(context, str):
+        context = [context]
+    if not isinstance(context, list) or not all(isinstance(c, str) for c in context):
+        return error("source_context must be a list of strings.")
+    if len(context) > MAX_CONTEXT_ITEMS:
+        return error(f"source_context is limited to {MAX_CONTEXT_ITEMS} passages.")
+    use_kb = data.get("use_knowledge_base", True) is not False
+    nli = get_nli()
+    if nli is None or not nli.is_installed():
+        return error("The verification model is not installed on this server.", 503)
+    result = trust.verify_text(text, context, use_knowledge_base=use_kb, nli=nli,
+                               subject=str(data.get("subject") or ""))
+    return jsonify(result)
+
+
+@api.route("/recommend", methods=["POST"])
+def recommend():
+    data = body()
+    student_id = str(data.get("student_id") or "").strip()
+    if not student_id:
+        return error("student_id is required.")
+    try:
+        top_k = int(data.get("top_k", 5))
+    except (TypeError, ValueError):
+        return error("top_k must be an integer.")
+    if not 1 <= top_k <= 50:
+        return error("top_k must be between 1 and 50.")
+    context = data.get("context")
+    context = {} if context is None else context
+    if not isinstance(context, dict):
+        return error("context must be an object.")
+    store.ensure_catalog()
+    result = recommender.recommend(student_id, top_k, context)
+    result["known_student"] = store.get_student(student_id) is not None
+    return jsonify(result)
+
+
+@api.route("/students", methods=["GET"])
+def students():
+    """Learners in the store (ids and where their data comes from), for choosing one."""
+    with store.connect() as db:
+        rows = db.execute("SELECT student_id, source, level FROM students ORDER BY "
+                          "CASE WHEN student_id = ? THEN 0 WHEN student_id LIKE 'demo-%' THEN 1 ELSE 2 END, "
+                          "student_id LIMIT 500", (config.LOCAL_STUDENT_ID,)).fetchall()
+    return jsonify({"local_student_id": config.LOCAL_STUDENT_ID,
+                    "students": [dict(r) for r in rows]})
+
+
+@api.route("/students/<student_id>/mastery", methods=["GET"])
+def student_mastery(student_id):
+    store.ensure_catalog()
+    return jsonify(recommender.student_mastery(student_id))
+
+
+@api.route("/students/<student_id>", methods=["PUT"])
+def put_student(student_id):
+    data = body()
+    store.upsert_student(student_id, **{k: data.get(k) for k in store.STUDENT_FIELDS if k != "source"})
+    mastery.refresh(student_id)
+    return jsonify({"student": store.get_student(student_id)})
+
+
+@api.route("/students/<student_id>/assessments", methods=["POST"])
+def post_assessment(student_id):
+    data = body()
+    store.ensure_catalog()
+    topic_id = data.get("topic_id")
+    if not topic_id and data.get("content_id"):
+        item = next((c for c in store.content() if c["content_id"] == data["content_id"]), None)
+        topic_id = item and item["topic_id"]
+    if topic_id not in store.topics():
+        return error("Unknown topic_id (or content_id).", 404)
+    try:
+        score, max_score = float(data["score"]), float(data["max_score"])
+    except (KeyError, TypeError, ValueError):
+        return error("score and max_score must be numbers.")
+    if max_score <= 0 or not 0 <= score <= max_score:
+        return error("score must be between 0 and max_score, and max_score positive.")
+    store.upsert_student(student_id)
+    before = mastery.compute(student_id).get(topic_id, {}).get("mastery")
+    started = time.perf_counter()
+    store.add_assessment(student_id, topic_id, score, max_score, kind=data.get("kind", "quiz"),
+                         content_id=data.get("content_id"), attempt=data.get("attempt"),
+                         taken_at=data.get("timestamp"), source=data.get("source", "api"))
+    after = mastery.refresh(student_id)[topic_id]
+    return jsonify({"student_id": student_id, "topic_id": topic_id, "mastery_before": before,
+                    "mastery_after": after["mastery"], "state": after["state"],
+                    "updated_in_ms": round((time.perf_counter() - started) * 1000, 1)}), 201
+
+
+@api.route("/students/<student_id>/engagement", methods=["POST"])
+def post_engagement(student_id):
+    data = body()
+    store.ensure_catalog()
+    content_id = data.get("content_id")
+    if content_id and not any(c["content_id"] == content_id for c in store.content()):
+        return error("Unknown content_id.", 404)
+    store.upsert_student(student_id)
+    try:
+        store.add_engagement(student_id, str(data.get("event_type", "")), content_id=content_id,
+                             time_spent_s=data.get("time_spent_s"), at=data.get("timestamp"),
+                             source=data.get("source", "api"))
+    except ValueError as exc:
+        return error(str(exc))
+    return jsonify({"student_id": student_id, "recorded": True}), 201
+
+
+@api.route("/content", methods=["GET"])
+def content():
+    store.ensure_catalog()
+    topic = request.args.get("topic_id")
+    items = [c for c in store.content() if not topic or c["topic_id"] == topic]
+    return jsonify({"topics": list(store.topics().values()), "content": items})
+
+
+def local_student_id():
+    return config.LOCAL_STUDENT_ID

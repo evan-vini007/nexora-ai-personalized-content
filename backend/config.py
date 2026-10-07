@@ -74,3 +74,13 @@ CODE_EXECUTION = _env("NEXORA_CODE_EXECUTION", "1") == "1"
 
 # Saved questions and their full results (backend/history.py).
 HISTORY_PATH = _env("NEXORA_HISTORY_PATH", os.path.join(ROOT_DIR, "data", "history.db"))
+
+# PS4 learner data: students, assessments, engagement, mastery, content
+# catalog (backend/learner_store.py). Local only.
+LEARNERS_PATH = _env("NEXORA_LEARNERS_PATH", os.path.join(ROOT_DIR, "data", "learners.db"))
+
+# The content catalog loaded into an empty learner store.
+CATALOG_PATH = _env("NEXORA_CATALOG_PATH", os.path.join(ROOT_DIR, "data", "catalog", "catalog.json"))
+
+# The student id of the person using this NEXORA installation.
+LOCAL_STUDENT_ID = _env("NEXORA_STUDENT_ID", "local-learner")

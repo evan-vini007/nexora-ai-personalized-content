@@ -197,6 +197,43 @@ def interest_reminder(interests):
     )
 
 
+def learner_guidance(learner):
+    """
+    What the learner's quiz results on this topic say (learning.py
+    learner_context): the points they missed get extra care. None when
+    there is no quiz evidence for the topic.
+    """
+
+    if not learner:
+        return None
+    weak = [c for c in learner.get("weak_concepts") or [] if c][:4]
+    strong = [c for c in learner.get("strong_concepts") or [] if c][:4]
+    state = learner.get("state")
+    recent = learner.get("recent") or {}
+    score = f"{recent.get('correct')}/{recent.get('total')}" if recent.get("total") else ""
+    lines = ["Learner record: this learner has taken a quiz on this topic before."]
+
+    # Struggling: simpler, with more examples. Doing well repeatedly: deeper.
+    if state == "NEEDS_PRACTICE":
+        lines.append(f"Their recent quiz results were weak ({score} correct). Explain more simply "
+                     "than usual: short sentences, everyday words, and an extra concrete example "
+                     "for each key point.")
+    elif state == "STRONG" and (learner.get("quizzes") or 0) >= 2:
+        lines.append(f"Their recent quiz results were strong ({score} correct). You may go a "
+                     "little deeper than usual and spend less time on the basics.")
+    elif not (weak or strong):
+        return None
+    if weak:
+        lines.append("They answered questions on these points wrongly: " + "; ".join(weak)
+                     + ". Explain each of these points clearly, with a short example, "
+                     "and point out the common mistake.")
+    if strong:
+        lines.append("They answered these correctly more than once: " + "; ".join(strong)
+                     + ". Cover them briefly instead of at length.")
+    lines.append("Do not mention quizzes, scores or this record in the answer.")
+    return " ".join(lines)
+
+
 def format_guidance(understanding):
 
     intent = understanding.get("intent")
@@ -307,6 +344,10 @@ def build_answer_messages(question, understanding, preferences, evidence=None):
     if evidence:
         parts.append(evidence_block(evidence))
 
+    learner_rule = learner_guidance(preferences.get("learner"))
+    if learner_rule:
+        parts.append(learner_rule)
+
     # Last, so a small model does not lose it behind the checklists.
     interest_rule = interest_guidance(interests)
     if interest_rule:
@@ -327,34 +368,64 @@ def length_applies(understanding):
     return understanding.get("intent") not in SHORT_ANSWER_INTENTS
 
 
-def minimum_words(understanding, preferences):
-    """Words below which an answer is regenerated, or 0 for no check."""
+# Below these an answer is revised once. Measured with qwen2.5:3b: at
+# 60% of each level's target (270 words for advanced) advanced answers
+# of 328 and 353 words passed unrevised, shorter than the intermediate
+# answer to the same question.
+MIN_WORDS = {
+    "beginner": 150,
+    "intermediate": 250,
+    "advanced": 400,
+}
+
+
+def minimum_words(understanding, preferences, floor=0):
+    """
+    Words below which an answer is revised, or 0 for no check.
+
+    floor: a length the answer must exceed because a lower level of the
+    same question is already that long (see app.process_generation);
+    never more than the level's own upper target.
+    """
 
     if not length_applies(understanding):
         return 0
 
-    low, _ = LEVEL_WORDS.get(preferences.get("level"), LEVEL_WORDS["beginner"])
+    level = preferences.get("level")
+    _, high = LEVEL_WORDS.get(level, LEVEL_WORDS["beginner"])
+    return max(MIN_WORDS.get(level, MIN_WORDS["beginner"]), min(int(floor or 0), high))
 
-    # Well below the target, not just short of it: retries cost time.
-    return int(low * 0.6)
+
+def required_parts(level):
+    """The level checklist's items: "(1) a precise explanation; (2) ..." """
+
+    text = LEVEL_GUIDANCE.get(level, LEVEL_GUIDANCE["beginner"])
+    return [p.strip(" .") for p in re.findall(r"\(\d\)\s*([^;]+?)(?=;|\.\s*$|$)", text)]
 
 
-def too_short_message(words, preferences):
+def too_short_message(words, preferences, minimum=0):
     level = preferences.get("level", "beginner")
     low, high = LEVEL_WORDS.get(level, LEVEL_WORDS["beginner"])
+    low = max(low, minimum)
+
+    # Small models lengthen an answer more reliably when told what to
+    # add than when told how many words to write.
+    parts = required_parts(level)
+    expand = (" Give each required part more depth: " + "; ".join(parts) + "."
+              if parts else "")
 
     return (
-        f"That answer has only {words} words, which is too short for a "
-        f"{level} learner. Rewrite the complete answer, covering every "
-        f"required point for this level, in {low}-{high} words. Follow "
-        "all the earlier rules."
+        f"That answer has only {words} words, which is too short for "
+        f"{'an' if level[:1] in 'aeiou' else 'a'} {level} learner. Rewrite the complete answer, covering every "
+        f"required point for this level, in {low}-{high} words." + expand +
+        " Follow all the earlier rules."
     )
 
 
 TABLE_ROW = re.compile(r"^\s*\|.*\|\s*$\n^\s*\|[\s:|-]+\|\s*$", re.MULTILINE)
 
 
-def unmet_requirements(text, understanding, preferences):
+def unmet_requirements(text, understanding, preferences, floor=0):
     """
     Requirements the answer was asked to meet but did not. Small models
     often ignore instructions (in the end-to-end evaluation qwen2.5:3b
@@ -365,8 +436,9 @@ def unmet_requirements(text, understanding, preferences):
     problems = []
     words = len(text.split())
 
-    if words < minimum_words(understanding, preferences):
-        problems.append(too_short_message(words, preferences))
+    minimum = minimum_words(understanding, preferences, floor)
+    if words < minimum:
+        problems.append(too_short_message(words, preferences, minimum))
 
     if understanding.get("requires_comparison") and not TABLE_ROW.search(text):
         problems.append(

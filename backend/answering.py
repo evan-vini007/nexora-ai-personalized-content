@@ -38,11 +38,16 @@ _cache = OrderedDict()
 
 
 def _cache_key(question, preferences):
+    learner = preferences.get("learner") or {}
     return (
         " ".join(question.lower().split()),
         preferences.get("level"),
         preferences.get("style"),
-        tuple(sorted(i.lower() for i in preferences.get("interests", [])))
+        tuple(sorted(i.lower() for i in preferences.get("interests", []))),
+        # the learner's quiz record changes the prompt
+        tuple(learner.get("weak_concepts") or ()),
+        tuple(learner.get("strong_concepts") or ()),
+        learner.get("state"),
     )
 
 
@@ -191,7 +196,7 @@ def _short_problem(problem):
 
 
 def answer_question(question, preferences, llm="default", progress=None,
-                    shared=None, check_input=True):
+                    shared=None, check_input=True, min_words=0):
     """
     progress: optional callable(stage, status, detail) receiving live
     pipeline progress (see STAGES).
@@ -202,6 +207,9 @@ def answer_question(question, preferences, llm="default", progress=None,
 
     check_input: verify the user's own statement (claim_assessment). Done
     once per question, so later levels pass False.
+
+    min_words: the answer must be longer than this (a lower level of the
+    same question already is this long); see prompts.minimum_words.
 
     Returns the generated answer and how it was produced:
 
@@ -290,9 +298,11 @@ def answer_question(question, preferences, llm="default", progress=None,
 
             # Small models often ignore instructions (length, comparison
             # table, code); an answer that misses one is revised once.
-            problems = unmet_requirements(generation.text, understanding, preferences)
+            problems = unmet_requirements(generation.text, understanding, preferences,
+                                          floor=min_words)
 
             if problems:
+                first = generation
                 first_latency = generation.latency_ms
                 emit("generation", "revising",
                      "revising: " + "; ".join(_short_problem(p) for p in problems))
@@ -307,6 +317,14 @@ def answer_question(question, preferences, llm="default", progress=None,
                 )
                 generation.latency_ms += first_latency
                 retried = True
+
+                # A revision for length only that came back even shorter
+                # is worse than the first answer: keep the first.
+                if (all(p.startswith("That answer has only") for p in problems)
+                        and len(generation.text.split()) < len(first.text.split())):
+                    first.latency_ms = generation.latency_ms
+                    generation = first
+                    emit("answer", "ready", generation.text)
 
         except LLMUnavailable as error:
             # a stopped generation never falls back to the rules

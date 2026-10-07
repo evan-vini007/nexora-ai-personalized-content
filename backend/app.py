@@ -37,7 +37,10 @@ import cancellation
 import config
 import evidence
 import history
+import learning
 import multilevel
+import quiz as quiz_engine
+import trust
 from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
@@ -69,6 +72,12 @@ app = Flask(
 )
 
 CORS(app)
+
+# Public API v1 (PS2 /verify, PS4 /recommend, mastery, health)
+from api_v1 import api as api_v1  # noqa: E402
+import learner_events  # noqa: E402
+
+app.register_blueprint(api_v1)
 
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 
@@ -256,15 +265,43 @@ def upload_too_large(_error):
 # and verifier, and two pipelines at once would only compete for the GPU.
 GENERATION_LOCK = threading.Lock()
 
+# The generation that is only preparing other levels of an answer already
+# shown. A new question stops it rather than waiting for it (minutes with
+# a local model): the levels it finished stay saved; the others are
+# marked stopped.
+_background = {"token": None}
+_background_lock = threading.Lock()
 
-def analyse_level(topic, preferences, progress=None, shared=None, check_input=True):
+
+def _preempt_background():
+    with _background_lock:
+        token = _background["token"]
+        if token is not None and token is not cancellation.current():
+            token.cancel()
+            _background["token"] = None
+            return True
+    return False
+
+
+def _set_background(token):
+    with _background_lock:
+        if token is None:
+            if _background["token"] is cancellation.current():
+                _background["token"] = None
+        else:
+            _background["token"] = token
+
+
+def analyse_level(topic, preferences, progress=None, shared=None, check_input=True,
+                  min_words=0):
     """
     One learning level: answer -> claims -> verification -> correction
     -> checks -> reliability. Returns (answer_question result, reliability).
     """
 
     generated_content = answer_question(
-        topic, preferences, progress=progress, shared=shared, check_input=check_input
+        topic, preferences, progress=progress, shared=shared, check_input=check_input,
+        min_words=min_words,
     )
 
     if not isinstance(generated_content, dict):
@@ -292,6 +329,16 @@ def analyse_level(topic, preferences, progress=None, shared=None, check_input=Tr
             "claims_checked": 0,
             "claims_total": len(claims),
         }
+
+    # The PS2 validation report (verdict, hallucination probability,
+    # flagged spans, accept/review/reject), as /api/v1/verify gives it.
+    try:
+        reliability_result["validation"] = trust.report(
+            claims, reliability_result, generated_content.get("consistency"),
+            generated_content.get("verification"), str(generated_content.get("content") or ""))
+    except Exception as e:  # noqa: BLE001 - the answer is still shown
+        print("Validation report error:", str(e))
+        reliability_result["validation"] = None
 
     if progress is not None:
         score = reliability_result.get("reliability_score")
@@ -323,13 +370,20 @@ def process_generation(topic, preferences, progress=None, levels=None,
     order = multilevel.level_order(preferences.get("level"), levels)
     variants, generated, shared, body = {}, {}, None, None
 
-    # Wait for an earlier generation to finish, unless this one is
-    # stopped meanwhile.
+    # An earlier question only preparing its other levels is stopped;
+    # otherwise wait for it, unless this one is stopped meanwhile.
+    if _preempt_background():
+        print("An earlier question's background levels were stopped for a new question.")
     while not GENERATION_LOCK.acquire(timeout=0.25):
         cancellation.check()
 
     try:
         for index, level in enumerate(order):
+
+            # From the second level on this generation runs in the
+            # background of an answer already shown, and can be preempted.
+            if index == 1 and cancellation.current() is not None:
+                _set_background(cancellation.current())
 
             # A stopped generation starts no further level.
             try:
@@ -351,6 +405,7 @@ def process_generation(topic, preferences, progress=None, levels=None,
                 result, reliability = analyse_level(
                     topic, {**preferences, "level": level}, progress=report,
                     shared=shared, check_input=shared is None,
+                    min_words=deeper_than(level, generated),
                 )
             except cancellation.GenerationCancelled:
                 body = _stopped(order, variants, generated, shared, input_claim_result,
@@ -372,6 +427,7 @@ def process_generation(topic, preferences, progress=None, levels=None,
             if body is not None and on_variant is not None:
                 on_variant(level, body)
     finally:
+        _set_background(None)
         GENERATION_LOCK.release()
 
     if body is not None and body.get("cancelled"):
@@ -386,6 +442,20 @@ def process_generation(topic, preferences, progress=None, levels=None,
             f"{level}: {v.get('error')}" for level, v in variants.items()))
 
     return body
+
+
+def deeper_than(level, generated):
+    """
+    A higher level must be longer than the lower levels already written
+    for the same question: the advanced answer goes deeper than the
+    intermediate one. 0 when no lower level is ready yet. (Strictly
+    longer, not by a margin: a revision costs 40-150 s with qwen2.5:3b.)
+    """
+
+    rank = multilevel.LEVELS.index(level)
+    lower = [len(str((generated[other].get("content") or "")).split())
+             for other in multilevel.LEVELS[:rank] if other in generated]
+    return max(lower) + 1 if lower else 0
 
 
 def _stopped(order, variants, generated, shared, input_claim, on_variant, level):
@@ -460,7 +530,35 @@ def save_interaction(body):
         print("HISTORY SAVE ERROR:", str(error))
         body.update({"interaction_id": None, "created_at": None,
                      "history_error": f"The interaction could not be saved: {error}"})
+
+    # The learner profile counts the question once, when it is first saved,
+    # and the PS4 learner store records it as activity on its topic.
+    try:
+        learning.record_study(body)
+    except Exception as error:  # noqa: BLE001 - never hides the answer
+        print("LEARNING RECORD ERROR:", str(error))
+    try:
+        learner_events.record_question(body)
+    except Exception as error:  # noqa: BLE001
+        print("LEARNER STORE ERROR:", str(error))
     return body
+
+
+def with_learner_context(topic, preferences):
+    """
+    Adds what the learner's quiz results say about this topic (see
+    learning.learner_context), so the answer can dwell on what they
+    missed. A learning-data failure never stops the answer.
+    """
+
+    try:
+        context = learning.learner_context(topic)
+    except Exception as error:  # noqa: BLE001
+        print("LEARNER CONTEXT ERROR:", str(error))
+        context = None
+    if context:
+        preferences = {**preferences, "learner": context}
+    return preferences
 
 
 def update_interaction(previous, body):
@@ -499,9 +597,9 @@ def generate():
 
         topic, raw_preferences, _ = read_request()
 
-        preferences = personalize_preferences(
+        preferences = with_learner_context(topic, personalize_preferences(
             raw_preferences
-        )
+        ))
 
         result = process_generation(
             topic,
@@ -544,10 +642,10 @@ def adapt():
 
         try:
 
-            preferences = apply_adaptation(
+            preferences = with_learner_context(topic, apply_adaptation(
                 personalize_preferences(raw_preferences),
                 adaptation
-            )
+            ))
 
         except ValueError as e:
 
@@ -616,9 +714,9 @@ def generate_stream():
     try:
         topic, raw_preferences, data = read_request()
         adaptation = data.get("adaptation", "")
-        preferences = apply_adaptation(
+        preferences = with_learner_context(topic, apply_adaptation(
             personalize_preferences(raw_preferences), adaptation
-        )
+        ))
     except (RequestError, ValueError) as e:
         return error_response(str(e), 400)
 
@@ -758,6 +856,143 @@ def history_clear():
 
 
 # ============================================================
+# LEARNING: PROFILE, KNOWLEDGE MAP, QUIZZES
+# ============================================================
+#   GET    /learning                      profile, knowledge map, recommendations
+#   DELETE /learning                      reset learning data; {"confirm": true}
+#   POST   /learning/quiz                 {interaction_id, level, new?} -> a quiz
+#                                         (the unfinished one for that answer unless new)
+#   GET    /learning/quiz/latest?interaction_id=&level=
+#   GET    /learning/quiz/<id>            the quiz (and its result once submitted)
+#   POST   /learning/quiz/<id>/submit     {answers: {question id: option index}}
+#
+# The answer key stays on the server until the quiz is submitted.
+
+_quiz_writing = set()
+_quiz_writing_lock = threading.Lock()
+
+
+def _quiz_payload(found, result):
+    return {"status": "success", "quiz": quiz_engine.public(found), "result": result}
+
+
+def _with_after(found, result):
+    """A stored result with the topic's current state and recommendations."""
+
+    if result is None:
+        return None
+    return {**result, "already_submitted": True, **quiz_engine.after(found)}
+
+
+@app.route("/learning", methods=["GET"])
+def learning_snapshot():
+    try:
+        return jsonify({"status": "success", **learning.snapshot()})
+    except Exception as error:  # noqa: BLE001 - the rest of the app keeps working
+        print("LEARNING ERROR:", str(error))
+        return error_response(f"Your learning profile could not be read: {error}", 500)
+
+
+@app.route("/learning", methods=["DELETE"])
+def learning_reset():
+    data = request.get_json(silent=True) or {}
+    if data.get("confirm") is not True:
+        return error_response('Resetting the learning profile needs {"confirm": true}.', 400)
+    return jsonify({"status": "success", "deleted": learning.reset()})
+
+
+@app.route("/learning/quiz", methods=["POST"])
+def learning_quiz_create():
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response("No JSON data received.", 400)
+    interaction_id = str(data.get("interaction_id") or "")
+    level = str(data.get("level") or "")
+    if not interaction_id:
+        return error_response("Choose a saved answer to make a quiz from.", 400)
+    if level not in multilevel.LEVELS:
+        return error_response("Unknown learning level.", 400)
+
+    interaction = history.get(interaction_id)
+    if interaction is None:
+        return error_response("This answer is no longer in your history, so there is nothing "
+                              "to make a quiz from. Ask the question again.", 404)
+
+    # An unfinished quiz on this answer is reopened (refresh, second tab).
+    if data.get("new") is not True:
+        open_id = learning.latest_quiz(interaction_id, level)
+        if open_id:
+            existing, result = learning.get_quiz(open_id)
+            if existing is not None and result is None:
+                return jsonify(_quiz_payload(existing, None))
+
+    key = (interaction_id, level)
+    with _quiz_writing_lock:
+        if key in _quiz_writing:
+            return error_response("A quiz on this answer is already being written.", 409)
+        _quiz_writing.add(key)
+    try:
+        made = quiz_engine.create(interaction, level, get_backend(), get_nli())
+        return jsonify(_quiz_payload(made, None)), 201
+    except quiz_engine.QuizError as e:
+        return error_response(str(e), 422)
+    except Exception as e:  # noqa: BLE001 - the answer itself is unaffected
+        print("QUIZ ERROR:", str(e))
+        return error_response(f"The quiz could not be made: {e}", 500)
+    finally:
+        with _quiz_writing_lock:
+            _quiz_writing.discard(key)
+
+
+@app.route("/learning/quiz/latest", methods=["GET"])
+def learning_quiz_latest():
+    interaction_id = request.args.get("interaction_id", "")
+    level = request.args.get("level", "")
+    if not interaction_id or level not in multilevel.LEVELS:
+        return error_response("interaction_id and level are required.", 400)
+    quiz_id = learning.latest_quiz(interaction_id, level)
+    found, result = learning.get_quiz(quiz_id) if quiz_id else (None, None)
+    if found is None:
+        return jsonify({"status": "success", "quiz": None, "result": None})
+    return jsonify(_quiz_payload(found, _with_after(found, result)))
+
+
+@app.route("/learning/quiz/<quiz_id>", methods=["GET"])
+def learning_quiz_get(quiz_id):
+    found, result = learning.get_quiz(quiz_id)
+    if found is None:
+        return error_response("This quiz no longer exists.", 404)
+    return jsonify(_quiz_payload(found, _with_after(found, result)))
+
+
+@app.route("/learning/quiz/<quiz_id>/submit", methods=["POST"])
+def learning_quiz_submit(quiz_id):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return error_response("No JSON data received.", 400)
+    try:
+        result = quiz_engine.submit(quiz_id, data.get("answers"))
+    except LookupError as e:
+        return error_response(str(e), 404)
+    except quiz_engine.InvalidSubmission as e:
+        return error_response(str(e), 400)
+    except Exception as e:  # noqa: BLE001
+        print("QUIZ SUBMIT ERROR:", str(e))
+        return error_response(f"The quiz could not be graded: {e}", 500)
+
+    # PS4: the score is an assessment; mastery and recommendations follow it.
+    # (Recorded once: a repeated submission finds the same quiz id.)
+    try:
+        found, _ = learning.get_quiz(quiz_id)
+        result["mastery_update"] = learner_events.record_quiz(found, result)
+    except Exception as e:  # noqa: BLE001 - the graded result is still returned
+        print("LEARNER STORE ERROR:", str(e))
+        result["mastery_update"] = None
+    return jsonify({"status": "success", "result": result})
+
+
+# ============================================================
 # RUN SERVER
 # ============================================================
 
@@ -774,7 +1009,8 @@ if __name__ == "__main__":
         warm_up_models()
 
     app.run(
-        host="127.0.0.1",
+        # this computer only, unless NEXORA_HOST says otherwise (0.0.0.0 in Docker)
+        host=os.environ.get("NEXORA_HOST", "127.0.0.1"),
         port=5000,
         debug=debug
     )
