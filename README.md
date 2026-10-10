@@ -304,7 +304,56 @@ keeps it, *Reset profile* deletes it.
 | `POST /learning/quiz` with `{"interaction_id", "level", "new"?}` | a quiz on one answer (the unfinished one, unless `new`) |
 | `GET /learning/quiz/latest?interaction_id=&level=` | the latest quiz on an answer, with its result if submitted |
 | `GET /learning/quiz/<id>` | one quiz (no key before submission) |
-| `POST /learning/quiz/<id>/submit` with `{"answers": {question id: option}}` | grade, record and return the result |
+| `POST /learning/quiz/<id>/submit` with `{"answers": {question id: option}}` | grade, record and return the result (with the learning path, when the answer is on one) |
+| `POST /learning/path` with `{"interaction_id", "path_id"?, "topic_id"?}` | the answer's place in its learning path (made by the local model for a new subject); the topic is marked learned |
+| `GET /learning/paths` · `GET /learning/paths/<id>` | the learner's paths: topics, progress, milestones, mastery, recommendation |
+| `POST /learning/paths/<id>/assessment` with `{"kind", "new"?}` | a cumulative assessment (`topic_check`, `module`, `challenge`, `final`) once its milestone is reached; 409 while locked |
+
+### Learning journeys
+
+Every answered question becomes a step in a learning path for its subject
+(`backend/paths.py`). The first question on a subject asks the local model
+for the whole module: 8-12 topics in learning order, each with its
+prerequisites, a kind (core, enrichment, advanced) and one sentence on how
+it builds on what came before. The model sees the learner's level, the
+topics they already learned and their weak topics, so the path fits them.
+Nothing is hard-coded per subject. Later questions on the subject are
+placed on the stored path by their words, with no model call.
+
+* **Progress** = learned topics / topics in the path. A topic is learned
+  when the learner has an answer on it.
+* **Milestones** unlock cumulative assessments: 20% Topic Check, 50% Module
+  Assessment, 75% Challenge Assessment, 100% Final Assessment (each needs
+  at least two learned topics).
+* **Assessments** follow a hidden blueprint: one question per studied
+  topic (spread over the path when there are more than 8), then extra
+  questions on the weakest topics, 5-8 in all. Questions are written from
+  the learner's own answers and checked like quiz questions (validation,
+  duplicates, NLI key check, blind re-answer). One writing round and at
+  most one replacement round keep it to about 90 seconds.
+* **Mastery** per path topic comes from assessment and quiz scores
+  (recency-weighted, starting from the learner's level, as in
+  `mastery.py`); below 0.6 a topic is marked for revision.
+* **Recommendation**, in this order: a missing prerequisite of the topic
+  being studied; a weak topic; a topic that builds directly on the one
+  just studied; the next core topic; enrichment; advanced. Each says why,
+  from the learner's own data and the model's connection sentence.
+* **Combined quizzes** (`backend/connect.py`): an answer with fewer than 7
+  distinct facts (5 questions + 2 spare) is never quizzed alone and never
+  fails. NEXORA picks the most connected topic for this learner from the
+  learning path (missing prerequisite, then a topic building directly on
+  this one, a prerequisite studied but not mastered, the next core topic,
+  an application; never a mastered topic) or, off a path, asks the local
+  model for one. Its lesson is the learner's own earlier answer, or a short
+  lesson written by the local model and checked by the claim verifier
+  (contradicted sentences removed). The learner reads it, then takes ONE
+  5-8 question quiz over both topics; a thin lesson brings in the next
+  connected topic too. Mastery is updated for each topic, and the connected
+  topic joins the learning path. Bounded: at most one lesson call per topic
+  (two topics), one writing round and one replacement round (measured
+  53-68 s with qwen2.5:3b). Only when even this cannot produce 5 checked
+  questions does the card say *Keep learning*, with the next topic, never
+  validation counts.
 
 ## Known limitations
 

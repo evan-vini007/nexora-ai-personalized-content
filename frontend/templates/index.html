@@ -26,6 +26,9 @@
     <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>
     </symbol>
+    <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
+    </symbol>
     <symbol id="i-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M20 6L9 17l-5-5"/>
     </symbol>
@@ -654,6 +657,17 @@
                         </section>
 
 
+                        <!-- LEARNING JOURNEY: this question's place in a learning path (nexora-journey.js) -->
+
+                        <section id="journeyCard" class="card jr-card" aria-labelledby="journeyTitle" hidden>
+                            <div class="quiz-head">
+                                <span class="quiz-icon" aria-hidden="true"><svg class="icon"><use href="#i-path"></use></svg></span>
+                                <h3 id="journeyTitle">Your learning path</h3>
+                            </div>
+                            <div id="journeyBody" class="jr-body"></div>
+                        </section>
+
+
                         <!-- UNDERSTANDING -->
 
                         <details class="card understanding-card understanding-details">
@@ -1130,6 +1144,17 @@
                 </p>
             </div>
 
+            <section class="card lx-card jr-page" aria-labelledby="jrPageTitle">
+                <div class="jr-page-head">
+                    <h3 id="jrPageTitle" class="lx-title">My learning journeys</h3>
+                    <p class="lx-muted">One path per subject you asked about, made by the local model and adapted to
+                        your level, the topics you learned and your assessment results.</p>
+                </div>
+                <div id="jrPaths" class="jr-paths"><p class="lx-muted">Loading…</p></div>
+            </section>
+
+            <h3 class="jr-section-title">Resource recommendations (PS4 catalog)</h3>
+
             <form id="lpTopicForm" class="lp-controls">
                 <label class="lp-field">
                     <span>Learner</span>
@@ -1373,6 +1398,22 @@
     </form>
 </dialog>
 
+<!-- ================= PATH ASSESSMENT (nexora-learning.js) ================= -->
+
+<dialog id="assessDialog" class="assess-dialog" aria-labelledby="assessTitle">
+    <div class="assess-head">
+        <span class="quiz-icon" aria-hidden="true"><svg class="icon"><use href="#i-target"></use></svg></span>
+        <div class="assess-titles">
+            <h3 id="assessTitle">Assessment</h3>
+            <p id="assessSub" class="assess-sub"></p>
+        </div>
+        <button type="button" class="icon-btn assess-close" data-quiz="close" aria-label="Close the assessment">
+            <svg class="icon" aria-hidden="true"><use href="#i-close"></use></svg>
+        </button>
+    </div>
+    <div class="quiz-body"></div>
+</dialog>
+
 <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
 
 <div id="chartTooltip" class="chart-tooltip" role="tooltip" hidden></div>
@@ -1386,6 +1427,7 @@
 <script src="{{ url_for('static', filename='js/nexora-voice.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-learning.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-path.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-journey.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-app.js') }}"></script>
 
 </body>

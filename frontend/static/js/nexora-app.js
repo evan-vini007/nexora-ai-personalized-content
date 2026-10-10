@@ -261,6 +261,7 @@ const NexoraApp = (() => {
             NexoraLearning.loadPage();
         }
         else if (view === "path") {
+            NexoraJourney.loadPage();
             NexoraPath.loadPage();
         }
         else if (view === "about") {

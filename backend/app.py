@@ -37,13 +37,16 @@ import cancellation
 import config
 import evidence
 import history
+import connect as topic_connect
 import learning
 import multilevel
+import paths
 import quiz as quiz_engine
 import trust
 from answering import answer_question, clear_cache
 from evidence.documents import SUPPORTED_EXTENSIONS
 from llm import get_backend
+from llm import new_request as llm_new_request
 from nli import get_nli
 from hallucination import analyze_input_claim
 from reliability import calculate_reliability
@@ -148,13 +151,19 @@ def health():
 
     nli = get_nli()
 
+    # state: ready | busy | service_unreachable | model_missing | error | rules_mode
+    state = llm.health() if llm else {"state": "rules_mode", "detail": "NEXORA_LLM_BACKEND=rules"}
+
     return jsonify({
         "status": "success",
         "message": "AI Personalized Content System is running!",
         "llm": {
             "backend": llm.name if llm else "rules",
             "model": llm.model if llm else None,
-            "available": llm.is_available() if llm else False,
+            "host": config.OLLAMA_HOST if llm else None,
+            "available": state["state"] in ("ready", "busy"),
+            "state": state["state"],
+            "detail": state.get("detail"),
             "warm": WARM_STATE["llm"],
         },
         "verifier": {
@@ -366,6 +375,9 @@ def process_generation(topic, preferences, progress=None, levels=None,
     # appeals to authority). Shown next to the evidence check of the
     # input when the input is a statement.
     input_claim_result = analyze_input_claim(topic, topic)
+
+    # a timeout remembered from an earlier request on this thread does not count
+    llm_new_request()
 
     order = multilevel.level_order(preferences.get("level"), levels)
     variants, generated, shared, body = {}, {}, None, None
@@ -933,10 +945,19 @@ def learning_quiz_create():
             return error_response("A quiz on this answer is already being written.", 409)
         _quiz_writing.add(key)
     try:
-        made = quiz_engine.create(interaction, level, get_backend(), get_nli())
+        llm_new_request()
+        backend = get_backend()
+        # too few facts in this answer: one combined quiz with its connected topic
+        connector = topic_connect.make_connector(interaction, level, config.LOCAL_STUDENT_ID, backend)
+        made = quiz_engine.create(interaction, level, backend, get_nli(), connect=connector)
         return jsonify(_quiz_payload(made, None)), 201
     except quiz_engine.QuizError as e:
-        return error_response(str(e), 422)
+        if e.kind == "unavailable":
+            return error_response(str(e), 422)
+        # never a validation message: the next connected topic instead
+        print("QUIZ: keep learning:", str(e))
+        return jsonify({"status": "keep_learning", "message": quiz_engine.KEEP_LEARNING,
+                        "path": _path_of_interaction(interaction_id)})
     except Exception as e:  # noqa: BLE001 - the answer itself is unaffected
         print("QUIZ ERROR:", str(e))
         return error_response(f"The quiz could not be made: {e}", 500)
@@ -985,11 +1006,173 @@ def learning_quiz_submit(quiz_id):
     # (Recorded once: a repeated submission finds the same quiz id.)
     try:
         found, _ = learning.get_quiz(quiz_id)
-        result["mastery_update"] = learner_events.record_quiz(found, result)
+        if found.get("path_id"):
+            # a path assessment: a score per path topic, then the path again
+            paths.record_assessment(found["path_id"], config.LOCAL_STUDENT_ID,
+                                    quiz_engine.per_topic_scores(found, result), f"quiz:{quiz_id}")
+            result["path"] = paths.view(paths.get_path(found["path_id"]), config.LOCAL_STUDENT_ID)
+            result["mastery_update"] = None
+        else:
+            result["mastery_update"] = learner_events.record_quiz(found, result)
+            combined = found.get("combined") or {}
+            if combined.get("path_id"):
+                # a combined quiz: a score for each of its two path topics; the
+                # connected topic joins the path, with the lesson the learner read
+                second = combined.get("second") or {}
+                roles = {"current": combined["current"].get("topic_id"),
+                         "connected": combined["connected"].get("topic_id"),
+                         "second": second.get("topic_id")}
+                scores = {roles[role]: score for role, score in
+                          quiz_engine.per_topic_scores(found, result).items() if roles.get(role)}
+                paths.record_assessment(combined["path_id"], config.LOCAL_STUDENT_ID, scores, f"quiz:{quiz_id}")
+                for role, info in (("second", second), ("connected", combined["connected"])):
+                    if roles[role]:
+                        paths.save_lesson(combined["path_id"], roles[role], info.get("lesson") or "",
+                                          info.get("source"))
+                        paths.mark_learned(combined["path_id"], roles[role], None, found.get("level"))
+                path = paths.get_path(combined["path_id"])
+                result["path"] = paths.view(path, config.LOCAL_STUDENT_ID, roles["connected"]) if path else None
+            else:
+                mapped = _path_topic_of_interaction(found.get("interaction_id"))
+                if mapped and result.get("total"):
+                    # the answer's quiz is also evidence on its learning-path topic
+                    paths.record_assessment(mapped[0], config.LOCAL_STUDENT_ID,
+                                            {mapped[1]: (result["correct"], result["total"])}, f"quiz:{quiz_id}")
+                result["path"] = _path_of_interaction(found.get("interaction_id"))
     except Exception as e:  # noqa: BLE001 - the graded result is still returned
         print("LEARNER STORE ERROR:", str(e))
         result["mastery_update"] = None
     return jsonify({"status": "success", "result": result})
+
+
+# ============================================================
+# LEARNING PATHS
+# ============================================================
+#   POST /learning/path                       {interaction_id, path_id?, topic_id?}
+#        the answered question's place in a learning path (made by the local
+#        model for a new subject); the topic is marked learned
+#   GET  /learning/paths                      the learner's paths with progress
+#   GET  /learning/paths/<path_id>            one path
+#   POST /learning/paths/<path_id>/assessment {kind: topic_check | module |
+#        challenge | final} a cumulative assessment, once its milestone is reached
+
+def _path_topic_of_interaction(interaction_id):
+    """(path_id, topic_id) an interaction was mapped to, or None."""
+
+    if not interaction_id:
+        return None
+    with paths.store.connect() as db:
+        row = db.execute("SELECT path_id, topic_id FROM path_progress WHERE interaction_id = ?",
+                         (interaction_id,)).fetchone()
+    return (row["path_id"], row["topic_id"]) if row else None
+
+
+def _path_of_interaction(interaction_id):
+    """The path view an interaction was mapped to, without calling the model; or None."""
+
+    mapped = _path_topic_of_interaction(interaction_id)
+    path = paths.get_path(mapped[0]) if mapped else None
+    return paths.view(path, config.LOCAL_STUDENT_ID, mapped[1]) if path else None
+
+
+@app.route("/learning/path", methods=["POST"])
+def learning_path_for_answer():
+    data = request.get_json(silent=True) or {}
+    interaction_id = str(data.get("interaction_id") or "")
+    interaction = history.get(interaction_id) if interaction_id else None
+    if interaction is None:
+        return error_response("This answer is not in your history.", 404)
+    existing = _path_of_interaction(interaction_id)
+    if existing is not None:
+        return jsonify({"status": "success", "path": existing})
+    llm_new_request()
+    try:
+        view = paths.path_for_interaction(interaction, config.LOCAL_STUDENT_ID, get_backend(),
+                                          explicit={"path_id": data.get("path_id"),
+                                                    "topic_id": data.get("topic_id")})
+    except paths.PathUnavailable as e:
+        return error_response(str(e), 503)
+    except Exception as e:  # noqa: BLE001 - the answer is unaffected
+        print("LEARNING PATH ERROR:", str(e))
+        return error_response(f"The learning path could not be made: {e}", 500)
+    return jsonify({"status": "success", "path": view})
+
+
+@app.route("/learning/paths", methods=["GET"])
+def learning_paths():
+    return jsonify({"status": "success", "paths": paths.overview(config.LOCAL_STUDENT_ID)})
+
+
+@app.route("/learning/paths/<path_id>", methods=["GET"])
+def learning_path_get(path_id):
+    path = paths.get_path(path_id)
+    if path is None:
+        return error_response("This learning path no longer exists.", 404)
+    return jsonify({"status": "success", "path": paths.view(path, config.LOCAL_STUDENT_ID)})
+
+
+def _lessons(view):
+    """{topic id: the learner's answer text} for the learned topics of a path view."""
+
+    lessons = {}
+    progress = paths.progress_rows(view["path_id"])
+    for topic in view["topics"]:
+        row = progress.get(topic["id"])
+        interaction = history.get(row["interaction_id"]) if row and row.get("interaction_id") else None
+        if not interaction:
+            # learned through a combined quiz: the connected lesson it showed
+            stored = paths.get_lesson(view["path_id"], topic["id"])
+            if stored:
+                lessons[topic["id"]] = stored
+            continue
+        text = quiz_engine.lesson_of(interaction, row.get("level") or "")
+        if not text:
+            for level in multilevel.LEVELS:
+                text = quiz_engine.lesson_of(interaction, level)
+                if text:
+                    break
+        if text:
+            lessons[topic["id"]] = text
+    return lessons
+
+
+@app.route("/learning/paths/<path_id>/assessment", methods=["POST"])
+def learning_path_assessment(path_id):
+    data = request.get_json(silent=True) or {}
+    kind = str(data.get("kind") or "")
+    path = paths.get_path(path_id)
+    if path is None:
+        return error_response("This learning path no longer exists.", 404)
+    view = paths.view(path, config.LOCAL_STUDENT_ID)
+    milestone = next((m for m in view["milestones"] if m["key"] == kind), None)
+    if milestone is None:
+        return error_response("Unknown assessment.", 400)
+    if not milestone["unlocked"]:
+        return jsonify({"status": "locked", "milestone": milestone,
+                        "recommendation": view["recommendation"]}), 409
+
+    # an unfinished assessment of this kind is reopened (refresh, second tab)
+    if data.get("new") is not True:
+        for quiz_row in learning.recent_quizzes_for_path(path_id, kind):
+            found, result = learning.get_quiz(quiz_row)
+            if found is not None and result is None:
+                return jsonify(_quiz_payload(found, None))
+
+    llm_new_request()
+    try:
+        made = quiz_engine.create_assessment(
+            view, kind, _lessons(view), get_backend(), get_nli(),
+            level=(paths.store.get_student(config.LOCAL_STUDENT_ID) or {}).get("level") or "intermediate",
+            recent=learning.recent_questions(learning.topic_key(view["subject"])))
+        return jsonify(_quiz_payload(made, None)), 201
+    except quiz_engine.QuizError as e:
+        if e.kind == "unavailable":
+            return error_response(str(e), 422)
+        print("ASSESSMENT: keep learning:", str(e))
+        return jsonify({"status": "keep_learning", "message": quiz_engine.KEEP_LEARNING, "path": view})
+    except Exception as e:  # noqa: BLE001
+        print("ASSESSMENT ERROR:", str(e))
+        return error_response(f"The assessment could not be made: {e}", 500)
 
 
 # ============================================================

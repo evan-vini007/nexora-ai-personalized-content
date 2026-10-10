@@ -666,7 +666,7 @@ def test_quiz_failures_are_reported_not_crashes():
     saved = interaction()
     with pytest.raises(quiz.QuizError):
         quiz.create(saved, "intermediate", FactLLM(fail_writes=True))
-    with pytest.raises(quiz.QuizError, match="not available"):
+    with pytest.raises(quiz.QuizError, match="unavailable"):
         quiz.create(saved, "intermediate", FactLLM(available=False))
     with pytest.raises(quiz.QuizError, match="too short"):
         quiz.create(interaction(lesson="Too short."), "intermediate", FactLLM())
@@ -942,7 +942,7 @@ def test_route_errors_are_clean(monkeypatch):
     saved = interaction()
     failed = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
                                                  "level": "intermediate"})
-    assert failed.status_code == 422 and "not available" in failed.get_json()["message"]
+    assert failed.status_code == 422 and "unavailable" in failed.get_json()["message"]
     assert client.get("/learning/quiz/" + "f" * 32).status_code == 404
     assert client.post("/learning/quiz/" + "f" * 32 + "/submit", json={"answers": {}}).status_code == 404
     assert client.delete("/learning", json={}).status_code == 400

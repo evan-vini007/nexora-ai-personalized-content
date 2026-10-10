@@ -309,7 +309,8 @@ def student_mastery(student_id):
     profile = store.get_student(student_id)
     values = mastery_model.compute(student_id, level=(profile or {}).get("level"))
     rows = sorted(({**v, "name": topics.get(v["topic_id"], {}).get("name", v["topic_id"]),
-                    "subject": topics.get(v["topic_id"], {}).get("subject")} for v in values.values()),
+                    "subject": topics.get(v["topic_id"], {}).get("subject")} for v in values.values()
+                   if not v["topic_id"].startswith("path:")),        # learning-path topics: see paths.py
                   key=lambda r: (r["subject"] or "", r["name"]))
     return {
         "student_id": student_id,

@@ -41,6 +41,28 @@ recommendations; and the next answer on a weak topic is generated more simply,
 with the missed points explained (`learning.learner_context` →
 `prompts.learner_guidance`).
 
+## Learning journeys
+
+```mermaid
+flowchart LR
+    Q[Answered question] --> M{On one of the<br/>learner's paths?}
+    M -->|words match a topic| T[Path topic learned]
+    M -->|new subject| G[Local model: module of 8-12 topics<br/>prerequisites, kind, connection<br/>fitted to level, known + weak topics]
+    G --> T
+    T --> V[Progress, milestones,<br/>mastery per topic]
+    V --> R[Recommendation + why<br/>prerequisite > weak > builds on current<br/>> next core > enrichment > advanced]
+    V -->|20 / 50 / 75 / 100%| AS[Cumulative assessment<br/>blueprint: a question per studied topic<br/>+ extra on weak ones]
+    AS --> MS[Per-topic scores -> mastery]
+    MS --> R
+    R -->|Learn Next| Q
+```
+
+`paths.py` stores each path (`learning_paths`) and the learned topics
+(`path_progress`) in `learners.db`; assessment scores go to the learner
+store's `assessments` under `path:<path id>:<topic id>`, so the mastery
+model is the same as PS4's. `quiz.create_assessment` builds the blueprint
+and reuses the quiz engine's writing and checking rounds.
+
 ## PS4 pipeline
 
 ```mermaid
@@ -96,7 +118,7 @@ nothing to the hallucination probability.
 | File | Contents |
 |---|---|
 | `data/history.db` | every answer with its full analysis; quizzes and quiz attempts (`learning.py`) |
-| `data/learners.db` | PS4 store: students, topics, content, assessments, engagement, mastery cache, recommendation log |
+| `data/learners.db` | PS4 store: students, topics, content, assessments, engagement, mastery cache, recommendation log; learning paths and their progress |
 | `data/index/nexora.db` | evidence index (SQLite FTS5) |
 | `data/catalog/catalog.json` | demo content catalog loaded into an empty learner store |
 

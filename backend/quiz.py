@@ -52,14 +52,16 @@ MIN_QUESTIONS = 5
 MAX_QUESTIONS = 8
 OPTIONS = 4
 
-# Questions 6-8 are asked for only while the quiz is still quick.
-TIME_BUDGET_S = 60
+# A quiz should be ready in about 90 s. Questions 6-8 are asked for only
+# while it is still quick; the replacement call only if the first round
+# left time for it (a round takes 30-60 s with qwen2.5:3b).
+TIME_BUDGET_S = 35
 # The replacement call runs unless the first one was far slower than
 # normal (50-100 s with qwen2.5:3b on a 4 GB GPU; it was 567 s while
 # another NEXORA generation used the same model): then the learner gets
 # an answer instead of a longer wait. (A 75 s limit here stopped normal
 # replacements and made quizzes fail.)
-REPLACE_WITHIN_S = 150
+REPLACE_WITHIN_S = 50
 REPLACEMENT_MARGIN = 2      # extra questions in the one replacement call (see create)
 
 DIFFICULTIES = ("basic", "intermediate", "advanced")
@@ -89,7 +91,15 @@ KIND_TEXT = {
 
 
 class QuizError(RuntimeError):
-    """The quiz could not be made; the message is shown to the learner."""
+    """
+    The quiz could not be made; the message is shown to the learner.
+    kind "too_few": the answer covers too few distinct points (the page
+    suggests learning the next topic instead of showing an error).
+    """
+
+    def __init__(self, message, kind="failed"):
+        super().__init__(message)
+        self.kind = kind
 
 
 def _text(value, limit):
@@ -964,35 +974,58 @@ def _concept_name(question, topic):
     return " ".join(words[:6]) + ("..." if len(words) > 6 else "")
 
 
-def create(interaction, level, llm, nli=None, rng=None):
-    """
-    Writes, checks and stores a quiz on one answer. Raises QuizError.
+# A quiz on the answer alone needs this many distinct facts: 5 questions
+# and 2 spare, since about 1 in 4 written questions fails a check. With
+# fewer, the quiz is widened with a connected topic (connect.py).
+SOLO_TARGETS = MIN_QUESTIONS + 2
+COMBINED_PLAN = MIN_QUESTIONS + 2   # questions written for a combined quiz (2 spare)
+CURRENT_SHARE = 4                   # at most this many of them on the current answer
+EXPAND_WITHIN_S = 45                # a solo quiz that falls short widens only this early
+COMBINED_REPLACE_WITHIN_S = 60
+SECOND_TOPIC_WITHIN_S = 50          # a second connected topic only this early
 
+# Shown when even a widened quiz cannot be made: never counts or checks.
+KEEP_LEARNING = "Keep learning: the next connected topic will give you a fuller quiz."
+
+
+def _unavailable(llm):
+    # the same status as for answers: which problem, and the fix
+    from answering import unavailable_message
+    state = "rules_mode" if llm is None else (llm.health()["state"] if hasattr(llm, "health") else "")
+    return QuizError("Quizzes are written by the local model. " + unavailable_message(state), "unavailable")
+
+
+def create(interaction, level, llm, nli=None, rng=None, connect=None):
+    """
+    Writes, checks and stores a quiz on one answer. Raises QuizError
+    (kind "unavailable": the local model is not running; otherwise the
+    page shows the next connected topic instead of an error).
+
+    Answer with SOLO_TARGETS distinct facts or more: a quiz on it alone
       1. 5 questions, on 5 facts spread over the answer: one call
       2. each invalid one is written again once, on an unused fact: at
          most one more call, together
       3. only with 5 valid questions, and only when the answer has more
-         distinct facts and time allows: questions 6-8 in one more call;
-         those that fail are left out
+         distinct facts and time allows: questions 6-8 in one more call
+    Fewer facts (or a solo quiz still short of 5 early enough), and a
+    connector given: ONE combined quiz on this answer and its connected
+    topic (see combined).
     """
 
     started = time.monotonic()
     lesson = lesson_of(interaction, level).strip()
-    if len(lesson.split()) < 40:
-        raise QuizError("This answer is too short to make a quiz from.")
-
     key, topic, domain, area = learning.topic_of(interaction)
     if not key:
-        raise QuizError("NEXORA could not tell what topic this answer is about.")
-
+        raise QuizError(KEEP_LEARNING, "too_few")
     targets = knowledge_targets(lesson)
-    size = quiz_size(len(targets))
-    if not size:
-        raise QuizError(f"This answer states only {len(targets)} distinct facts; a quiz needs at "
-                        f"least {MIN_QUESTIONS} different things to ask about.")
 
+    if connect is None and len(lesson.split()) < 40:
+        raise QuizError("This answer is too short to make a quiz from.", "too_few")
+    if connect is None and not quiz_size(len(targets)):
+        raise QuizError(f"This answer states only {len(targets)} distinct facts; a quiz needs at "
+                        f"least {MIN_QUESTIONS} different things to ask about.", "too_few")
     if llm is None or not llm.is_available():
-        raise QuizError("Quizzes are written by the local model, which is not available right now.")
+        raise _unavailable(llm)
 
     # the question counts as studied even if it was saved before quizzes existed
     try:
@@ -1003,12 +1036,19 @@ def create(interaction, level, llm, nli=None, rng=None):
     state = learning.topic_state(key)
     difficulties, adaptation = difficulty_mix(level, state)
     recent = learning.recent_questions(key)
-    chosen, spares = choose_targets(targets, MIN_QUESTIONS, [q.get("source") or "" for q in recent])
-    run = _Run(topic, lesson, level, llm, nli, recent, rng or random.Random())
-
     # Each new quiz on the topic starts the question kinds further on, so
     # a fact asked about before is asked from another angle.
     turn = len({q.get("quiz") for q in recent})
+    context = {"interaction": interaction, "level": level, "key": key, "topic": topic, "domain": domain,
+               "area": area, "state": state, "adaptation": adaptation, "difficulties": difficulties,
+               "recent": recent, "turn": turn, "started": started, "targets": targets}
+
+    if connect is not None and (len(targets) < SOLO_TARGETS or len(lesson.split()) < 40):
+        return combined(context, lesson, llm, nli, rng, connect, [])
+
+    size = quiz_size(len(targets))
+    chosen, spares = choose_targets(targets, MIN_QUESTIONS, [q.get("source") or "" for q in recent])
+    run = _Run(topic, lesson, level, llm, nli, recent, rng or random.Random())
 
     failed = run.round(make_slots(chosen, difficulties, kind_start=turn))
     if failed and time.monotonic() - started < REPLACE_WITHIN_S:
@@ -1034,16 +1074,21 @@ def create(interaction, level, llm, nli=None, rng=None):
     questions = run.accepted[:size]
     if len(questions) < MIN_QUESTIONS:
         print(f"QUIZ: {len(questions)} questions accepted; dropped: {run.dropped}")
+        if connect is not None and time.monotonic() - started < EXPAND_WITHIN_S:
+            # widen with the connected topic; the questions kept so far stay
+            return combined(context, lesson, llm, nli, rng, connect, run.accepted, run)
+        if connect is not None:
+            raise QuizError(KEEP_LEARNING, "too_few")
         repeats_dropped = sum(1 for d in run.dropped if "same" in d or "repeats" in d)
         if repeats_dropped * 2 >= len(run.dropped) and run.dropped:
             raise QuizError(
                 f"This answer explains only a few distinct points: most questions written about it "
                 f"asked the same thing, so a {MIN_QUESTIONS}-question quiz could not be made "
                 f"({len(questions)} distinct questions). A higher level of this answer covers more; "
-                "a quiz on it may work.")
+                "a quiz on it may work.", "too_few")
         raise QuizError(
             f"NEXORA could verify only {len(questions)} of the questions the local model wrote "
-            f"for this answer (a quiz needs {MIN_QUESTIONS}).")
+            f"for this answer (a quiz needs {MIN_QUESTIONS}).", "unverified")
 
     # in the order of the answer
     order = {target: i for i, target in enumerate(targets)}
@@ -1051,32 +1096,155 @@ def create(interaction, level, llm, nli=None, rng=None):
     for number, question in enumerate(questions):
         question["id"] = f"q{number + 1}"
         question["concept"] = _concept_name(question, topic)
+    return _save(context, questions, run, size)
 
+
+def _save(context, questions, run, planned, extra=None):
+    interaction = context["interaction"]
     quiz = {
         "id": uuid.uuid4().hex,
         "created_at": learning.now(),
         "interaction_id": interaction.get("interaction_id"),
-        "level": level,
-        "topic_key": key,
-        "topic": topic,
-        "domain": domain,
-        "area": area,
+        "level": context["level"],
+        "topic_key": context["key"],
+        "topic": context["topic"],
+        "domain": context["domain"],
+        "area": context["area"],
         "question_text": interaction.get("topic"),
-        "adaptation": adaptation,
-        "topic_state_before": (state or {}).get("state") or "LEARNING",
+        "adaptation": context["adaptation"],
+        "topic_state_before": (context["state"] or {}).get("state") or "LEARNING",
         "questions": questions,
         "next_topics": run.suggestions,
         "generator": {
             "model": run.model, "latency_ms": run.latency, "model_calls": run.calls,
-            "seconds": round(time.monotonic() - started, 1),
-            "facts_found": len(targets), "planned": size, "dropped": run.dropped[:12],
+            "seconds": round(time.monotonic() - context["started"], 1),
+            "facts_found": len(context["targets"]), "planned": planned, "dropped": run.dropped[:12],
             "key_check": ("each key supported by the answer (NLI model) and confirmed by a "
                           "blind re-answer" if run.nli_used else
                           "each key confirmed by a blind re-answer; the NLI check was off"),
         },
+        **(extra or {}),
     }
     learning.save_quiz(quiz)
     return quiz
+
+
+def combined_blueprint(current_targets, connected_targets, accepted, topic_words, used=()):
+    """
+    (chosen, spares) for a combined quiz: up to CURRENT_SHARE facts of the
+    current answer (spread over it, fresh ones first), then facts of the
+    connected lesson, a sentence relating the two topics first, so that
+    COMBINED_PLAN questions are written in all.
+    """
+
+    asked = {q["source"] for q in accepted}
+    used = [u for u in used if u]
+    fresh = [t for t in current_targets if t not in asked
+             and not any(_overlap(t, u) >= SAME_FACT_AT for u in used)]
+    stale = [t for t in current_targets if t not in asked and t not in fresh]
+    current_left = [t for t in fresh if not is_analogy(t)] + [t for t in fresh if is_analogy(t)] + stale
+    on_current = sum(1 for q in accepted if q["source"] in current_targets)
+    n_current = min(len(current_left), max(0, CURRENT_SHARE - on_current))
+    chosen_current = _spread(current_left, n_current) if n_current else []
+
+    relating = [t for t in connected_targets if _words(t) & topic_words]
+    others = [t for t in connected_targets if t not in relating]
+    ordered = relating[:1] + others + relating[1:]
+    n_connected = max(0, COMBINED_PLAN - len(accepted) - len(chosen_current))
+    chosen_connected = ordered[:n_connected]
+    spares = ordered[n_connected:] + [t for t in current_left if t not in chosen_current]
+    return chosen_current + chosen_connected, spares
+
+
+def combined(context, lesson, llm, nli, rng, connect, accepted, prior=None):
+    """
+    ONE quiz on this answer and its connected topic. Bounded: one call to
+    find the connected lesson (none when the learner already has an answer
+    on it), one writing round, one replacement round only while time
+    allows. Each question is tagged with its topic (topic_of: "current" or
+    "connected"), so mastery can be updated for both.
+    """
+
+    started = context["started"]
+    topic, level = context["topic"], context["level"]
+    current_targets = context["targets"]
+    # the facts the connected lesson should give: the rest of the plan (a
+    # thinner lesson of the best connected topic is still preferred to a
+    # fuller one of a less connected topic; a second topic can follow)
+    need = max(COMBINED_PLAN - len(accepted) - min(len(current_targets), CURRENT_SHARE), 3)
+    connected = connect(need)
+    if not connected:
+        raise QuizError(KEEP_LEARNING, "too_few")
+
+    connected_targets = knowledge_targets(connected["lesson"])
+    second, second_set = None, set()
+    if len(connected_targets) < need and time.monotonic() - started < SECOND_TOPIC_WITHIN_S:
+        # the connected lesson is short: the next connected topic joins the quiz
+        second = connect(need - len(connected_targets), exclude=(connected["name"],))
+        if second:
+            second_set.update(knowledge_targets(second["lesson"]))
+            connected_targets += [t for t in knowledge_targets(second["lesson"]) if t not in connected_targets]
+    whole = f"{lesson}\n\n## {connected['name']}\n\n{connected['lesson']}" if lesson else connected["lesson"]
+    if second:
+        whole += f"\n\n## {second['name']}\n\n{second['lesson']}"
+    run = _Run(topic, whole, level, llm, nli, context["recent"], rng or random.Random())
+    run.accepted = list(accepted)
+    if prior is not None:
+        run.dropped, run.calls, run.latency = list(prior.dropped), prior.calls, prior.latency
+        run.model, run.suggestions, run.nli_used = prior.model, prior.suggestions, prior.nli_used
+
+    chosen, spares = combined_blueprint(current_targets, connected_targets, accepted,
+                                        _words(f"{topic} {connected['current']['name']}"),
+                                        [q.get("source") or "" for q in context["recent"]])
+    difficulties, turn = context["difficulties"], context["turn"]
+    failed = run.round(make_slots(chosen, difficulties, start=len(accepted), kind_start=turn))
+    count = MIN_QUESTIONS - len(run.accepted) + REPLACEMENT_MARGIN
+    if second is None and len(run.accepted) < MIN_QUESTIONS and len(spares) < count \
+            and time.monotonic() - started < SECOND_TOPIC_WITHIN_S:
+        # the connected lesson ran out of facts: the next connected topic too
+        second = connect(count - len(spares), exclude=(connected["name"],))
+        if second:
+            more = knowledge_targets(second["lesson"])
+            second_set.update(more)
+            spares += more
+            connected_targets += more
+            run.lesson += f"\n\n## {second['name']}\n\n{second['lesson']}"
+            run.lesson_words = _words(run.lesson)
+    if len(run.accepted) < MIN_QUESTIONS and failed and spares \
+            and time.monotonic() - started < COMBINED_REPLACE_WITHIN_S:
+        run.round(make_slots(spares[:count], difficulties, start=len(accepted) + len(chosen),
+                             kind_start=turn))
+
+    questions = run.accepted[:MAX_QUESTIONS]
+    if len(questions) < MIN_QUESTIONS:
+        print(f"COMBINED QUIZ: {len(questions)} questions accepted; dropped: {run.dropped}")
+        raise QuizError(KEEP_LEARNING, "too_few")
+
+    # the current answer first, in its order, then the connected topic
+    current_set = set(current_targets)
+    order = {t: i for i, t in enumerate(current_targets + connected_targets)}
+    questions.sort(key=lambda q: order.get(q["source"], len(order)))
+    topic_of = {}
+    for number, question in enumerate(questions):
+        question["id"] = f"q{number + 1}"
+        role = ("current" if question["source"] in current_set else
+                "second" if question["source"] in second_set else "connected")
+        topic_of[question["id"]] = role
+        question["concept"] = {"current": connected["current"]["name"], "connected": connected["name"],
+                               "second": (second or {}).get("name")}[role]
+
+    return _save(context, questions, run, len(accepted) + len(chosen), {
+        "topic_of": topic_of,
+        "combined": {
+            "current": connected["current"],
+            "connected": {k: connected.get(k) for k in ("name", "topic_id", "reason", "lesson", "source",
+                                                        "verification")},
+            "second": {k: second.get(k) for k in ("name", "topic_id", "reason", "lesson", "source",
+                                                  "verification")} if second else None,
+            "path_id": connected.get("path_id"),
+            "subject": connected.get("subject"),
+        },
+    })
 
 
 def public(quiz):
@@ -1086,7 +1254,8 @@ def public(quiz):
     hidden = ("answer_index", "explanation", "key_check", "answer_check", "source")
     return {
         **{k: quiz.get(k) for k in ("id", "created_at", "interaction_id", "level", "topic",
-                                    "topic_key", "adaptation", "question_text")},
+                                    "topic_key", "adaptation", "question_text", "path_id",
+                                    "assessment_kind", "assessment_label", "combined")},
         "questions": [{k: v for k, v in q.items() if k not in hidden} for q in quiz["questions"]],
         "key_check": (quiz.get("generator") or {}).get("key_check"),
     }
@@ -1201,3 +1370,187 @@ def after(quiz):
         "state_after": (topic or {}).get("state"),
         "recommendations": related or snapshot["recommendations"][:1],
     }
+
+
+
+# ------------------------------------------------------------
+# CUMULATIVE ASSESSMENTS (learning paths)
+# ------------------------------------------------------------
+# A path assessment tests the topics the learner actually studied, not
+# one answer. A hidden blueprint comes first:
+#
+#   Q1 -> topic A (a fact from the learner's answer on A)
+#   Q2 -> topic B
+#   ...
+#   extra questions (up to 8) -> the weakest topics
+#
+# Then the questions are written one per blueprint slot, checked like any
+# quiz (validation, duplicates, NLI key check, blind re-answer) and each is
+# tagged with its topic, so the result gives a score per topic. The whole
+# run is bounded: one writing round, one replacement round only if time
+# allows (ASSESSMENT_BUDGET_S), never more.
+
+ASSESSMENT_BUDGET_S = 90
+ASSESSMENT_REPLACE_WITHIN_S = 50
+FACTS_PER_TOPIC_IN_PROMPT = 6
+ASSESSMENT_SPARE = 2
+
+
+def assessment_blueprint(topics, lessons, kind, avoid_sources=()):
+    """
+    [(topic, fact)] for an assessment: one per studied topic (spread over the
+    path when there are more than 8), then extra ones for weak or
+    low-mastery topics until 5-8. topics: path view topics (learned ones).
+    """
+
+    facts = {}
+    for topic in topics:
+        found = knowledge_targets(lessons.get(topic["id"], ""))
+        fresh = [f for f in found if not any(_overlap(f, u) >= SAME_FACT_AT for u in avoid_sources if u)]
+        plain = [f for f in fresh if not is_analogy(f)] + [f for f in fresh if is_analogy(f)]
+        facts[topic["id"]] = plain or found
+    usable = [t for t in topics if facts.get(t["id"])]
+    if not usable:
+        return []
+
+    # weakest first for the extra questions (challenge: weak topics twice)
+    def weakness(t):
+        return t["mastery"] if t["mastery"] is not None else 0.65
+    by_weakness = sorted(usable, key=weakness)
+
+    if len(usable) > MAX_QUESTIONS:
+        primary = _spread(usable, MAX_QUESTIONS)
+    else:
+        primary = list(usable)
+    blueprint = [(t, facts[t["id"]][0]) for t in primary]
+    used = {t["id"]: 1 for t in primary}
+    # two spare questions: a question that fails its checks still leaves 5
+    target = min(MAX_QUESTIONS, max(MIN_QUESTIONS + ASSESSMENT_SPARE,
+                                    len(primary) + sum(1 for t in usable if t["weak"])))
+    if kind == "challenge":
+        target = MAX_QUESTIONS
+    while len(blueprint) < target:
+        added = False
+        for t in by_weakness:
+            n = used.get(t["id"], 0)
+            if n < len(facts[t["id"]]):
+                blueprint.append((t, facts[t["id"]][n]))
+                used[t["id"]] = n + 1
+                added = True
+                if len(blueprint) >= target:
+                    break
+        if not added:
+            break
+    return blueprint
+
+
+def create_assessment(path_view, kind, lessons, llm, nli=None, rng=None, level="intermediate",
+                      recent=()):
+    """
+    A cumulative assessment over the learned topics of a path. Raises
+    QuizError (kind "too_few" when the studied topics give fewer than 5
+    questions to ask). lessons: {topic_id: the learner's answer text}.
+    """
+
+    started = time.monotonic()
+    learned = [t for t in path_view["topics"] if t["learned"] and lessons.get(t["id"])]
+    if len(learned) < 2:
+        raise QuizError("Learn at least two topics of this path before an assessment.", "too_few")
+    if llm is None or not llm.is_available():
+        from answering import unavailable_message
+        state = "rules_mode" if llm is None else (llm.health()["state"] if hasattr(llm, "health") else "")
+        raise QuizError("Assessments are written by the local model. " + unavailable_message(state),
+                        "unavailable")
+
+    blueprint = assessment_blueprint(learned, lessons, kind, [q.get("source") for q in recent])
+    if len(blueprint) < MIN_QUESTIONS:
+        raise QuizError("The topics learned so far do not give enough distinct points for an "
+                        "assessment yet.", "too_few")
+
+    # what the model reads: each studied topic's facts, under its name
+    sections = []
+    for topic in learned:
+        topic_facts = knowledge_targets(lessons[topic["id"]])[:FACTS_PER_TOPIC_IN_PROMPT]
+        if topic_facts:
+            sections.append(f"## {topic['name']}\n" + "\n".join(f"- {f}" for f in topic_facts))
+    lesson = "\n\n".join(sections)
+
+    difficulties, _ = difficulty_mix("advanced" if kind == "challenge" else level, None)
+    topic_of_fact = {fact: topic for topic, fact in blueprint}
+    run = _Run(path_view["subject"], lesson, level, llm, nli, list(recent), rng or random.Random())
+    turn = len({q.get("quiz") for q in recent})
+    slots = make_slots([fact for _, fact in blueprint], difficulties, kind_start=turn)
+    failed = run.round(slots)
+
+    if failed and time.monotonic() - started < ASSESSMENT_REPLACE_WITHIN_S:
+        # once more for the failed slots, on another fact of the same topic
+        replacements = []
+        for slot in failed:
+            topic = topic_of_fact[slot["target"]]
+            others = [f for f in knowledge_targets(lessons[topic["id"]])
+                      if f not in topic_of_fact and f not in replacements]
+            fact = others[0] if others else slot["target"]
+            topic_of_fact.setdefault(fact, topic)
+            replacements.append(fact)
+        run.round(make_slots(replacements, difficulties, start=len(slots), kind_start=turn))
+
+    questions = run.accepted[:MAX_QUESTIONS]
+    if len(questions) < MIN_QUESTIONS:
+        print(f"ASSESSMENT: {len(questions)} questions accepted; dropped: {run.dropped}")
+        raise QuizError(
+            f"NEXORA could verify only {len(questions)} assessment questions in time "
+            f"(it needs {MIN_QUESTIONS}). Keep learning and try again in a moment.", "unverified")
+
+    order = {t["id"]: i for i, t in enumerate(path_view["topics"])}
+    questions.sort(key=lambda q: order.get(topic_of_fact[q["source"]]["id"], 99))
+    topic_of = {}
+    for number, question in enumerate(questions):
+        question["id"] = f"q{number + 1}"
+        topic = topic_of_fact[question["source"]]
+        question["concept"] = topic["name"]          # the score is per path topic
+        topic_of[question["id"]] = topic["id"]
+
+    key = learning.topic_key(path_view["subject"])
+    labels = {"topic_check": "Topic Check", "module": "Module Assessment",
+              "challenge": "Challenge Assessment", "final": "Final Assessment"}
+    quiz = {
+        "id": uuid.uuid4().hex,
+        "created_at": learning.now(),
+        "interaction_id": None,
+        "level": level,
+        "topic_key": key,
+        "topic": path_view["subject"],
+        "domain": None, "area": None,
+        "question_text": labels.get(kind, "Assessment"),
+        "adaptation": None,
+        "topic_state_before": None,
+        "questions": questions,
+        "next_topics": [],
+        "path_id": path_view["path_id"],
+        "assessment_kind": kind,
+        "assessment_label": labels.get(kind, "Assessment"),
+        "topic_of": topic_of,
+        "blueprint": [{"topic": t["name"], "target": f[:120]} for t, f in blueprint],
+        "generator": {
+            "model": run.model, "latency_ms": run.latency, "model_calls": run.calls,
+            "seconds": round(time.monotonic() - started, 1), "planned": len(blueprint),
+            "dropped": run.dropped[:12],
+            "key_check": ("each key supported by the studied answers (NLI model) and confirmed by a "
+                          "blind re-answer" if run.nli_used else
+                          "each key confirmed by a blind re-answer; the NLI check was off"),
+        },
+    }
+    learning.save_quiz(quiz)
+    return quiz
+
+
+def per_topic_scores(quiz, result):
+    """{path topic id: (correct, total)} of a submitted path assessment."""
+
+    scores = {}
+    for answer in result.get("answers", []):
+        topic_id = (quiz.get("topic_of") or {}).get(answer["id"])
+        if topic_id:
+            correct, total = scores.get(topic_id, (0, 0))
+            scores[topic_id] = (correct + (1 if answer["is_correct"] else 0), total + 1)
+    return scores

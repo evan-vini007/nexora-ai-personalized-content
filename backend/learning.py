@@ -273,6 +273,23 @@ def recent_questions(key, limit=16):
     return asked[:limit]
 
 
+def recent_quizzes_for_path(path_id, kind, limit=3):
+    """Ids of the latest assessments of one kind on a learning path, newest first."""
+
+    with _lock, _connect() as connection:
+        rows = connection.execute(
+            "SELECT id, quiz FROM quizzes WHERE interaction_id IS NULL ORDER BY created_at DESC LIMIT 50"
+        ).fetchall()
+    found = []
+    for row in rows:
+        data = _loads(row["quiz"], {})
+        if data.get("path_id") == path_id and data.get("assessment_kind") == kind:
+            found.append(row["id"])
+        if len(found) == limit:
+            break
+    return found
+
+
 class AlreadySubmitted(Exception):
     def __init__(self, result):
         super().__init__("This quiz has already been submitted.")

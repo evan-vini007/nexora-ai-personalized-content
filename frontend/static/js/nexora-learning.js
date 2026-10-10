@@ -93,6 +93,7 @@ const NexoraLearning = (() => {
             const error = new Error((body && body.message) ||
                 (response.ok ? "The server sent an unreadable response." : `Server returned ${response.status}`));
             error.status = response.status;
+            error.body = body;
             throw error;
         }
         return body;
@@ -167,11 +168,19 @@ const NexoraLearning = (() => {
         timer: null,
         controller: null,
         topicState: null,
-        lastResult: null     // an earlier result on this answer, shown in the idle state
+        lastResult: null,    // an earlier result on this answer, shown in the idle state
+        keep: null,          // {message, path}: too little to quiz on; learn the next topic
+        root: null,          // where the quiz is shown: the card under the answer or the assessment dialog
+        assessment: null,    // {pathId, kind}: a cumulative path assessment is being taken
+        shown: null          // the answer under which the card is: {full, level}
     };
 
     function card() {
-        return $("quizCard");
+        return quiz.root || $("quizCard");
+    }
+
+    function quizBody() {
+        return card().querySelector(".quiz-body");
     }
 
     function setMode(mode) {
@@ -188,6 +197,13 @@ const NexoraLearning = (() => {
     function answerShown(full, level) {
 
         renderLearnerChip(full);
+        quiz.shown = { full, level };
+        if (typeof NexoraJourney !== "undefined") {
+            NexoraJourney.answerShown(full, level);
+        }
+        if (quiz.assessment) {
+            return;           // the answer card returns when the assessment closes
+        }
 
         const variant = full && full.variants ? full.variants[level] : null;
         const ready = full && full.interaction_id &&
@@ -209,7 +225,7 @@ const NexoraLearning = (() => {
             context,
             interaction: { id: full.interaction_id, level, topic: full.topic || "" },
             data: null, answers: {}, index: 0, result: null, error: null,
-            topicState: null, lastResult: null, controller: null
+            topicState: null, lastResult: null, controller: null, keep: null
         });
         setMode("idle");
         restore(context);
@@ -217,6 +233,13 @@ const NexoraLearning = (() => {
     }
 
     function hideQuiz() {
+        if (typeof NexoraJourney !== "undefined") {
+            NexoraJourney.hide();
+        }
+        quiz.shown = null;
+        if (quiz.assessment) {
+            return;
+        }
         if (quiz.controller) {
             quiz.controller.abort();
         }
@@ -273,6 +296,12 @@ const NexoraLearning = (() => {
             if (quiz.context !== context) {
                 return;
             }
+            if (body.status === "keep_learning") {
+                // not an error: too few distinct points to test yet
+                quiz.keep = body;
+                setMode("keep");
+                return;
+            }
             if (!body.quiz || !Array.isArray(body.quiz.questions) || !body.quiz.questions.length) {
                 throw new Error("The quiz arrived without questions.");
             }
@@ -313,12 +342,13 @@ const NexoraLearning = (() => {
         quiz.answers = valid;
         const index = saved && Number.isInteger(saved.index) ? saved.index : 0;
         quiz.index = Math.min(Math.max(0, index), data.questions.length - 1);
-        setMode("taking");
+        // a combined quiz first shows what it connected, and the lesson to read
+        setMode(data.combined && !Object.keys(valid).length && !(saved && saved.begun) ? "intro" : "taking");
     }
 
     function saveDraft() {
         if (quiz.data) {
-            draft.set(quiz.data.id, { answers: quiz.answers, index: quiz.index });
+            draft.set(quiz.data.id, { answers: quiz.answers, index: quiz.index, begun: true });
         }
     }
 
@@ -347,6 +377,9 @@ const NexoraLearning = (() => {
             }
             quiz.result = body.result;
             setMode("result");
+            if (typeof NexoraJourney !== "undefined") {
+                NexoraJourney.pathUpdated(body.result.path);
+            }
             const head = card().querySelector(".quiz-result-score");
             if (head) {
                 head.focus({ preventScroll: true });
@@ -366,7 +399,7 @@ const NexoraLearning = (() => {
     }
 
     function updateElapsed() {
-        const box = $("quizElapsed");
+        const box = card().querySelector(".quiz-elapsed");
         if (!box) {
             return;
         }
@@ -385,8 +418,17 @@ const NexoraLearning = (() => {
             return;
         }
 
-        const body = $("quizBody");
-        const levelText = levelName(quiz.interaction.level).toLowerCase();
+        const body = quizBody();
+        const levelText = quiz.interaction ? levelName(quiz.interaction.level).toLowerCase() : "";
+        if (!quiz.assessment && $("quizTitle")) {
+            $("quizTitle").textContent = quiz.data && quiz.data.combined && quiz.mode !== "idle"
+                ? "Combined assessment" : "Test your understanding";
+        }
+
+        if (quiz.mode === "intro") {
+            renderCombinedIntro(body);
+            return;
+        }
 
         if (quiz.mode === "idle") {
             const last = quiz.lastResult;
@@ -412,16 +454,42 @@ const NexoraLearning = (() => {
             return;
         }
 
+        if (quiz.mode === "keep") {
+            renderKeepLearning(body);
+            return;
+        }
+
+        if (quiz.mode === "loading" && quiz.assessment) {
+            body.innerHTML = `
+                <div class="quiz-loading" role="status">
+                    <span class="quiz-spinner" aria-hidden="true"></span>
+                    <div>
+                        <p class="quiz-loading-title">Building your assessment <span class="quiz-elapsed">0:00</span></p>
+                        <p class="quiz-loading-note">
+                            A question for each topic you studied on this path, and extra ones on the topics you found
+                            hardest. Each answer key is checked against what you learned and confirmed by a blind
+                            re-answer. This takes up to about a minute and a half.
+                        </p>
+                    </div>
+                </div>
+                <div class="quiz-actions">
+                    <button type="button" class="btn-secondary" data-quiz="cancel">Cancel</button>
+                </div>`;
+            updateElapsed();
+            return;
+        }
+
         if (quiz.mode === "loading") {
             body.innerHTML = `
                 <div class="quiz-loading" role="status">
                     <span class="quiz-spinner" aria-hidden="true"></span>
                     <div>
-                        <p class="quiz-loading-title">Writing and checking your quiz <span id="quizElapsed" class="quiz-elapsed">0:00</span></p>
+                        <p class="quiz-loading-title">Writing and checking your quiz <span class="quiz-elapsed">0:00</span></p>
                         <p class="quiz-loading-note">
                             The local model writes questions from this answer. Each answer key must be supported by
                             the answer (checked by the verification model) and confirmed by a second, blind answer
-                            before you see it. This usually takes one to two minutes.
+                            before you see it. When an answer is focused on one idea, NEXORA connects it with the
+                            next topic of your learning path so the quiz covers enough. Usually one to two minutes.
                         </p>
                     </div>
                 </div>
@@ -439,7 +507,7 @@ const NexoraLearning = (() => {
                     <p>${esc(quiz.error)}</p>
                 </div>
                 <div class="quiz-actions">
-                    <button type="button" class="btn-secondary" data-quiz="start">Try again</button>
+                    <button type="button" class="btn-secondary" data-quiz="${quiz.assessment ? "retry" : "start"}">Try again</button>
                 </div>`;
             return;
         }
@@ -540,7 +608,141 @@ const NexoraLearning = (() => {
         return buttons.length ? `<div class="lx-rec-actions">${buttons.join("")}</div>` : "";
     }
 
+    // A combined quiz: this answer and its connected topic, in one quiz.
+    function renderCombinedIntro(body) {
+        const c = quiz.data.combined;
+        const current = c.current.name;
+        const next = c.connected;
+        const paragraphs = String(next.lesson || "").match(/[^.!?]+[.!?]+(\s|$)/g) || [next.lesson || ""];
+        const half = Math.ceil(paragraphs.length / 2);
+        const checked = next.verification && next.verification.claims
+            ? ` · ${next.verification.claims} claim${next.verification.claims === 1 ? "" : "s"} checked` +
+              (next.verification.removed ? `, ${next.verification.removed} unsupported sentence${next.verification.removed === 1 ? "" : "s"} removed` : "")
+            : "";
+        body.innerHTML = `
+            <div class="cq-intro">
+                <p class="cq-eyebrow">Your topic connects to another concept</p>
+                <p class="cq-flow"><span class="cq-chip">${esc(current)}</span>
+                    <span class="cq-arrow" aria-label="connects to">→</span>
+                    <span class="cq-chip cq-chip-next">${esc(next.name)}</span></p>
+                ${next.reason ? `<p class="cq-why">${esc(next.reason)}</p>` : ""}
+                <p class="quiz-lead">To give you a meaningful assessment, NEXORA connected this topic with
+                    <strong>${esc(next.name)}</strong>. Read it first: the assessment covers both.</p>
+                <details class="cq-lesson" open>
+                    <summary>${esc(next.name)}</summary>
+                    <p>${esc(paragraphs.slice(0, half).join(" ").trim())}</p>
+                    ${paragraphs.length > 1 ? `<p>${esc(paragraphs.slice(half).join(" ").trim())}</p>` : ""}
+                    <p class="cq-source">Source: ${esc(next.source || "")}${esc(checked)}</p>
+                </details>
+                ${c.second ? `
+                <details class="cq-lesson" open>
+                    <summary>${esc(c.second.name)}</summary>
+                    ${c.second.reason ? `<p><em>${esc(c.second.reason)}</em></p>` : ""}
+                    <p>${esc(c.second.lesson || "")}</p>
+                    <p class="cq-source">Source: ${esc(c.second.source || "")}</p>
+                </details>` : ""}
+                <div class="cq-assess">
+                    <div>
+                        <span class="cq-label">Combined assessment</span>
+                        <strong>${esc(current)} + ${esc(next.name)}${c.second ? ` + ${esc(c.second.name)}` : ""}</strong>
+                    </div>
+                    <span class="cq-count">${quiz.data.questions.length} questions</span>
+                    <button type="button" class="btn-primary" data-quiz="begin">Start assessment</button>
+                </div>
+            </div>`;
+    }
+
+    // Nothing to quiz on yet, even with a connected topic (or too few
+    // topics studied for an assessment): the next topic of the learning path.
+    function renderKeepLearning(body) {
+        const keep = quiz.keep || {};
+        const view = keep.path ||
+            (quiz.interaction && typeof NexoraJourney !== "undefined" ? NexoraJourney.viewFor(quiz.interaction.id) : null);
+        const lead = quiz.assessment
+            ? "This assessment covers the topics you have studied on this path. Learn the next connected " +
+              "topic and NEXORA will assess them together."
+            : "Continue with the next connected topic: NEXORA will assess them together.";
+        body.innerHTML = `
+            <div class="jr-keep">
+                <p class="jr-keep-title">Keep learning</p>
+                <p class="quiz-lead">${esc(lead)}</p>
+                ${view && typeof NexoraJourney !== "undefined"
+                    ? NexoraJourney.recommendationHtml(view, { title: "Recommended next topic" })
+                    : `<p class="quiz-lead">Your learning path for this subject appears below the answer; its
+                        recommended next topic is the best place to continue.</p>`}
+            </div>`;
+    }
+
+    // A cumulative assessment's result: per topic, mastery, what next.
+    function renderAssessmentResult(body, result) {
+        const view = result.path;
+        const byName = {};
+        (result.concepts || []).forEach(c => { byName[c.name] = c; });
+        const tested = view ? view.topics.filter(t => byName[t.name]) : [];
+        const weak = tested.filter(t => t.weak);
+        body.innerHTML = `
+            <div class="quiz-result">
+                <div class="quiz-result-head">
+                    <div class="quiz-result-score" tabindex="-1">
+                        <span class="quiz-big">${result.correct} / ${result.total}</span>
+                        <span class="quiz-pct">${result.accuracy}% correct</span>
+                    </div>
+                    <div class="quiz-result-topic">
+                        <span class="quiz-result-label">${esc(quiz.data.assessment_label || "Assessment")} · ${esc(result.topic)}</span>
+                        ${view ? `<span class="quiz-note">Path progress ${view.progress.percent}% ·
+                            ${view.progress.learned} of ${view.progress.total} topics</span>` : ""}
+                    </div>
+                </div>
+
+                ${tested.length ? `
+                <h4 class="jr-h4">Mastery by topic</h4>
+                <ul class="jr-result-topics">
+                    ${tested.map(t => `
+                        <li>
+                            <span class="jr-topic-name">${esc(t.name)}</span>
+                            <span class="jr-score">${byName[t.name].correct}/${byName[t.name].total}</span>
+                            ${t.mastery !== null ? `<span class="jr-meter" aria-hidden="true"><span style="width:${Math.round(t.mastery * 100)}%"
+                                class="${t.mastery >= 0.8 ? "strong" : t.weak ? "weak" : ""}"></span></span>` : ""}
+                            <span class="jr-result-mastery">${t.mastery !== null
+                                ? `${t.mastery >= 0.8 ? "Mastered" : t.weak ? "Needs revision" : "Developing"} · ${Math.round(t.mastery * 100)}%`
+                                : ""}</span>
+                        </li>`).join("")}
+                </ul>
+                <p class="jr-muted jr-method">Mastery weighs your recent results most (0.7 decay per older result) and
+                    starts from your level; below 60% a topic is marked for revision.</p>` : ""}
+
+                ${weak.length ? `<p class="quiz-mastery">To revise: <strong>${weak.map(t => esc(t.name)).join(", ")}</strong>.</p>` : ""}
+
+                ${view ? NexoraJourney.recommendationHtml(view, { title: "Recommended next" }) : ""}
+
+                <details class="quiz-review">
+                    <summary>Review the questions</summary>
+                    <ol>
+                        ${result.answers.map(a => `
+                            <li class="${a.is_correct ? "right" : "wrong"}">
+                                <p class="quiz-review-q">
+                                    <span class="quiz-mark">${a.is_correct ? "Correct" : "Incorrect"}</span>
+                                    ${esc(a.question)}
+                                </p>
+                                <p>Your answer: <strong>${esc(a.options[a.chosen])}</strong>
+                                   ${a.is_correct ? "" : ` · Correct answer: <strong>${esc(a.options[a.answer_index])}</strong>`}</p>
+                                <p class="quiz-why">${esc(a.explanation)}</p>
+                            </li>`).join("")}
+                    </ol>
+                </details>
+
+                <div class="quiz-actions">
+                    <button type="button" class="btn-secondary" data-quiz="close">Back to my path</button>
+                </div>
+            </div>`;
+    }
+
     function renderResult(body, result) {
+
+        if (quiz.assessment || (quiz.data && quiz.data.path_id)) {
+            renderAssessmentResult(body, result);
+            return;
+        }
 
         const transition = result.state_before && result.state_after && result.state_before !== result.state_after
             ? `${stateBadge(result.state_before)} <span class="lx-arrow" aria-label="changed to">→</span> ${stateBadge(result.state_after)}`
@@ -555,7 +757,9 @@ const NexoraLearning = (() => {
                         <span class="quiz-pct">${result.accuracy}% correct</span>
                     </div>
                     <div class="quiz-result-topic">
-                        <span class="quiz-result-label">${esc(result.topic)}</span>
+                        <span class="quiz-result-label">${quiz.data && quiz.data.combined
+                            ? `Combined assessment · ${esc(quiz.data.combined.current.name)} + ${esc(quiz.data.combined.connected.name)}`
+                            : esc(result.topic)}</span>
                         <span class="quiz-transition">${transition}</span>
                         ${result.already_submitted ? `<span class="quiz-note">Already counted once in your profile (${esc(when(result.submitted_at))}).</span>` : ""}
                     </div>
@@ -582,7 +786,9 @@ const NexoraLearning = (() => {
                    (${esc(result.mastery_update.state.replace("_", " "))}).
                    <a href="#/path">See your learning path</a></p>` : ""}
 
-                ${recs.length ? `<div class="quiz-recs"><h4>Recommended next</h4>${recs.map(r => recommendationHtml(r, true)).join("")}</div>` : ""}
+                ${result.path && typeof NexoraJourney !== "undefined"
+                    ? `<div class="quiz-recs">${NexoraJourney.recommendationHtml(result.path, { title: "Recommended next" })}</div>`
+                    : recs.length ? `<div class="quiz-recs"><h4>Recommended next</h4>${recs.map(r => recommendationHtml(r, true)).join("")}</div>` : ""}
 
                 <details class="quiz-review">
                     <summary>Review the questions</summary>
@@ -633,6 +839,19 @@ const NexoraLearning = (() => {
             case "new":
                 requestQuiz(true);
                 break;
+            case "begin":
+                saveDraft();
+                setMode("taking");
+                focusQuestion();
+                break;
+            case "retry":
+                if (quiz.assessment) {
+                    requestAssessment(true);
+                }
+                break;
+            case "close":
+                closeAssessment();
+                break;
             case "cancel":
                 if (quiz.controller) {
                     quiz.controller.abort();
@@ -670,6 +889,127 @@ const NexoraLearning = (() => {
                 break;
         }
 
+    }
+
+    /* ================= PATH ASSESSMENTS (dialog) ================= */
+
+    function dialog() {
+        return $("assessDialog");
+    }
+
+    function openAssessment(pathId, kind, fresh) {
+        const box = dialog();
+        if (!box) {
+            return;
+        }
+        if (quiz.controller) {
+            quiz.controller.abort();      // an answer quiz being written; its card restores later
+        }
+        if (quiz.mode === "taking") {
+            saveDraft();
+        }
+        quiz.root = box;
+        quiz.assessment = { pathId, kind };
+        quiz.context = `assessment:${pathId}:${kind}`;
+        Object.assign(quiz, { data: null, answers: {}, index: 0, result: null, error: null, keep: null });
+        $("assessTitle").textContent = "Assessment";
+        $("assessSub").textContent = "";
+        if (!box.open) {
+            box.showModal();
+        }
+        requestAssessment(fresh);
+    }
+
+    async function requestAssessment(fresh) {
+        const { pathId, kind } = quiz.assessment;
+        const context = quiz.context;
+        const controller = new AbortController();
+        quiz.controller = controller;
+        quiz.error = null;
+        quiz.started = Date.now();
+        setMode("loading");
+        quiz.timer = setInterval(updateElapsed, 1000);
+        try {
+            const body = await api(`/learning/paths/${encodeURIComponent(pathId)}/assessment`, {
+                method: "POST",
+                body: JSON.stringify({ kind, new: Boolean(fresh) }),
+                signal: controller.signal
+            });
+            if (quiz.context !== context) {
+                return;
+            }
+            if (body.status === "keep_learning") {
+                quiz.keep = body;
+                setMode("keep");
+                return;
+            }
+            $("assessTitle").textContent = body.quiz.assessment_label || "Assessment";
+            $("assessSub").textContent = `${body.quiz.topic} · ${body.quiz.questions.length} questions on the topics you studied`;
+            if (body.result) {
+                quiz.data = body.quiz;
+                quiz.result = body.result;
+                setMode("result");
+                return;
+            }
+            startTaking(body.quiz);
+        }
+        catch (error) {
+            if (quiz.context !== context || error.name === "AbortError") {
+                if (quiz.context === context) {
+                    closeAssessment();
+                }
+                return;
+            }
+            if (error.status === 409 && error.body) {
+                // locked: what unlocks it, and the next topic
+                const m = error.body.milestone;
+                const rec = error.body.recommendation;
+                quiz.error = `${m.label} unlocks after ${m.topics_needed} more topic${m.topics_needed === 1 ? "" : "s"}.` +
+                    (rec && rec.topic ? ` Recommended next: ${rec.topic}. ${rec.reason}` : "");
+            }
+            else {
+                quiz.error = error.message || "The assessment could not be made.";
+            }
+            setMode("error");
+        }
+        finally {
+            if (quiz.controller === controller) {
+                quiz.controller = null;
+            }
+        }
+    }
+
+    function closeAssessment() {
+        if (!quiz.assessment) {
+            return;
+        }
+        if (quiz.controller) {
+            quiz.controller.abort();
+        }
+        const finished = quiz.mode === "result";
+        quiz.assessment = null;
+        quiz.root = null;
+        quiz.context = null;
+        clearInterval(quiz.timer);
+        quiz.timer = null;
+        const box = dialog();
+        if (box && box.open) {
+            box.close();
+        }
+        // the card under the answer comes back as it was (its unfinished quiz restores)
+        quiz.mode = "hidden";
+        if (quiz.shown) {
+            answerShown(quiz.shown.full, quiz.shown.level);
+        }
+        else {
+            renderQuiz();
+        }
+        if (finished) {
+            learningChanged();
+            if (typeof NexoraJourney !== "undefined") {
+                NexoraJourney.loadPage();
+            }
+        }
     }
 
     function focusQuestion() {
@@ -1042,11 +1382,20 @@ const NexoraLearning = (() => {
     /* ================= START ================= */
 
     function start() {
-        const box = card();
+        const box = $("quizCard");
         if (box) {
             box.addEventListener("click", handleQuizClick);
             box.addEventListener("change", handleQuizChange);
             box.addEventListener("click", handlePageClick);
+        }
+        const assess = dialog();
+        if (assess) {
+            assess.addEventListener("click", handleQuizClick);
+            assess.addEventListener("change", handleQuizChange);
+            assess.addEventListener("cancel", event => {      // Escape
+                event.preventDefault();
+                closeAssessment();
+            });
         }
         const view = $("view-learning");
         if (view) {
@@ -1062,6 +1411,7 @@ const NexoraLearning = (() => {
         start,
         answerShown,
         hideQuiz,
+        openAssessment,
         loadPage,
         learningChanged,
         isStale: () => page.stale

@@ -78,6 +78,22 @@ CREATE TABLE IF NOT EXISTS recommendation_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT, student_id TEXT NOT NULL,
     generated_at TEXT NOT NULL, request TEXT, items TEXT
 );
+CREATE TABLE IF NOT EXISTS learning_paths (
+    path_id TEXT PRIMARY KEY, student_id TEXT NOT NULL, subject TEXT NOT NULL,
+    topics TEXT NOT NULL, origin_question TEXT, level TEXT, method TEXT,
+    created_at TEXT NOT NULL, updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS paths_student ON learning_paths (student_id, updated_at);
+CREATE TABLE IF NOT EXISTS path_lessons (
+    path_id TEXT NOT NULL, topic_id TEXT NOT NULL, lesson TEXT NOT NULL, source TEXT,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (path_id, topic_id)
+);
+CREATE TABLE IF NOT EXISTS path_progress (
+    path_id TEXT NOT NULL, topic_id TEXT NOT NULL, interaction_id TEXT,
+    level TEXT, learned_at TEXT NOT NULL,
+    PRIMARY KEY (path_id, topic_id)
+);
 """
 
 EVENT_TYPES = ("view", "start", "complete", "skip", "like", "question")
