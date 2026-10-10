@@ -60,8 +60,17 @@ def health():
         components["verifier"] = {"status": "error", "detail": str(exc)}
     try:
         llm = get_backend()
-        components["generator"] = {"status": "ok" if llm and llm.is_available() else "unavailable",
-                                   "model": getattr(llm, "model", None) if llm else None}
+        if llm is None:
+            components["generator"] = {"status": "unavailable", "state": "rules_mode",
+                                       "detail": "NEXORA_LLM_BACKEND=rules: no local model configured"}
+        else:
+            # ?deep=1 also checks that the model can generate (one token, cached)
+            state = llm.health(deep=request.args.get("deep") == "1")
+            components["generator"] = {
+                "status": "ok" if state["state"] in ("ready", "busy") else "unavailable",
+                "state": state["state"], "detail": state["detail"], "model": llm.model,
+                "host": state["host"], "generation": state["generation"],
+                "installed_models": state.get("installed")}
     except Exception as exc:  # noqa: BLE001
         components["generator"] = {"status": "error", "detail": str(exc)}
     try:

@@ -10,7 +10,21 @@ from dataclasses import dataclass, field
 
 
 class LLMUnavailable(RuntimeError):
-    """The model could not be reached or failed to answer."""
+    """
+    The model could not be reached or failed to answer. `kind` says why,
+    so a busy model is not mistaken for a missing one:
+
+      service_unreachable  the model server is not running / not reachable
+      model_missing        the server runs, the configured model is not installed
+      busy                 the server is reachable but did not start answering in time
+                           (another request, or the model still loading)
+      timeout              the answer started but stalled or ran over its time limit
+      generation_failed    the server answered with an error or unreadable output
+    """
+
+    def __init__(self, message, kind="generation_failed"):
+        super().__init__(message)
+        self.kind = kind
 
 
 @dataclass

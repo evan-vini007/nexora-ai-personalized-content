@@ -90,14 +90,21 @@ async def run(page, tag):
         const room = document.createElement('div'); room.id = '__room'; room.style.height = '1500px';
         document.querySelector('[data-view="ask"]').appendChild(room); })()""")
 
-    suffix = "" if tag == "desktop" else " (for a phone)"
+    # Different questions per run (no answer cache), all answerable in
+    # rules mode from NEXORA's offline notes or strong reference passages.
+    questions = {
+        "desktop": ["Explain recursion in Java", "What is inheritance in Java?", "What is TCP?",
+                    "What is inflation?"],
+        "mobile": ["Explain recursion", "What is polymorphism in Java?", "What is UDP?",
+                   "Explain photosynthesis"],
+    }[tag]
 
     await nav(page, "ask")
     await page.eval("window.scrollTo(0, 0)")
     await asyncio.sleep(0.3)
 
     # ---- 1-3. one question ---------------------------------------------
-    await type_question(page, "Explain recursion in Java" + suffix)
+    await type_question(page, questions[0])
     await page.eval(SAMPLE)
     await tap(page, "#generateBtn")
     await asyncio.sleep(1.0)
@@ -138,7 +145,7 @@ async def run(page, tag):
 
     # ---- reader scrolls away during generation: the page stays there -----
     await page.eval("window.scrollTo(0, 0)")
-    await type_question(page, "What is inheritance in Java?" + suffix)
+    await type_question(page, questions[1])
     await tap(page, "#generateBtn")
     await asyncio.sleep(1.0)
     await page.eval("window.dispatchEvent(new WheelEvent('wheel', {deltaY: -400})); window.scrollTo(0, 0)")
@@ -152,7 +159,7 @@ async def run(page, tag):
 
     # ---- 4. next question: followed again --------------------------------
     await page.eval("window.scrollTo(0, 0)")
-    await type_question(page, "What is TCP?" + suffix)
+    await type_question(page, questions[2])
     await page.eval(SAMPLE)
     await tap(page, "#generateBtn")
     await asyncio.sleep(1.0)
@@ -170,7 +177,7 @@ async def run(page, tag):
     check(f"{tag}: switching levels does not scroll",
           calls == 0 and abs(await page.eval("window.scrollY") - before) <= 2, calls)
 
-    await type_question(page, "What is gravity?" + suffix)
+    await type_question(page, questions[3])
     await tap(page, "#generateBtn")
     await asyncio.sleep(1.2)
     held = await page.eval("window.scrollY")

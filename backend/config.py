@@ -58,6 +58,10 @@ LLM_TIMEOUT = float(_env("NEXORA_LLM_TIMEOUT", "180"))
 # Longest wait for the next token before a generation counts as stalled.
 LLM_STALL_TIMEOUT = float(_env("NEXORA_LLM_STALL_TIMEOUT", "60"))
 
+# Longest wait for the FIRST token: Ollama answers one request at a time,
+# so a request may queue behind another one or behind a cold model load.
+LLM_QUEUE_TIMEOUT = float(_env("NEXORA_LLM_QUEUE_TIMEOUT", "300"))
+
 # How long Ollama keeps the model loaded between requests.
 LLM_KEEP_ALIVE = _env("NEXORA_LLM_KEEP_ALIVE", "30m")
 

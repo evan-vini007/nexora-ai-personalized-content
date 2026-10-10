@@ -152,7 +152,7 @@ def test_the_model_stops_mid_answer_and_the_connection_is_closed(monkeypatch):
 
     assert len(received) == 3
     assert response.read == 4 and response.closed
-    assert backend._failed_at is None        # a stop is not a model failure
+    assert not backend._thread_failed()      # a stop is not a model failure
 
 
 class FailingClose(FakeStream):
@@ -179,7 +179,7 @@ def test_a_failed_close_after_a_stop_is_still_a_stop(monkeypatch):
         cancellation.bind(None)
 
     # not counted as a model failure: the next question uses the model
-    assert backend._failed_at is None
+    assert not backend._thread_failed()
 
 
 def test_a_stopped_generation_never_falls_back_to_the_rules(monkeypatch):

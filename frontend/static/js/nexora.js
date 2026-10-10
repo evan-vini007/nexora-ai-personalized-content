@@ -256,14 +256,21 @@ async function pollModelStatus() {
         }
         else if (!llm.available) {
             dot.classList.add("offline");
-            text.textContent = "Language model offline: rule-based answers";
+            text.textContent = {
+                service_unreachable: "Local AI model offline: start Ollama",
+                model_missing: `Model ${llm.model || ""} not installed in Ollama`,
+                rules_mode: "Running without the local AI model",
+            }[llm.state] || "Local AI model unavailable";
+            text.title = llm.detail || "";
+            delay = 5000;          // notice quickly when it is back
         }
         else if (!verifier.installed) {
             dot.classList.add("offline");
             text.textContent = `Ready · ${llm.model} · claims not verified`;
         }
         else {
-            text.textContent = `Ready · ${llm.model}`;
+            text.textContent = `Ready · ${llm.model}${llm.state === "busy" ? " (busy)" : ""}`;
+            text.title = "";
         }
 
     }
@@ -2009,6 +2016,7 @@ function renderInputEvidenceCheck(check) {
             </span>
             <span class="claim-confidence">${confidence.replace(" · ", "")}</span>
         </div>
+        ${check.text ? `<p class="input-evidence-statement">“${escapeHtml(check.text)}”</p>` : ""}
         <div>${escapeHtml(check.reason || "")}</div>
         ${quote}
     `;

@@ -25,6 +25,7 @@ from prompts import (
     build_answer_messages,
     max_tokens_for,
     revision_message,
+    strip_preamble,
     unmet_requirements
 )
 from understanding import understand_question
@@ -103,6 +104,98 @@ def retrieve_evidence(question):
 # ------------------------------------------------------------
 # ANSWER
 # ------------------------------------------------------------
+
+class ModelUnavailableError(RuntimeError):
+    """
+    No answer can be given: the local model cannot answer and nothing
+    else can stand in for it. The message is shown to the learner as a
+    status (never as an answer); it names the problem and the fix.
+    """
+
+    def __init__(self, message, kind):
+        super().__init__(message)
+        self.kind = kind
+
+
+def unavailable_message(kind, detail="", model=None, host=None):
+    """The learner-facing status for a model that cannot answer."""
+
+    host, model = host or config.OLLAMA_HOST, model or config.LLM_MODEL
+    if kind == "rules_mode":
+        return ("NEXORA is running without its local AI model (NEXORA_LLM_BACKEND=rules), and its "
+                "offline notes do not cover this question. Start NEXORA with the local model to answer it.")
+    if kind == "service_unreachable":
+        return (f"Local AI model is currently unavailable: no Ollama server answers at {host}. "
+                f"Start Ollama (with the model {model}) and try again.")
+    if kind == "model_missing":
+        return (f"Local AI model '{model}' is not installed in Ollama. Run `ollama pull {model}`, "
+                "or set NEXORA_LLM_MODEL to an installed model, and try again.")
+    if kind in ("busy", "timeout"):
+        return ("The local AI model did not answer in time (it may be busy with another request or still "
+                "loading). Try again in a moment.")
+    return "Local AI model is currently unavailable" + (f": {detail}" if detail else ".") + \
+        " Start the configured local model and try again."
+
+
+# An answer assembled from evidence needs at least this much: two
+# passages that cover most of the question's words, or one that covers
+# nearly all of them.
+EVIDENCE_ANSWER_COVERAGE = 0.6
+EVIDENCE_ANSWER_PASSAGES = 2
+EVIDENCE_ANSWER_STRONG = 0.9
+
+
+def _evidence_answer(question, preferences, understanding, evidence, reason):
+    """
+    An answer made only of retrieved reference passages (quoted, with
+    their sources), when the model cannot answer. None if the evidence
+    is too thin to answer from.
+    """
+
+    useful = [p for p in evidence or []
+              if (p.get("term_coverage") or 0) >= EVIDENCE_ANSWER_COVERAGE and p.get("text")]
+    strong = any((p.get("term_coverage") or 0) >= EVIDENCE_ANSWER_STRONG for p in useful)
+    if len(useful) < EVIDENCE_ANSWER_PASSAGES and not strong:
+        return None
+    parts = [f"### {understanding.get('subject') or question}",
+             "*The local AI model is unavailable, so this answer is made only of NEXORA's reference "
+             "sources, quoted below. It is not personalized.*"]
+    for passage in useful[:4]:
+        source = passage.get("source_label") or passage.get("title") or "Reference"
+        heading = passage.get("heading") or passage.get("title") or ""
+        parts.append(f"**{heading}** ({source})\n\n{passage['text'].strip()}")
+    return {
+        "success": True,
+        "knowledge_available": True,
+        "content": "\n\n".join(parts),
+        "topic": understanding.get("subject") or question,
+        "level": preferences.get("level"),
+        "style": preferences.get("style"),
+        "interests": preferences.get("interests", []),
+        "question_type": understanding.get("intent"),
+        "understanding": understanding,
+        "generator": {"backend": "evidence", "model": None, "latency_ms": 0,
+                      "fallback_reason": reason, "offline_source": "reference passages"},
+    }
+
+
+def _offline_answer(question, preferences, understanding, evidence, reason, kind, llm=None):
+    """
+    The last resort when the local model cannot answer: NEXORA's own
+    curated notes, else an answer quoted from strong evidence, else a
+    clear status (ModelUnavailableError) instead of a placeholder.
+    """
+
+    result = _rule_based_answer(question, preferences, understanding, reason)
+    if result.get("knowledge_available"):
+        result["generator"]["offline_source"] = "curated notes"
+        return result
+    found = _evidence_answer(question, preferences, understanding, evidence, reason)
+    if found is not None:
+        return found
+    raise ModelUnavailableError(unavailable_message(kind, reason, getattr(llm, "model", None),
+                                                    getattr(llm, "host", None)), kind)
+
 
 def _rule_based_answer(question, preferences, understanding, reason):
 
@@ -192,6 +285,8 @@ def _short_problem(problem):
         return "adding the comparison table"
     if "no code" in problem:
         return "adding the code"
+    if "framed around" in problem:
+        return "answering the question directly"
     return problem[:60]
 
 
@@ -267,15 +362,18 @@ def answer_question(question, preferences, llm="default", progress=None,
     emit("generation", "active")
 
     if llm is None:
-        result = _rule_based_answer(
-            question, preferences, understanding,
-            "Rule-based generation selected in configuration."
+        result = _offline_answer(
+            question, preferences, understanding, evidence,
+            "Rule-based generation selected in configuration.", "rules_mode"
         )
 
     elif not model_ready:
-        result = _rule_based_answer(
-            question, preferences, understanding,
-            f"Local model '{llm.model}' is not available."
+        health = llm.health() if hasattr(llm, "health") else {"state": "service_unreachable", "detail": ""}
+        result = _offline_answer(
+            question, preferences, understanding, evidence,
+            health.get("detail") or f"Local model '{llm.model}' is not available.",
+            health.get("state") if health.get("state") not in ("ready", "busy") else "timeout",
+            llm
         )
 
     else:
@@ -306,17 +404,24 @@ def answer_question(question, preferences, llm="default", progress=None,
                 first_latency = generation.latency_ms
                 emit("generation", "revising",
                      "revising: " + "; ".join(_short_problem(p) for p in problems))
-                generation = _chat(llm,
-                    messages + [
-                        {"role": "assistant", "content": generation.text},
-                        {"role": "user", "content": revision_message(problems)}
-                    ],
-                    temperature=0.3,
-                    max_tokens=max_tokens_for(preferences),
-                    on_token=on_token
-                )
-                generation.latency_ms += first_latency
-                retried = True
+                try:
+                    generation = _chat(llm,
+                        messages + [
+                            {"role": "assistant", "content": generation.text},
+                            {"role": "user", "content": revision_message(problems)}
+                        ],
+                        temperature=0.3,
+                        max_tokens=max_tokens_for(preferences),
+                        on_token=on_token
+                    )
+                    generation.latency_ms += first_latency
+                    retried = True
+                except LLMUnavailable:
+                    # the revision is optional: a failed one keeps the
+                    # first answer instead of throwing it away
+                    cancellation.check()
+                    generation = first
+                    emit("answer", "ready", generation.text)
 
                 # A revision for length only that came back even shorter
                 # is worse than the first answer: keep the first.
@@ -327,16 +432,18 @@ def answer_question(question, preferences, llm="default", progress=None,
                     emit("answer", "ready", generation.text)
 
         except LLMUnavailable as error:
-            # a stopped generation never falls back to the rules
+            # a stopped generation never falls back
             cancellation.check()
-            result = _rule_based_answer(
-                question, preferences, understanding, str(error)
+            result = _offline_answer(
+                question, preferences, understanding, evidence, str(error),
+                getattr(error, "kind", "generation_failed"), llm
             )
 
         else:
             result = {
                 "success": True,
-                "content": generation.text,
+                # never the model's talk about its own revision
+                "content": strip_preamble(generation.text),
                 "topic": understanding["subject"] or question,
                 "level": preferences.get("level"),
                 "style": preferences.get("style"),
@@ -364,8 +471,9 @@ def answer_question(question, preferences, llm="default", progress=None,
 
     generator = result["generator"]
     words = len(str(result.get("content", "")).split())
-    if generator["backend"] == "rules":
-        emit("generation", "done", f"rule-based fallback · {words} words")
+    if generator["backend"] in ("rules", "evidence"):
+        emit("generation", "done", f"local model unavailable · offline answer from "
+                                   f"{generator.get('offline_source', 'curated notes')} · {words} words")
     else:
         emit("generation", "done",
              f"{generator['model']} · {words} words · "
@@ -376,7 +484,7 @@ def answer_question(question, preferences, llm="default", progress=None,
     # Claims are extracted from whatever was actually shown. The model
     # refines them only if it is the one that wrote the answer; for
     # fallback text the deterministic rules are enough.
-    used_model = result["generator"]["backend"] != "rules"
+    used_model = result["generator"]["backend"] not in ("rules", "evidence")
 
     if result.get("knowledge_available") is False:
         # The fallback's "no built-in explanation" message is not
@@ -470,10 +578,12 @@ def answer_question(question, preferences, llm="default", progress=None,
     result["input_claim"] = None
 
     if check_input and understanding.get("intent") == "claim_assessment":
+        # the statement itself ("X" of "X. Is that true?"), not the question
+        text = understanding.get("statement") or question
         statement = {"claims": [{
             "id": "input",
-            "text": question,
-            "signals": claim_signals(question),
+            "text": text,
+            "signals": claim_signals(text),
         }]}
         verify_claims(statement, evidence, get_nli())
         result["input_claim"] = statement["claims"][0]
@@ -482,7 +592,7 @@ def answer_question(question, preferences, llm="default", progress=None,
     result["cached"] = False
 
     # Do not cache fallbacks: the model may be back next time.
-    if result["generator"]["backend"] != "rules" or llm is None:
+    if result["generator"]["backend"] not in ("rules", "evidence") or llm is None:
         _cache_put(key, result)
 
     return result

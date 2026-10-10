@@ -254,11 +254,14 @@ def test_verified_answer_gets_a_score_from_its_claims(monkeypatch):
         "coverage", "supported", "contradiction_free", "consistency"}
 
 
-def test_unknown_topic_fallback_has_no_claims_and_no_score():
+def test_an_offline_answer_from_evidence_is_never_scored_unverified():
+    # no model, no NLI: the answer quotes reference passages; its claims
+    # are listed but nothing is scored without verification
     app.config["TESTING"] = True
     data = app.test_client().post(
         "/generate", json={"topic": "Explain photosynthesis"}
     ).get_json()
 
-    assert data["claims"]["claims"] == []
+    assert data["generator"]["backend"] == "evidence"
+    assert all(c["status"] == "NOT_VERIFIED" for c in data["claims"]["claims"])
     assert data["reliability_score"] is None

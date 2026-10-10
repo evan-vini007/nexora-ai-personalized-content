@@ -44,6 +44,25 @@ Environment variables (see `backend/config.py`), for example:
 | `NEXORA_OLLAMA_HOST` | `http://127.0.0.1:11434` | Ollama server |
 | `NEXORA_LLM_MODEL` | `qwen2.5:3b` | answer model |
 | `NEXORA_NLI_DEVICE` | `auto` | `cpu` to keep the verifier off the GPU |
+| `NEXORA_LLM_QUEUE_TIMEOUT` | `300` | longest wait for the model's first token (Ollama answers one request at a time; a cold load took 100 s) |
+| `NEXORA_LLM_STALL_TIMEOUT` | `60` | longest pause between tokens once the answer has started |
+
+## Is the local model working?
+
+`GET /api/v1/health?deep=1` (or the status at the bottom of the sidebar)
+reports the generator's state:
+
+| State | Meaning | Fix |
+|---|---|---|
+| `ready` | Ollama answers, the model is installed (`generation: ok` with `deep=1`) | — |
+| `busy` | Ollama is reachable but slow; requests queue | wait |
+| `service_unreachable` | nothing answers at `NEXORA_OLLAMA_HOST` | start Ollama |
+| `model_missing` | the model in `NEXORA_LLM_MODEL` is not installed (`installed_models` lists what is) | `ollama pull <model>` |
+| `rules_mode` | `NEXORA_LLM_BACKEND=rules` | unset it |
+
+When the model cannot answer, NEXORA uses its curated notes or an answer quoted
+from strong reference passages, both labelled as offline; otherwise it shows the
+status above instead of an answer.
 | `NEXORA_HOST` | `127.0.0.1` | bind address (`0.0.0.0` in Docker) |
 | `NEXORA_LEARNERS_PATH` | `data/learners.db` | PS4 learner store |
 | `NEXORA_STUDENT_ID` | `local-learner` | the learner using this installation |

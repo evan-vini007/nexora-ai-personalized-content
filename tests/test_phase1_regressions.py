@@ -130,16 +130,25 @@ def test_question_type_uses_whole_words(question, expected):
 # No score for content that was never verified
 # ------------------------------------------------------------
 
-def test_unknown_topic_is_reported_as_unverified(client):
-    response = client.post("/generate", json={
-        "topic": "What is photosynthesis?"
-    })
+def test_without_a_model_a_topic_outside_the_notes_is_answered_from_evidence(client):
+    # rules mode (no model): photosynthesis has no rule-based template,
+    # but strong reference passages, so the answer quotes them
+    data = client.post("/generate", json={"topic": "What is photosynthesis?"}).get_json()
 
+    assert data["generator"]["backend"] == "evidence"
+    assert "no built-in explanation" not in data["content"]["content"]
+    assert "reference sources" in data["content"]["content"]
+    assert data["reliability_score"] is None          # nothing verified without the NLI model
+    assert data["risk_level"] == "UNVERIFIED"
+
+
+def test_without_a_model_or_evidence_the_answer_is_a_clear_status(client):
+    response = client.post("/generate", json={"topic": "Explain the tuning of a medieval Byzantine lute"})
     data = response.get_json()
 
-    assert data["content"]["knowledge_available"] is False
-    assert data["reliability_score"] is None
-    assert data["risk_level"] == "UNVERIFIED"
+    assert response.status_code == 500 and data["status"] == "error"
+    assert "without its local AI model" in data["message"]
+    assert "no built-in explanation" not in data["message"]
 
 
 def test_known_topic_is_scored_only_once_verified(client):

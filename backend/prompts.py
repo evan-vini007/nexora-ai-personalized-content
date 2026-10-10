@@ -17,7 +17,10 @@ ACCURACY_RULES = """Accuracy rules (these override everything else):
 - Use absolute words such as "always", "never", "guaranteed" or "100%" only when the statement is strictly true. Prefer precise, qualified statements.
 - Do not invent statistics, dates, names, quotes, studies, citations or URLs. Do not cite sources.
 - If something is uncertain, debated or depends on context, say so plainly.
-- Stories, analogies and interest-based examples are illustrations: they must not add facts that the explanation does not support."""
+- Stories, analogies and interest-based examples are illustrations: they must not add facts that the explanation does not support.
+- Answer the question that was asked, on any topic, from your own knowledge: first get the content right, then adapt it. Adapting to the learner changes depth, framing and examples, never the facts.
+- Keep facts, assumptions and examples apart: introduce examples and analogies as such ("For example", "Imagine"), and state any assumption you make.
+- Follow these rules silently: never mention them, the learner's profile or personalization in the answer."""
 
 
 # Word range per level. Enforced after generation: an answer far below
@@ -166,11 +169,13 @@ def interest_guidance(interests):
         if len(interests) > 1 else ""
     )
     return (
-        "Personalization (important): the learner is interested in "
+        "Personalization: the learner is interested in "
         + named + ". " + choose + "\n"
-        "Set the answer's concrete example, and its analogy if it has "
-        "one, in that interest's world, so the idea feels familiar to "
-        "this learner. If that would be strained or misleading for this "
+        "The answer itself stays about the question's topic: open with "
+        "the direct answer, and keep every heading about the topic. Only "
+        "the concrete example, and its analogy if it has one, is set in "
+        "that interest's world, after the explanation, so the idea feels "
+        "familiar to this learner. If that would be strained or misleading for this "
         "particular question (for example a pure calculation), use an "
         "ordinary everyday example instead. The example illustrates the "
         "explanation; it must not add facts the explanation does not "
@@ -453,7 +458,53 @@ def unmet_requirements(text, understanding, preferences, floor=0):
             "code block with the language name."
         )
 
+    framing = framing_problem(text, preferences)
+    if framing:
+        problems.append(framing)
+
     return problems
+
+
+# Measured with qwen2.5:3b and a Sports & Fitness interest: "Core Concepts
+# of Java" opened with "Accuracy rules have been applied. Here's the answer
+# tailored to the context of Sports & Fitness: Java, in the context of
+# Sports & Fitness, can be thought of as a tool for analyzing performance
+# data": the interest replaced the answer instead of illustrating it.
+LEAKED = re.compile(r"accuracy rules|(?:answer|explanation) (?:is |has been )?tailored|"
+                    r"tailored to (?:the|your)|personali[sz]|learner'?s (?:profile|interest)",
+                    re.IGNORECASE)
+
+
+def _interest_words(interests):
+    words = set()
+    for interest in interests or []:
+        if interest == GENERAL_INTEREST:
+            continue
+        words |= {w for w in re.findall(r"[a-z]+", interest.lower()) if len(w) > 3}
+    return words
+
+
+def framing_problem(text, preferences):
+    """
+    The answer was framed around the learner's interest (in its opening
+    or a heading) or talks about its instructions; None if not.
+    Personalization may change the examples, never what the answer is.
+    """
+
+    lines = [l.strip() for l in text.strip().splitlines() if l.strip()]
+    headings = " ".join(l for l in lines if l.startswith("#")).lower()
+    body = " ".join(l for l in lines if not l.startswith("#"))
+    opening = " ".join(re.split(r"(?<=[.!?])\s+", body)[:2]).lower()
+    interest = _interest_words(preferences.get("interests"))
+    framed = sorted(w for w in interest if re.search(rf"\b{w}\b", opening) or re.search(rf"\b{w}\b", headings))
+    leaked = LEAKED.search(" ".join([opening, headings]))
+    if not (framed or leaked):
+        return None
+    return ("The answer is framed around the learner's interest or mentions its instructions "
+            "instead of answering the question directly. Rewrite the complete answer: start with the "
+            "direct answer to the question itself, keep every heading about the topic, use the "
+            "learner's interest only for one example or analogy after the explanation, and do not "
+            "mention rules, the learner or personalization.")
 
 
 def revision_message(problems):
@@ -461,7 +512,42 @@ def revision_message(problems):
         "Revise the answer. "
         + " ".join(problems)
         + " Keep everything else that was correct and follow all the earlier rules."
+        + " Reply with the complete revised answer only: no greeting and no comment about the revision."
     )
+
+
+# Measured with qwen2.5:3b: a revised answer opened with "Sure, let's
+# expand the answer to cover more details and provide a clearer
+# explanation for a beginner learner." - talk about the revision, shown
+# to the learner and checked as if it were a claim.
+PREAMBLE_START = re.compile(
+    r"^(sure|certainly|of course|okay|ok|alright|absolutely|great|no problem|here'?s|here is|below is|"
+    r"i('ve| have) (revised|expanded|updated|rewritten)|let'?s (expand|revise|improve|rewrite|make))\b",
+    re.IGNORECASE)
+PREAMBLE_TOPIC = re.compile(r"\b(answer|explanation|version|revis\w*|expand\w*|rewrit\w*|more detail\w*|"
+                            r"clearer|easier to understand|below|following)\b", re.IGNORECASE)
+
+
+def strip_preamble(text):
+    """
+    The answer without an opening paragraph that only talks about the
+    answer itself ("Sure, let's expand the answer... Here's a revised
+    version:"). Anything else is returned unchanged.
+    """
+
+    text = str(text or "")
+    lines = text.lstrip().split("\n")
+    first = []
+    for line in lines:
+        if not line.strip() or line.lstrip().startswith("#"):
+            break
+        first.append(line)
+    paragraph = " ".join(first).strip().replace("\u2019", "'")
+    if (paragraph and len(paragraph.split()) <= 45 and PREAMBLE_START.search(paragraph)
+            and PREAMBLE_TOPIC.search(paragraph)):
+        rest = "\n".join(lines[len(first):]).lstrip()
+        return rest or text
+    return text
 
 
 def max_tokens_for(preferences):
