@@ -37,7 +37,8 @@ ILLUSTRATIVE_SECTIONS = re.compile(
 
 # Sentence openings that instruct, invite or narrate.
 NON_CLAIM_OPENINGS = re.compile(
-    r"^(let'?s|let us|imagine|picture|suppose|think of|think about|consider|"
+    r"^(?:(?:sure|certainly|of course|okay|ok|alright|absolutely|great|no problem)[,!.]?\s+)?"
+    r"(let'?s|let us|imagine|picture|suppose|think of|think about|consider|"
     r"remember|try|feel free|keep in mind|hope|happy|now,? let|in this "
     r"(answer|explanation|section|lesson)|i will|i'll|we will|we'll|you will "
     r"learn|you'll learn|here('s| is| are)|below (is|are)|as you can see|"
@@ -56,6 +57,25 @@ IMPERATIVE_OPENINGS = re.compile(
 MISCONCEPTION_LABEL = re.compile(
     r"^(\*\*)?(common )?(misconceptions?|myths?|mistakes?|incorrect|wrong|"
     r"false belief|misunderstanding)\b[^:]{0,20}:",
+    re.IGNORECASE
+)
+
+# Opinion, stated uncertainty and prediction: set aside (shown as such),
+# never checked as facts, never counted as false.
+OPINION = re.compile(
+    r"\b(in my (opinion|view)|i (think|believe|feel)|personally|arguably|it seems to me|"
+    r"my (view|opinion) is)\b",
+    re.IGNORECASE
+)
+STATED_UNCERTAINTY = re.compile(
+    r"^(perhaps|maybe|possibly)\b|\b(it is (still )?(unclear|unknown|uncertain|not known)|"
+    r"no one (yet )?knows|(scientists|researchers|experts) (are|remain) (unsure|uncertain|divided)|"
+    r"is (still )?(debated|disputed|an open question))\b",
+    re.IGNORECASE
+)
+PREDICTION = re.compile(
+    r"\b(will (probably|likely)|(is|are) expected to|(is|are) predicted to|(is|are) forecast to|"
+    r"in the (coming|next) (years|decades))\b",
     re.IGNORECASE
 )
 
@@ -304,8 +324,14 @@ def skip_reason(sentence, section):
     if IMPERATIVE_OPENINGS.search(sentence):
         return "instruction"
 
-    if EVALUATIVE.search(sentence):
+    if EVALUATIVE.search(sentence) or OPINION.search(sentence):
         return "opinion"
+
+    if STATED_UNCERTAINTY.search(sentence):
+        return "stated uncertainty"
+
+    if PREDICTION.search(sentence):
+        return "prediction"
 
     if not re.search(r"[A-Za-z]{3,}", sentence) or re.search(r"[{};]\s*$", sentence):
         return "code"

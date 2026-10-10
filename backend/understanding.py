@@ -133,13 +133,51 @@ def is_claim_statement(question):
     return bool(STATEMENT_VERB.search(q))
 
 
+# "X. Is that true?", "True or false: X", "Is it true that X?": the
+# user asks NEXORA to check a statement, which is verified like one.
+VERIFY_QUESTION = re.compile(
+    r"\b(is|are|was|were) (that|this|it|these|those|the (statement|claim)) "
+    r"(really )?(true|correct|right|accurate|valid|a fact|a myth)\b|\btrue or false\b|"
+    r"\bfact or (myth|fiction)\b|\b(am i|is that) right\b",
+    re.IGNORECASE
+)
+STATEMENT_LEAD = re.compile(
+    r"^(?:is it (?:really )?(?:true|correct|right|a fact) that|did you know that|"
+    r"true or false[:,]?|fact or (?:myth|fiction)[:,]?)\s+(.+?)\s*\??$",
+    re.IGNORECASE
+)
+
+
+def statement_in(question):
+    """
+    The statement the user asks NEXORA to check, or "": the whole input
+    when it is a statement, else a statement inside a question.
+    """
+
+    q = question.strip()
+    if is_claim_statement(q):
+        return q
+    # the user says it is a statement: no verb list needed ("orbits", "boils")
+    lead = STATEMENT_LEAD.match(q)
+    if lead and len(lead.group(1).split()) >= 3:
+        text = lead.group(1).strip().rstrip("?.")
+        return text[:1].upper() + text[1:] + "."
+    if VERIFY_QUESTION.search(q):
+        parts = re.split(r"(?<=[.!?])\s+", q)
+        declared = [p for p in parts if not p.rstrip().endswith("?") and len(p.split()) >= 3]
+        if declared:
+            return " ".join(declared)
+    return ""
+
+
 def rule_based_analysis(question):
 
     q = question.strip()
 
     intent = None
+    statement = statement_in(q)
 
-    if is_claim_statement(q):
+    if statement:
         intent = "claim_assessment"
 
     else:
@@ -158,6 +196,7 @@ def rule_based_analysis(question):
 
     return {
         "intent": intent,
+        "statement": statement,
         "requires_code": requires_code,
         "requires_calculation": requires_calculation,
         "requires_comparison": requires_comparison,
@@ -308,6 +347,8 @@ def understand_question(question, llm=None):
         "subject": subject,
         "difficulty": difficulty,
         "answer_type": ANSWER_TYPES.get(intent, "explanation"),
+        # the user's statement to check (claim_assessment), or ""
+        "statement": rules["statement"],
         "requires_code": rules["requires_code"],
         "requires_calculation": rules["requires_calculation"],
         "requires_comparison": rules["requires_comparison"],

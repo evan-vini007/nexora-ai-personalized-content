@@ -69,6 +69,15 @@ TRUSTWORTHY_RELIABILITY = 0.8
 FABRICATED_SHARE = 0.5
 DECIDED_MIN = 0.4
 
+RECOMMENDED_ACTIONS = {
+    "trustworthy": "No change needed. The supported claims are listed with their evidence.",
+    "partially_reliable": "Review the claims that could not be confirmed before relying on them.",
+    "misleading": "Correct or remove the flagged contradicted statements; the rest is not contradicted.",
+    "fabricated": "Do not rely on this response: most of the claims the evidence could decide are "
+                  "contradicted by it.",
+    "unverifiable": "Check this response against a trusted source: NEXORA could not verify enough of it.",
+}
+
 DECISIONS = {
     "trustworthy": "accept",
     "partially_reliable": "review",
@@ -241,6 +250,24 @@ def report(claims, reliability, conflicts=None, verification=None, text=""):
         status = claim.get("status", "NOT_VERIFIED")
         counts[status] = counts.get(status, 0) + 1
 
+    # What the numbers do not cover: shown with them, never hidden.
+    limitations = []
+    if not available:
+        limitations.append("Nothing was checked, so there is no score: this is not a sign that the "
+                           "response is correct.")
+    else:
+        undecided = n - len(decided)
+        if undecided:
+            limitations.append(
+                f"{undecided} of {n} claims could be neither confirmed nor refuted with the available "
+                "evidence. They are not counted as false, so the hallucination probability covers only "
+                f"the {len(decided)} claims the evidence could decide.")
+        limitations.append("Evidence comes from NEXORA's local knowledge base and any source context "
+                           "given; claims outside it stay unverified.")
+        limitations.append("The verifier (an NLI model) can miss a paraphrase or be misled by a passage "
+                           "about a related subject; the scores are estimates, not calibrated "
+                           "probabilities.")
+
     return {
         "reliability_score": _round(score),
         "confidence_score": _round(confidence),
@@ -249,6 +276,8 @@ def report(claims, reliability, conflicts=None, verification=None, text=""):
         "verdict": verdict,
         "decision": DECISIONS[verdict],
         "verdict_reason": why,
+        "recommended_action": RECOMMENDED_ACTIONS[verdict],
+        "limitations": limitations,
         "flagged_spans": flagged_spans(claims, conflicts, text),
         "claims_total": n,
         "claims_decided": len(decided),

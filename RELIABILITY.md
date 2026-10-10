@@ -9,7 +9,11 @@ then combines the results. This file explains every step and number.
 `backend/claims.py` splits the answer into sentences, list items and table
 cells, and keeps the ones that state facts. Stories, analogies, questions,
 instructions and code are set aside (each with a recorded reason), because
-they make no claim that evidence could confirm or refute.
+they make no claim that evidence could confirm or refute. So are opinions
+("in my opinion", "arguably"), stated uncertainty ("perhaps", "it is still
+debated"), predictions ("is expected to") and talk about the answer itself
+("Sure, let's expand the answer..."): they are listed with their reason and
+never counted as false.
 
 ## 2. Verdicts
 
@@ -42,12 +46,36 @@ on Nexora's answers, such false alarms scored 0.74–0.94 one way but only
 Only a sentence that names the claim's subject may contradict it. With
 Wikipedia in the index, sentences about something else that shares the
 same words (oxygen dissolved in the ocean "contradicting" a claim about
-photosynthesis) otherwise produced false contradictions. Each passage
+photosynthesis) otherwise produced false contradictions. One exception: a
+sentence that states the same thing with another subject ("Oxygen is
+released as a by-product of photosynthesis" against "Nitrogen is
+released...") does contradict it; every other content word of the claim
+(at least three) must be in that sentence. On the second held-out set this
+raised contradiction recall from 65% to 71% with precision unchanged at
+100%. Each passage
 contributes at most two sentences, so one long source cannot crowd out
 the others.
 
+A sentence that joins several statements ("..., which ..., and ...")
+should reach this step as separate claims. When it does not (the split was
+rejected, or the text came through `POST /api/v1/verify`), it is called
+contradicted only when the same evidence also contradicts one of its parts
+on its own (the main clause, or a later clause of five words or more), both
+ways. Otherwise it stays uncertain, with that reason. Measured on a real
+answer: "the leaf converts these ingredients into glucose, which it uses for
+energy, and releases oxygen into the air" was contradicted (0.79) as a whole
+by a sentence about glucose in respiration, which contradicts none of its
+parts (at most 0.46).
+
 A claim without evidence is never marked supported, however plausible it
 sounds.
+
+What the scores do not cover is listed with every report (`limitations`):
+claims the evidence could not decide are not counted as false, so the
+hallucination probability covers only the decided claims; evidence is
+limited to the local knowledge base and any source context; the scores are
+estimates from the NLI model, not calibrated probabilities. Each report
+also gives a `recommended_action` for its verdict.
 
 ## 3. Reliability
 
@@ -167,9 +195,11 @@ reliability before and after.
 ## 7. Your statements
 
 When you type a statement instead of a question ("TCP is always faster
-than UDP."), the statement itself is checked against the evidence with the
-same method, and the verdict is shown next to the wording analysis of your
-input.
+than UDP."), or ask about one ("The Sun orbits the Earth once a year. Is
+that true?", "Is it true that bats are blind?", "True or false: ..."), the
+statement itself is checked against the evidence with the same method, and
+the page shows the statement and its verdict next to the wording analysis
+of your input.
 
 ## Measured accuracy
 

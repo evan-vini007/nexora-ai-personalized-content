@@ -214,6 +214,7 @@ const NexoraPath = (() => {
                 <span class="vr-verdict vr-${esc(validation.verdict)}">${esc(VERDICTS[validation.verdict] || validation.verdict)}</span>
                 <span class="vr-decision vr-d-${esc(validation.decision)}">${esc(DECISIONS[validation.decision] || validation.decision)}</span>
                 <p class="vr-why">${esc(validation.verdict_reason)}</p>
+                ${validation.recommended_action ? `<p class="vr-action"><strong>Recommended:</strong> ${esc(validation.recommended_action)}</p>` : ""}
             </div>
             <div class="vr-metrics">
                 ${metric("Reliability score", show(validation.reliability_score), "expected share of correct claims")}
@@ -230,7 +231,10 @@ const NexoraPath = (() => {
                     <blockquote>${esc(s.text)}</blockquote>
                     <p>${esc(s.reason)}</p>
                     ${s.evidence ? `<p class="vr-evidence">Evidence (${esc(s.evidence.source || "source")}): “${esc(s.evidence.text)}”</p>` : ""}
-                </li>`).join("")}</ul>` : `<p class="lx-muted">Nothing was flagged.</p>`}`;
+                </li>`).join("")}</ul>` : `<p class="lx-muted">Nothing was flagged.</p>`}
+            ${(validation.limitations || []).length ? `
+            <h4 class="lx-sub">Limits of this check</h4>
+            <ul class="vr-limits">${validation.limitations.map(l => `<li>${esc(l)}</li>`).join("")}</ul>` : ""}`;
     }
 
 

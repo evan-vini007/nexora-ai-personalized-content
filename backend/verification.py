@@ -154,6 +154,9 @@ def _topic(passage):
 LEADING_LABEL = re.compile(r"^[^:()]{1,40}:\s+")
 
 
+SWAPPED_SUBJECT_MIN_WORDS = 3   # other content words a swapped-subject premise must all share
+
+
 def claim_subject(claim_text):
     """
     The claim's first content word, usually its subject: "oxygen" in
@@ -201,7 +204,14 @@ def select_premises(claim_text, passages):
             overlap = len(claim_stems & original_stems) / len(claim_stems)
 
             if overlap >= MIN_PREMISE_OVERLAP:
-                names_subject = subject is not None and subject in original_stems
+                # The same statement with another subject is about the claim
+                # too: "Oxygen is released as a by-product of photosynthesis"
+                # contradicts "Nitrogen is released as a by-product of
+                # photosynthesis" (a swapped-subject error), although it
+                # does not name nitrogen.
+                rest = claim_stems - {subject}
+                swapped = len(rest) >= SWAPPED_SUBJECT_MIN_WORDS and rest <= original_stems
+                names_subject = subject is not None and (subject in original_stems or swapped)
                 # Prefer single sentences over pairs when equally good.
                 from_passage.append((overlap, -len(original), premise, passage, names_subject))
 
@@ -459,16 +469,94 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
 
         counts[claim["status"]] += 1
 
+    try:
+        clause_pairs = confirm_compound_contradictions(claims, nli, counts)
+    except (NLIUnavailable, RuntimeError, OSError):
+        clause_pairs = 0        # the claim-level verdicts stand
+
     summary.update({
         "available": True,
         "method": "nli",
         "model": nli.model_name,
         "device": nli.device,
-        "pairs_scored": len(pairs) + len(reverse),
+        "pairs_scored": len(pairs) + len(reverse) + clause_pairs,
         "latency_ms": round((time.perf_counter() - started) * 1000),
     })
 
     return summary
+
+
+# ------------------------------------------------------------
+# COMPOUND CLAIMS
+# ------------------------------------------------------------
+# A sentence that joins several statements should reach verification as
+# separate claims (claims.model_decomposition). When it does not - the
+# split was rejected, or the text came from POST /api/v1/verify - the NLI
+# model judges the whole sentence, and one passage about part of it can
+# "contradict" all of it. Measured on a real answer: "Using the energy
+# from sunlight, the leaf converts these ingredients into glucose, which
+# it uses for energy, and releases oxygen into the air" was contradicted
+# (0.79) by "Glucose is used in respiration (to release energy in cells)",
+# which contradicts none of its three facts.
+#
+# So a compound claim is called false only when the same evidence also
+# contradicts one of its parts on its own (the main clause, or a later
+# clause long enough to state something): both ways, like any
+# contradiction. Otherwise it stays uncertain, with that reason.
+
+COMPOUND_JOIN = re.compile(r";|, (?:and|but|while|whereas|which|meaning|ensuring)\b|\band also\b")
+CLAUSE_MIN_WORDS = 5
+
+
+def clauses(claim_text):
+    """The parts of a compound claim worth checking alone; [] if it is not compound."""
+
+    parts = [p.strip(" ,.") for p in COMPOUND_JOIN.split(claim_text)]
+    if len(parts) < 2:
+        return []
+    main, rest = parts[0], parts[1:]
+    return [main] + [p for p in rest if len(p.split()) >= CLAUSE_MIN_WORDS]
+
+
+def confirm_compound_contradictions(claims, nli, counts):
+    """
+    Re-checks contradicted compound claims clause by clause (see above),
+    in place; returns the number of NLI pairs scored.
+    """
+
+    checks = []
+    for claim in claims:
+        if claim.get("status") == "CONTRADICTED" and (claim.get("evidence") or {}).get("text"):
+            parts = clauses(claim["text"])
+            if parts:
+                checks.append((claim, claim["evidence"]["text"], parts))
+    if not checks:
+        return 0
+
+    pairs = [(premise, part) for _, premise, parts in checks for part in parts]
+    forward = nli.predict(pairs)
+    backward = nli.predict([(part, premise) for premise, part in pairs])
+
+    i = 0
+    for claim, premise, parts in checks:
+        scores = [min(forward[i + k]["contradiction"], backward[i + k]["contradiction"])
+                  for k in range(len(parts))]
+        i += len(parts)
+        best = max(range(len(parts)), key=lambda k: scores[k])
+        if scores[best] >= CONTRADICTED_MIN:
+            claim["reason"] += f' The contradicted part: "{parts[best]}" ({scores[best]:.2f}).'
+            claim["contradicted_part"] = parts[best]
+            continue
+        counts["CONTRADICTED"] -= 1
+        counts["UNCERTAIN"] += 1
+        claim.update({
+            "status": "UNCERTAIN",
+            "confidence": round(1 - claim.get("contradiction_score", 0), 3),
+            "reason": ("This sentence joins several statements. The evidence contradicts the sentence as a "
+                       f"whole ({claim.get('contradiction_score', 0):.2f}) but none of its parts on its own "
+                       f"(at most {scores[best]:.2f}), so it is not called false."),
+        })
+    return len(pairs) * 2
 
 
 # ------------------------------------------------------------

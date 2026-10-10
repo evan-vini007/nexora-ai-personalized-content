@@ -15,7 +15,9 @@ os.environ["NEXORA_HISTORY_PATH"] = history_path
 os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(os.path.dirname(history_path), "learners.db")
 if not real:
     os.environ["NEXORA_LLM_BACKEND"] = "rules"
-    os.environ["NEXORA_NLI_ENABLED"] = "0"
+    # NEXORA_TEST_NLI=1: rule-based answers, but the real NLI verifier
+    if os.environ.get("NEXORA_TEST_NLI") != "1":
+        os.environ["NEXORA_NLI_ENABLED"] = "0"
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
