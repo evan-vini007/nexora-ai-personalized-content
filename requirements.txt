@@ -15,6 +15,9 @@ tokenizers==0.22.2
 safetensors==0.8.0
 numpy==2.5.1
 
+# Course certificates (PDF with its QR code)
+reportlab==5.0.0
+
 # Deterministic maths checks
 sympy==1.14.0
 

@@ -713,3 +713,12 @@
     .rec-item { flex-direction: column; gap: 8px; }
     .rec-kind { min-width: 0; }
 }
+
+/* ---- the certificate panel on a completed course ---- */
+.crs-cert { margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--border); }
+.crs-cert:empty { display: none; }
+.crs-cert-title { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 0 0 6px; }
+.crs-cert-title .icon { color: var(--green-rich); }
+.crs-cert-id { font-family: ui-monospace, Consolas, monospace; font-size: .95em; overflow-wrap: anywhere; }
+.crs-cert-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.crs-cert-actions > * { text-decoration: none; }

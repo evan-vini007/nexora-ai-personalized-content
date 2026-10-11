@@ -209,6 +209,11 @@ appearing after a few seconds and the checks finish while it is read.
 | `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/open` with `{"preferences"}` | your lesson, a verified cached copy saved as yours, or `{"status": "generate", "question"}` |
 | `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/complete` | complete a studied lesson (409 when not studied or locked) |
 | `GET /api/v1/me/courses` | the learner's enrolled courses with progress and next step |
+| `GET /api/v1/courses/{id}/certificate` | whether the certificate can be issued (`ready`, `needs_account`, `not_completed`, `not_offered`) or the issued one |
+| `POST /api/v1/courses/{id}/certificate` | issue it (201, then 200 with the same one; 403 for a guest, 409 when not completed) |
+| `GET /api/v1/me/certificates` | the learner's certificates and completed courses still waiting for one |
+| `GET /api/v1/me/certificates/{cid}/pdf` | the PDF (its owner only) |
+| `GET /api/v1/certificates/{cid}` | public verification: name, course, completion date |
 
 Full specification: [docs/openapi.yaml](docs/openapi.yaml).
 
@@ -242,6 +247,8 @@ python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in th
 python tools/ui_test/visual_scenarios.py           # every visual format, phone width, visuals on request
 python tools/ui_test/assessment_scenarios.py       # assessments, lesson quiz, recommendations in the browser
 python tools/ui_test/achievement_scenarios.py      # streak chip, Achievements page, badges in the browser
+python tools/ui_test/certificate_scenarios.py      # certificate: sign up, issue, PDF, profile, verification page
+python tools/check_certificate_pdf.py              # sample certificate PDFs; their QR codes decoded
 python tools/check_course_assessments.py --final   # course assessments with the real local models
 python tools/check_visuals.py                      # visual formats and timings with the real local model
 python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
@@ -406,6 +413,47 @@ streak chip in the top bar.
   keeps it on any device (an account merge moves it, keeping the earlier
   award date).
 
+## Certificates
+
+`backend/certificates.py`. A certificate is issued by the server, never
+by the page, and only when all of these hold:
+
+* the course is **completed in the learner's records**: every lesson
+  completed, every module assessment passed and the final assessment
+  passed (`progress.py`);
+* the course offers a certificate (`"certificate": {"available": true}`
+  in its `data/courses/*.json`, the default);
+* the learner has an **account** (a guest is asked to sign up or log in
+  and bring the guest's learning along, after which the certificate can
+  be issued).
+
+On the course page a completed course shows **Your certificate**: the name
+it will carry (the account's display name, which is frozen once issued)
+and **Issue my certificate**. A course gets one certificate per learner;
+asking again returns the same one. Each has a random id such as
+`NXC-7K2D-9QFM-3XHT` (60 random bits) and the completion date in the
+learner's time zone.
+
+* **PDF** (reportlab, A4 landscape): the learner's name, the course, the
+  completion date, the id and a QR code with the verification address.
+  Only its owner can download it. A Unicode font of the computer is used,
+  and for a name in another script the font that has its letters.
+* **Verification** is public: `/verify/<id>` (or `/verify` to type an id;
+  case, spaces and O/0, I/L/1 mix-ups are forgiven) shows the name, the
+  course and the date, nothing else of the learner, and says plainly when
+  no certificate has the id. `GET /api/v1/certificates/<id>` gives the same
+  as JSON.
+* The verification address printed on the PDF is `NEXORA_PUBLIC_URL` when
+  set (the address other people can reach, e.g.
+  `NEXORA_PUBLIC_URL=https://learn.example.org`), otherwise the address the
+  app was opened on (e.g. `http://localhost:5000`, which only works on
+  this computer).
+* Certificates are listed on the profile and reached from My Learning.
+
+`python tools/check_certificate_pdf.py` renders sample certificates (a
+long course title, accented, Tamil and Chinese names), opens them in
+Chrome's PDF viewer and decodes each QR code with OpenCV.
+
 ## Guests, accounts and profiles
 
 No one has to sign up. The first visit of a browser gets a **guest**
@@ -413,7 +461,7 @@ learner (a random id in a signed, HttpOnly, SameSite=Lax session cookie):
 answers, quizzes, learning paths and course progress are saved under it in
 that browser. **Log in / Sign up** at the top right creates an account
 (`backend/accounts.py`), so the same learning is there on any browser using
-this installation; certificates (later phase) require one.
+this installation; certificates require one.
 
 * **Passwords** are hashed with scrypt (werkzeug) and never stored or
   logged in plain text; at least 10 characters, not a common or trivial

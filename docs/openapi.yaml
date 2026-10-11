@@ -335,6 +335,42 @@ paths:
         - {name: log, in: query, description: "1: count these as shown (repeated ones move down)", schema: {type: string}}
       responses:
         "200": {description: "{recommendations: [{key, kind: revise|assessment|final|continue|explore|start_course, title, course, reason, href, score}]}"}
+  /api/v1/courses/{course_id}/certificate:
+    parameters:
+      - {name: course_id, in: path, required: true, schema: {type: string}}
+    get:
+      summary: Whether the learner's certificate for the course can be issued, or the issued one
+      responses:
+        "200": {description: "{state: issued|ready|needs_account|not_completed|not_offered, reason, certificate?, name?, completed_on?}"}
+        "404": {description: Unknown course}
+    post:
+      summary: Issue the certificate (completed course, registered learner); once per learner and course
+      responses:
+        "201": {description: "{certificate: {certificate_id, course_id, course_title, learner_name, completed_on, issued_at, pdf_url, verify_path, verify_url}, created: true}"}
+        "200": {description: Already issued; the same certificate}
+        "403": {description: "A guest: certificates are for registered learners (reason needs_account)"}
+        "409": {description: "Not completed, or the course gives no certificate"}
+  /api/v1/me/certificates:
+    get:
+      summary: The learner's certificates and the completed courses still waiting for one
+      responses:
+        "200": {description: "{certificates: [...], ready: [{course_id, title}], can_receive}"}
+  /api/v1/me/certificates/{certificate_id}/pdf:
+    get:
+      summary: The certificate PDF, for its owner only
+      parameters:
+        - {name: certificate_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The PDF, content: {application/pdf: {}}}
+        "404": {description: No such certificate of this learner}
+  /api/v1/certificates/{certificate_id}:
+    get:
+      summary: Public verification of a certificate id (any case; spaces allowed)
+      parameters:
+        - {name: certificate_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: "{valid: true, certificate_id, name, course, completed_on}"}
+        "404": {description: "{valid: false}"}
   /api/v1/me/streak:
     get:
       summary: The learning streak (qualifying activity only, in the learner's local days)

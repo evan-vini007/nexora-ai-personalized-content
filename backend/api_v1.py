@@ -26,6 +26,11 @@
 #   GET  /api/v1/me/streak?tz=                 the streak chip: current, longest, today
 #   GET  /api/v1/me/achievements?tz=           streaks, calendar, daily goal, badges, recent activity
 #   GET  /api/v1/me/courses                    the learner's enrolled courses
+#   GET  /api/v1/courses/<id>/certificate      whether the certificate can be issued, or it
+#   POST /api/v1/courses/<id>/certificate      issue it (completed course, registered learner)
+#   GET  /api/v1/me/certificates               the learner's certificates
+#   GET  /api/v1/me/certificates/<cid>/pdf     download one (its owner only)
+#   GET  /api/v1/certificates/<cid>            public verification: name, course, date
 #
 # Specified in docs/openapi.yaml. All processing is local.
 
@@ -34,6 +39,7 @@ import time
 from flask import Blueprint, jsonify, request
 
 import achievements
+import certificates
 import config
 import course_assessments
 import courses
@@ -441,6 +447,52 @@ def my_achievements():
     return jsonify(achievements.dashboard(progress.learner_id(), _browser_tz()))
 
 
+@api.errorhandler(certificates.CertificateError)
+def certificate_error(exc):
+    return jsonify({"error": str(exc), "reason": exc.reason}), exc.status
+
+
+@api.route("/courses/<course_id>/certificate", methods=["GET"])
+def course_certificate(course_id):
+    courses.ensure_synced()
+    return jsonify(certificates.eligibility(progress.learner_id(), course_id, certificates.base_url()))
+
+
+@api.route("/courses/<course_id>/certificate", methods=["POST"])
+def issue_certificate(course_id):
+    courses.ensure_synced()
+    cert, created = certificates.issue(progress.learner_id(), course_id, certificates.base_url())
+    return jsonify({"certificate": cert, "created": created}), 201 if created else 200
+
+
+@api.route("/me/certificates", methods=["GET"])
+def my_certificates():
+    courses.ensure_synced()
+    me = progress.learner_id()
+    issued = [certificates.own_view(c, certificates.base_url()) for c in certificates.mine(me)]
+    have = {c["course_id"] for c in issued}
+    waiting = [{"course_id": c["course_id"], "title": c["title"]} for c in progress.my_courses(me)
+               if c["completed"] and c["course_id"] not in have
+               and courses.get_course(c["course_id"])["rules"]["certificate"]["available"]]
+    return jsonify({"certificates": issued, "ready": waiting, "can_receive": identity.kind(me) == "user"})
+
+
+@api.route("/me/certificates/<cert_id>/pdf", methods=["GET"])
+def my_certificate_pdf(cert_id):
+    cert = certificates.get(cert_id)
+    if cert is None or cert["learner_id"] != progress.learner_id():
+        return error("There is no such certificate.", 404)
+    return certificates.pdf_response(cert)
+
+
+@api.route("/certificates/<cert_id>", methods=["GET"])
+def verify_certificate(cert_id):
+    cert = certificates.get(cert_id)
+    if cert is None:
+        return jsonify({"valid": False, "error": "No certificate has this id."}), 404
+    return jsonify(certificates.public_view(cert))
+
+
 @api.route("/me/courses", methods=["GET"])
 def my_courses():
     courses.ensure_synced()
@@ -516,6 +568,7 @@ def my_profile():
         "activity": activity[:10],
         "achievements": {"badges": achievements.earned_badges(identity.current()),
                          "streak": achievements.summary(identity.current(), _browser_tz())},
+        "certificates": [certificates.own_view(c) for c in certificates.mine(me)],
         "next_action": next_action,
         "has_learning": bool(mine or profile["has_data"] or weak_paths),
     })

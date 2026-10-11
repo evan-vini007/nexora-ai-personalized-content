@@ -478,6 +478,18 @@ const NexoraAccount = (() => {
                             : `<p class="lx-muted">No badges yet: they are earned by completing lessons, quizzes and assessments.</p>`}
                         <a class="acc-link-more" href="#/achievements">All achievements →</a>
                     </section>
+                    <section class="card acc-card" aria-labelledby="accCerts">
+                        <h3 id="accCerts" class="lx-title">Certificates</h3>
+                        ${p.certificates.length ? `<ul class="acc-certs">${p.certificates.map(c => `
+                            <li><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>
+                                <span class="acc-cert-text"><a href="#/course?c=${encodeURIComponent(c.course_id)}">${esc(c.course_title)}</a>
+                                    <small>${esc(day(c.completed_on))} · ${esc(c.certificate_id)}</small></span>
+                                <a class="acc-cert-link" href="${esc(c.pdf_url)}" download aria-label="Download the certificate for ${esc(c.course_title)}">PDF</a>
+                                <a class="acc-cert-link" href="${esc(c.verify_path)}" target="_blank" rel="noopener"
+                                   aria-label="Verification page for ${esc(c.course_title)}">Verify</a></li>`).join("")}</ul>`
+                            : `<p class="lx-muted">No certificates yet: one is issued for each course you complete
+                                (every lesson, every module assessment and the final assessment)${user ? "" : " with an account"}.</p>`}
+                    </section>
                     <section class="card acc-card" aria-labelledby="accRevise">
                         <h3 id="accRevise" class="lx-title">Areas to revise</h3>
                         ${list(p.revision.topics.concat(p.revision.path_topics.map(t => `${t.topic} (${t.subject})`)),

@@ -83,6 +83,11 @@ HISTORY_PATH = _env("NEXORA_HISTORY_PATH", os.path.join(ROOT_DIR, "data", "histo
 # catalog (backend/learner_store.py). Local only.
 LEARNERS_PATH = _env("NEXORA_LEARNERS_PATH", os.path.join(ROOT_DIR, "data", "learners.db"))
 
+# The address other people use to reach this app (printed on certificates
+# for verification), e.g. https://learn.example.org. Empty: the address the
+# request came in on.
+PUBLIC_URL = _env("NEXORA_PUBLIC_URL", "").strip() or None
+
 # The content catalog loaded into an empty learner store.
 CATALOG_PATH = _env("NEXORA_CATALOG_PATH", os.path.join(ROOT_DIR, "data", "catalog", "catalog.json"))
 

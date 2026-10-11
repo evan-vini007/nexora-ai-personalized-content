@@ -332,6 +332,9 @@ const NexoraCourses = (() => {
                     </section>
                 </aside>
             </div>`;
+        if (p && p.completed) {
+            loadCertificate(c.id);
+        }
     }
 
     // Lessons here that lessons of other courses take further (related edges of the graph).
@@ -475,7 +478,78 @@ const NexoraCourses = (() => {
                     ${pr.remaining_minutes ? ` · about ${hours(Math.round(pr.remaining_minutes / 6) / 10)} left` : ""}</p>
                 <p class="crs-next"><strong>Next:</strong> ${esc(next.reason || "")}</p>
                 ${nextButton}
+                ${p.completed ? `<div class="crs-cert" id="crsCert" aria-live="polite"></div>` : ""}
             </div>`;
+    }
+
+    /* ================= THE CERTIFICATE ================= */
+    // Issued by the server only for a completed course and a registered
+    // learner (certificates.py); the page only shows what it answers.
+
+    function certificateHtml(s) {
+        const date = iso => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" });
+        if (s.state === "issued") {
+            const cert = s.certificate;
+            return `
+                <p class="crs-cert-title"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>
+                    Your certificate</p>
+                <p class="crs-muted">Issued to <strong>${esc(cert.learner_name)}</strong> · completed ${esc(date(cert.completed_on))}</p>
+                <p class="crs-muted">Certificate ID <code class="crs-cert-id">${esc(cert.certificate_id)}</code></p>
+                <div class="crs-cert-actions">
+                    <a class="btn-primary" href="${esc(cert.pdf_url)}" download>Download PDF</a>
+                    <a class="btn-secondary" href="${esc(cert.verify_path)}" target="_blank" rel="noopener">Verification page</a>
+                </div>`;
+        }
+        if (s.state === "ready") {
+            return `
+                <p class="crs-cert-title"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>
+                    Your certificate is ready</p>
+                <p class="crs-muted">It will show the name <strong>${esc(s.name)}</strong> and the completion date
+                    ${esc(date(s.completed_on))}. The name cannot be changed once it is issued:
+                    <a href="#/profile">edit your display name</a> first if it is not right.</p>
+                <button type="button" class="btn-primary" data-crs="certificate">Issue my certificate</button>`;
+        }
+        if (s.state === "needs_account") {
+            return `
+                <p class="crs-cert-title"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>
+                    Get your certificate</p>
+                <p class="crs-muted">${esc(s.reason)}</p>
+                <div class="crs-cert-actions">
+                    <button type="button" class="btn-primary" data-acc="signup">Sign up</button>
+                    <button type="button" class="btn-secondary" data-acc="login">Log in</button>
+                </div>`;
+        }
+        return s.state === "not_offered" ? `<p class="crs-muted">${esc(s.reason)}</p>` : "";
+    }
+
+    async function loadCertificate(courseId) {
+        const box = $("crsCert");
+        if (!box) {
+            return;
+        }
+        try {
+            const s = await api(`/api/v1/courses/${encodeURIComponent(courseId)}/certificate`);
+            if (state.course && state.course.id === courseId && $("crsCert")) {
+                $("crsCert").innerHTML = certificateHtml(s);
+            }
+        }
+        catch (error) {
+            box.innerHTML = `<p class="crs-muted" role="alert">The certificate could not be loaded: ${esc(error.message)}</p>`;
+        }
+    }
+
+    async function issueCertificate(button) {
+        const c = state.course;
+        button.disabled = true;
+        try {
+            const body = await post(`/api/v1/courses/${encodeURIComponent(c.id)}/certificate`);
+            $("crsCert").innerHTML = certificateHtml({ state: "issued", certificate: body.certificate });
+            toast("Your certificate has been issued.");
+        }
+        catch (error) {
+            button.disabled = false;
+            toast(error.message, "error");
+        }
     }
 
     function handleCourseClick(event) {
@@ -486,6 +560,10 @@ const NexoraCourses = (() => {
         const action = button.dataset.crs;
         if (["enroll", "start", "open", "complete"].includes(action)) {
             courseAction(action, button);
+            return;
+        }
+        if (action === "certificate") {
+            issueCertificate(button);
             return;
         }
         if (action === "toggle") {
@@ -702,7 +780,7 @@ const NexoraCourses = (() => {
                     ${mine.current && !mine.completed ? `<p class="ml-current">Current lesson: <strong>${esc(mine.current.title)}</strong>
                         <span class="crs-muted">(${esc(mine.current.module_title)})</span></p>` : ""}
                     <p class="crs-next">${esc(next.reason || "")}</p>
-                    <a class="btn-primary ml-continue" href="${courseHref(mine.course_id)}">${mine.completed ? "View course" : "Continue"}</a>
+                    <a class="btn-primary ml-continue" href="${courseHref(mine.course_id)}">${mine.completed ? "View course and certificate" : "Continue"}</a>
                 </div>
             </li>`;
     }

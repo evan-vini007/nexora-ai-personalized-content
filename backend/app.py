@@ -89,6 +89,10 @@ app.register_blueprint(api_v1)
 import accounts  # noqa: E402
 accounts.init_app(app)
 
+# The public certificate verification page (/verify/<id>)
+import certificates  # noqa: E402
+certificates.init_app(app)
+
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 
 
