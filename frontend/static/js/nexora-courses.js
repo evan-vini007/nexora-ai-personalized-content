@@ -486,16 +486,10 @@ const NexoraCourses = (() => {
                 renderCourse($("courseBody"), c, state.progress);
                 return;
             }
-            const { module, lesson, mine } = findLesson(button.dataset.module, button.dataset.lesson);
-            if (action === "start") {
-                startLesson(c, module, lesson);
-            }
-            else if (action === "open" && mine && mine.interaction_id) {
-                rememberLesson(mine.interaction_id, c, module, lesson);
-                await NexoraApp.openInteraction(mine.interaction_id, { view: "ask" });
-            }
-            else if (action === "open") {
-                startLesson(c, module, lesson);
+            const { module, lesson } = findLesson(button.dataset.module, button.dataset.lesson);
+            if (action === "start" || action === "open") {
+                // the lesson page writes the lesson (or shows yours) and tracks it
+                location.hash = `#/lesson?c=${encodeURIComponent(c.id)}&m=${encodeURIComponent(module.id)}&l=${encodeURIComponent(lesson.id)}`;
             }
             else if (action === "complete") {
                 button.disabled = true;

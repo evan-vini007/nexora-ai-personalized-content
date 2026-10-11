@@ -42,22 +42,23 @@ async def lesson_status(page, index):
 
 
 async def study_next(page, number):
-    """Start the next lesson from the course page and mark it complete from the answer page."""
+    """Start the next lesson from the course page; it is written on the lesson page and completed there."""
 
     await page.click("#courseBody .crs-progress [data-crs='start']")
-    await page.wait_for("!document.getElementById('lessonBanner').hidden && "
-                        "!!document.querySelector('#lessonBanner [data-lb=\"complete\"]')", timeout=120)
+    await page.wait_for("location.hash.startsWith('#/lesson') && "
+                        "!!document.querySelector('#lessonFoot [data-ls=\"complete\"]')", timeout=180)
     await asyncio.sleep(0.5)
-    banner = await page.text("#lessonBanner")
-    check(f"lesson {number}: the answer page shows which course lesson it is",
-          "course lesson" in banner.lower() and "Object-Oriented Programming" in banner, banner[:200])
-    question = await page.eval("document.getElementById('topic').value || document.getElementById('resultTopic').textContent")
+    crumbs = await page.text("#lessonPage .crs-crumbs")
+    check(f"lesson {number}: the lesson page shows which course it belongs to",
+          "Object-Oriented Programming" in crumbs, crumbs[:200])
+    _, items = api("/history?limit=1")
+    question = items["items"][0]["question"] if items["items"] else ""
     check(f"lesson {number}: the tutor was asked the lesson's own question", "Teach me" in question, question[:120])
     if number == 1:
         await page.screenshot(os.path.join(SHOTS, "progress-2-lesson.png"))
-    await page.click("#lessonBanner [data-lb='complete']")
-    await page.wait_for("!!document.querySelector('#lessonBanner .lb-done')", timeout=20)
-    check(f"lesson {number}: marking it complete is confirmed", "Completed" in await page.text("#lessonBanner"))
+    await page.click("#lessonFoot [data-ls='complete']")
+    await page.wait_for("!!document.querySelector('#lessonFoot .lb-done')", timeout=20)
+    check(f"lesson {number}: marking it complete is confirmed", "completed" in (await page.text("#lessonFoot")).lower())
 
 
 async def run(page):

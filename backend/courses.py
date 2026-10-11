@@ -104,6 +104,13 @@ CREATE TABLE IF NOT EXISTS milestones (
     PRIMARY KEY (course_id, milestone_id)
 );
 CREATE INDEX IF NOT EXISTS lessons_course ON lessons (course_id, module_id, position);
+CREATE TABLE IF NOT EXISTS lesson_cache (
+    question TEXT NOT NULL,
+    pref_key TEXT NOT NULL,
+    result TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    PRIMARY KEY (question, pref_key)
+);
 """
 
 _lock = threading.RLock()

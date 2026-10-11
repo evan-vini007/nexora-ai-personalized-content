@@ -257,6 +257,24 @@ paths:
         "404": {description: No such course or lesson}
         "409": {description: "Not enrolled or the lesson is locked (reason: not_enrolled, locked)"}
         "422": {description: "No generated lesson content (reason: no_lesson_content)"}
+  /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/open:
+    post:
+      summary: The lesson to show - yours, a verified cached copy saved as yours, or the question to generate
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                preferences:
+                  type: object
+                  properties:
+                    level: {type: string, enum: [beginner, intermediate, advanced]}
+                    style: {type: string}
+                    interests: {type: array, items: {type: string}}
+      responses:
+        "200": {description: "{status: ready, source: yours|cache, interaction} or {status: generate, question}"}
+        "409": {description: Not enrolled or locked}
   /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/complete:
     post:
       summary: Complete a lesson whose AI lesson was generated

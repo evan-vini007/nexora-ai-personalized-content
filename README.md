@@ -205,6 +205,7 @@ appearing after a few seconds and the checks finish while it is read.
 | `POST /api/v1/courses/{id}/enroll` | enroll (idempotent: 201 the first time, then 200) |
 | `GET /api/v1/courses/{id}/progress` | lesson and module states, progress, milestones, final assessment, next activity |
 | `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/start` with `{"interaction_id"}` | link the generated AI lesson (409 locked, 422 no lesson content) |
+| `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/open` with `{"preferences"}` | your lesson, a verified cached copy saved as yours, or `{"status": "generate", "question"}` |
 | `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/complete` | complete a studied lesson (409 when not studied or locked) |
 | `GET /api/v1/me/courses` | the learner's enrolled courses with progress and next step |
 
@@ -279,10 +280,16 @@ later). `backend/progress.py` derives everything from records in
 `data/learners.db`:
 
 * **Lessons** open in order inside a module; the first modules open on
-  enrollment. *Start lesson* asks the AI tutor the lesson's own question
-  (its title, module and objectives); when the answer is saved it is
-  linked to the lesson, and a banner above the answer offers *Mark lesson
-  complete*. A lesson can be completed only after its AI lesson was
+  enrollment. *Start lesson* opens the **lesson page**
+  (`#/lesson?c=&m=&l=`), where NEXORA's AI engine writes the lesson from its
+  own question (title, module and objectives) at your level, style and
+  interests - the same pipeline as every answer: evidence, generation,
+  claim verification, correction and reliability. The page streams the
+  lesson as it is written, has a working *Stop*, shows the verification
+  verdict with a link to the full check, offers the other levels as they
+  finish in the background, and keeps running while you use other pages.
+  The written lesson is linked to the course lesson at once; *Mark lesson
+  complete* follows after studying it. A lesson can be completed only after its AI lesson was
   generated (a "no explanation" fallback does not count) - never by a
   click alone. Completion is not mastery: mastery comes only from quiz and
   assessment scores.
@@ -296,6 +303,18 @@ later). `backend/progress.py` derives everything from records in
   assessment, the final assessment). Milestones show when they were
   achieved; the next activity says why it is next; the remaining time
   uses the same estimate as the course page.
+
+**Verified-lesson cache**: a lesson that the local model wrote completely
+and NEXORA verified is kept (`lesson_cache` in `data/courses.db`, keyed by
+the exact lesson question and the level, style and interests). The next
+learner with the same preferences gets a copy saved to their own history
+and linked to their progress, at once (measured: 0.15 s instead of 143 s
+to write it). Never cached: offline fallbacks, unverified answers, answers
+still being written, answers in which the verifier found contradicted
+claims (misleading or fabricated), and answers adapted to one learner's
+quiz results (they could reveal that learner's mistakes).
+Editing a lesson's title or objectives changes its question, so the old
+entry is no longer used.
 
 **My Learning** lists your courses with progress and the current lesson;
 Home shows *Continue learning*. Module and final assessments themselves

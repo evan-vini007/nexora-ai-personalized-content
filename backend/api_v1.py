@@ -310,6 +310,21 @@ def lesson_start(course_id, module_id, lesson_id):
     return jsonify(progress.start_lesson(progress.learner_id(), course_id, module_id, lesson_id, interaction_id))
 
 
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/open", methods=["POST"])
+def lesson_open(course_id, module_id, lesson_id):
+    """The lesson to show (yours, or a verified cached copy saved as yours), or the question to generate."""
+
+    from app import save_interaction           # the same saving as every answer
+    courses.ensure_synced()
+    preferences = body().get("preferences") or {}
+    if not isinstance(preferences, dict):
+        return error("preferences must be an object.")
+    preferences = {"level": preferences.get("level"), "style": preferences.get("style"),
+                   "interests": [str(i)[:60] for i in (preferences.get("interests") or [])][:6]}
+    return jsonify(progress.open_lesson(progress.learner_id(), course_id, module_id, lesson_id, preferences,
+                                        save_interaction))
+
+
 @api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/complete", methods=["POST"])
 def lesson_complete(course_id, module_id, lesson_id):
     courses.ensure_synced()
