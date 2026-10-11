@@ -81,6 +81,7 @@ CORS(app)
 # Public API v1 (PS2 /verify, PS4 /recommend, mastery, health)
 from api_v1 import api as api_v1  # noqa: E402
 import learner_events  # noqa: E402
+import course_assessments  # noqa: E402
 
 app.register_blueprint(api_v1)
 
@@ -1014,6 +1015,12 @@ def learning_quiz_submit(quiz_id):
     # (Recorded once: a repeated submission finds the same quiz id.)
     try:
         found, _ = learning.get_quiz(quiz_id)
+        if found.get("course_id"):
+            # a course assessment: the attempt, per-lesson mastery (course_assessments.py)
+            result.update(course_assessments.record_result(found, result))
+            return jsonify({"status": "success", "result": result})
+        # a lesson's own quiz is also evidence on that lesson
+        course_assessments.record_lesson_quiz(found, result)
         if found.get("path_id"):
             # a path assessment: a score per path topic, then the path again
             paths.record_assessment(found["path_id"], identity.current(),

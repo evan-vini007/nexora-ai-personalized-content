@@ -24,6 +24,7 @@ const NexoraApp = (() => {
         "my-learning": "My Learning",
         profile: "Profile",
         lesson: "Lesson",
+        assessment: "Assessment",
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
@@ -253,6 +254,9 @@ const NexoraApp = (() => {
         }
 
         showView(view);
+        if (view !== "lesson") {
+            NexoraLearning.detachQuiz();      // a lesson's quiz card returns under the answer
+        }
 
         if (id && (!app.current || app.current.id !== id)) {
             await openInteraction(id, { stay: true, level });
@@ -269,6 +273,9 @@ const NexoraApp = (() => {
         }
         else if (view === "lesson") {
             NexoraLesson.show(params);
+        }
+        else if (view === "assessment") {
+            NexoraAssessment.show(params);
         }
         else if (view === "history") {
             loadHistoryPage();

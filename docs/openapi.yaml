@@ -281,6 +281,60 @@ paths:
       responses:
         "200": {description: "The course progress, with changed: false when it was already completed"}
         "409": {description: "Not studied, locked or not enrolled (reason)"}
+  /api/v1/courses/{course_id}/assessments:
+    post:
+      summary: Prepare a module or final assessment in the background (or reopen the unfinished one)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [kind]
+              properties:
+                kind: {type: string, enum: [module, final]}
+                module_id: {type: string}
+      responses:
+        "202": {description: "{assessment: {assessment_id, status: preparing|ready|failed|submitted, progress, error}, rules, quiz, result}"}
+        "409": {description: "Not open yet, already passed, no attempts left or waiting (error says which)"}
+  /api/v1/courses/{course_id}/assessments/{assessment_id}:
+    get:
+      summary: The assessment's status, its questions without the key, or its result
+      responses:
+        "200": {description: "{assessment, rules, quiz, result}"}
+        "404": {description: Not this learner's assessment}
+  /api/v1/courses/{course_id}/assessments/{assessment_id}/submit:
+    post:
+      summary: Submit answers; graded on the server, the attempt recorded, mastery per lesson updated
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [answers]
+              properties:
+                answers: {type: object, additionalProperties: {type: integer, minimum: 0, maximum: 3}}
+      responses:
+        "200": {description: "{result: {correct, total, accuracy, passed, pass_percent, lessons, revise, answers, progress}}"}
+        "400": {description: An unanswered or invalid question}
+        "409": {description: Not ready yet}
+  /api/v1/graph:
+    get:
+      summary: The knowledge graph (whole, or one course with the learner's lesson states and mastery)
+      parameters:
+        - {name: course, in: query, schema: {type: string}}
+      responses:
+        "200": {description: "{nodes: [{id, type: course|module|lesson|concept|assessment, ...}], edges: [{from, to, kind}]}"}
+        "404": {description: Unknown course}
+  /api/v1/me/recommendations:
+    get:
+      summary: What the learner should do next, each with its reason
+      parameters:
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 20, default: 6}}
+        - {name: log, in: query, description: "1: count these as shown (repeated ones move down)", schema: {type: string}}
+      responses:
+        "200": {description: "{recommendations: [{key, kind: revise|assessment|final|continue|explore|start_course, title, course, reason, href, score}]}"}
   /api/v1/auth/me:
     get:
       summary: The current learner (guest or account) and, for an account, the data it may import

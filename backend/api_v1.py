@@ -17,6 +17,12 @@
 #                                              milestones, final assessment, next activity
 #   POST /api/v1/courses/<id>/lessons/<module>/<lesson>/start     {interaction_id}: the AI lesson
 #   POST /api/v1/courses/<id>/lessons/<module>/<lesson>/complete  after studying it
+#   POST /api/v1/courses/<id>/assessments      {kind: module|final, module_id}: prepare (in the
+#                                              background) or reopen an unfinished one
+#   GET  /api/v1/courses/<id>/assessments/<aid>          its status, questions (no key) or result
+#   POST /api/v1/courses/<id>/assessments/<aid>/submit   {answers}: graded on the server
+#   GET  /api/v1/graph?course=<id>             the knowledge graph (one course, with your state)
+#   GET  /api/v1/me/recommendations?limit=&log=1   what to learn next, each with its reason
 #   GET  /api/v1/me/courses                    the learner's enrolled courses
 #
 # Specified in docs/openapi.yaml. All processing is local.
@@ -26,12 +32,16 @@ import time
 from flask import Blueprint, jsonify, request
 
 import config
+import course_assessments
 import courses
 import identity
 import evidence
 import progress
+import knowledge_graph
 import learner_store as store
+import learning
 import mastery
+import quiz as quiz_engine
 import recommender
 import trust
 from llm import get_backend
@@ -330,6 +340,81 @@ def lesson_complete(course_id, module_id, lesson_id):
     courses.ensure_synced()
     view, changed = progress.complete_lesson(progress.learner_id(), course_id, module_id, lesson_id)
     return jsonify({**view, "changed": changed})
+
+
+# ------------------------------------------------------------
+# COURSE ASSESSMENTS
+# ------------------------------------------------------------
+
+@api.errorhandler(course_assessments.AssessmentError)
+def assessment_refused(exc):
+    return jsonify({"error": str(exc), "reason": exc.reason}), exc.status
+
+
+@api.route("/courses/<course_id>/assessments", methods=["POST"])
+def assessment_start(course_id):
+    courses.ensure_synced()
+    data = body()
+    kind = str(data.get("kind") or "")
+    if kind not in ("module", "final"):
+        return error("kind must be module or final.")
+    record = course_assessments.start(progress.learner_id(), course_id, kind, data.get("module_id"),
+                                      lambda: get_backend(), lambda: get_nli())
+    return jsonify(course_assessments.state(progress.learner_id(), record["assessment_id"])), 202
+
+
+def _assessment(course_id, assessment_id):
+    found = course_assessments.state(progress.learner_id(), assessment_id)
+    if found is None or found["assessment"]["course_id"] != course_id:
+        raise course_assessments.AssessmentError("There is no such assessment.", 404, "unknown_assessment")
+    return found
+
+
+@api.route("/courses/<course_id>/assessments/<assessment_id>", methods=["GET"])
+def assessment_get(course_id, assessment_id):
+    return jsonify(_assessment(course_id, assessment_id))
+
+
+@api.route("/courses/<course_id>/assessments/<assessment_id>/submit", methods=["POST"])
+def assessment_submit(course_id, assessment_id):
+    found = _assessment(course_id, assessment_id)
+    if not found["quiz"]:
+        return error("This assessment is not ready yet.", 409)
+    try:
+        result = quiz_engine.submit(found["quiz"]["id"], body().get("answers"))
+    except quiz_engine.InvalidSubmission as exc:
+        return error(str(exc), 400)
+    quiz, _ = learning.get_quiz(found["quiz"]["id"])
+    result.update(course_assessments.record_result(quiz, result))
+    return jsonify({"status": "success", "result": result})
+
+
+# ------------------------------------------------------------
+# KNOWLEDGE GRAPH AND RECOMMENDATIONS
+# ------------------------------------------------------------
+
+@api.route("/graph", methods=["GET"])
+def graph():
+    courses.ensure_synced()
+    course_id = request.args.get("course", "")
+    if not course_id:
+        whole = knowledge_graph.build()
+        return jsonify({"nodes": list(whole["nodes"].values()), "edges": whole["edges"]})
+    found = knowledge_graph.course_graph(course_id, progress.learner_id())
+    if found is None:
+        return error("There is no such course.", 404)
+    return jsonify(found)
+
+
+@api.route("/me/recommendations", methods=["GET"])
+def my_recommendations():
+    courses.ensure_synced()
+    try:
+        limit = max(1, min(int(request.args.get("limit", 6)), 20))
+    except ValueError:
+        return error("limit must be a number.")
+    items = knowledge_graph.recommend(progress.learner_id(), limit=limit, log=request.args.get("log") == "1")
+    return jsonify({"recommendations": items})
 
 
 @api.route("/me/courses", methods=["GET"])

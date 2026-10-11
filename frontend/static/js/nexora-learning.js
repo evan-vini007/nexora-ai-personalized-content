@@ -207,6 +207,14 @@ const NexoraLearning = (() => {
         if (quiz.assessment) {
             return;           // the answer card returns when the assessment closes
         }
+        if (cardHome.lesson) {
+            return;           // the card is on the lesson page; it comes back when the lesson is left
+        }
+        quizFor(full, level);
+    }
+
+    // The quiz card for one answer and level (under the answer, or on the lesson page).
+    function quizFor(full, level) {
 
         const variant = full && full.variants ? full.variants[level] : null;
         const ready = full && full.interaction_id &&
@@ -233,6 +241,59 @@ const NexoraLearning = (() => {
         setMode("idle");
         restore(context);
 
+    }
+
+    /* ----- the same card on the lesson page (nexora-lesson.js) ----- */
+
+    const cardHome = { parent: null, next: null, lesson: false };
+
+    // Moves the quiz card into `slot` and shows the quiz of this lesson answer.
+    function attachQuiz(slot, full, level) {
+        const box = $("quizCard");
+        if (!box || !slot) {
+            return;
+        }
+        if (!cardHome.parent) {
+            cardHome.parent = box.parentNode;
+            cardHome.next = box.nextSibling;
+        }
+        slot.appendChild(box);
+        cardHome.lesson = true;
+        if (!quiz.assessment) {
+            quizFor(full, level);
+            renderQuiz();
+        }
+    }
+
+    // Before the lesson page redraws: the card waits at home, its quiz kept.
+    function parkQuiz() {
+        const box = $("quizCard");
+        if (box && cardHome.parent && box.parentNode !== cardHome.parent) {
+            cardHome.parent.insertBefore(box, cardHome.next);
+        }
+    }
+
+    // The lesson page was left: the card is the answer page's again.
+    function detachQuiz() {
+        if (!cardHome.lesson) {
+            return;
+        }
+        parkQuiz();
+        cardHome.lesson = false;
+        if (quiz.controller) {
+            quiz.controller.abort();
+        }
+        if (quiz.mode === "taking") {
+            saveDraft();
+        }
+        quiz.context = null;
+        quiz.mode = "hidden";
+        if (quiz.shown) {
+            answerShown(quiz.shown.full, quiz.shown.level);
+        }
+        else {
+            renderQuiz();
+        }
     }
 
     function hideQuiz() {
@@ -815,7 +876,7 @@ const NexoraLearning = (() => {
 
                 <div class="quiz-actions">
                     <button type="button" class="btn-primary" data-quiz="new">New quiz on this answer</button>
-                    <button type="button" class="btn-secondary" data-quiz="back">Back to the answer</button>
+                    <button type="button" class="btn-secondary" data-quiz="back">${cardHome.lesson ? "Back to the lesson" : "Back to the answer"}</button>
                     <a class="btn-secondary" href="#/learning">Open my learning profile</a>
                 </div>
             </div>`;
@@ -885,7 +946,7 @@ const NexoraLearning = (() => {
                 submitQuiz();
                 break;
             case "back": {
-                const answer = document.querySelector(".answer-card");
+                const answer = document.querySelector(cardHome.lesson ? "#lessonContent" : ".answer-card");
                 if (answer) {
                     answer.scrollIntoView({ behavior: "smooth", block: "start" });
                 }
@@ -1416,6 +1477,9 @@ const NexoraLearning = (() => {
     return {
         start,
         answerShown,
+        attachQuiz,
+        parkQuiz,
+        detachQuiz,
         hideQuiz,
         openAssessment,
         loadPage,

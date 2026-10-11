@@ -85,6 +85,7 @@ const NexoraLesson = (() => {
         const box = $("lessonPage");
         page.key = keyOf(c, m, l);
         page.opened = null;
+        NexoraLearning.parkQuiz();          // the quiz card must not be inside what is redrawn
         box.innerHTML = `<p class="lx-muted">Loading the lesson…</p>`;
         try {
             const [course, progress] = await Promise.all([
@@ -141,6 +142,7 @@ const NexoraLesson = (() => {
                 <ul class="crs-objectives">${l.objectives.map(o => `<li>${esc(o)}</li>`).join("")}</ul>
             </header>
             <section id="lessonContent" class="card ls-content" aria-live="polite"></section>
+            <div id="lessonQuiz" class="ls-quiz"></div>
             <nav id="lessonFoot" class="ls-foot" aria-label="Lesson navigation"></nav>`;
         renderFoot();
     }
@@ -420,6 +422,8 @@ const NexoraLesson = (() => {
         }
         page.shown = interaction;
         page.shownLevel = chosen;
+        // the lesson's own quiz: the same quiz card and engine as under any answer
+        NexoraLearning.attachQuiz($("lessonQuiz"), interaction, chosen);
         renderFoot();
     }
 

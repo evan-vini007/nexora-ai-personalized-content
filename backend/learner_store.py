@@ -106,6 +106,18 @@ CREATE TABLE IF NOT EXISTS course_assessment_attempts (
     submitted_at TEXT NOT NULL, ref TEXT UNIQUE
 );
 CREATE INDEX IF NOT EXISTS course_attempts_learner ON course_assessment_attempts (learner_id, course_id, kind);
+CREATE TABLE IF NOT EXISTS course_assessments (
+    assessment_id TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL, course_id TEXT NOT NULL, kind TEXT NOT NULL, module_id TEXT,
+    status TEXT NOT NULL, quiz_id TEXT, created_at TEXT NOT NULL, updated_at TEXT NOT NULL,
+    progress TEXT, error TEXT
+);
+CREATE INDEX IF NOT EXISTS course_assessments_learner ON course_assessments (learner_id, course_id, kind);
+CREATE TABLE IF NOT EXISTS recommendations_shown (
+    learner_id TEXT NOT NULL, rec_key TEXT NOT NULL, shown INTEGER NOT NULL,
+    first_shown TEXT NOT NULL, last_shown TEXT NOT NULL,
+    PRIMARY KEY (learner_id, rec_key)
+);
 CREATE TABLE IF NOT EXISTS path_progress (
     path_id TEXT NOT NULL, topic_id TEXT NOT NULL, interaction_id TEXT,
     level TEXT, learned_at TEXT NOT NULL,

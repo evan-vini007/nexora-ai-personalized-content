@@ -650,3 +650,66 @@
     .ls-foot { grid-template-columns: minmax(0, 1fr); }
     .ls-right { text-align: left; }
 }
+
+
+/* ================= ASSESSMENTS (nexora-assessment.js) ================= */
+
+.as-layout { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 18px; align-items: start; }
+.as-main { padding: 22px 24px; }
+.as-title { margin: 0 0 14px; font-size: 22px; color: var(--ink); }
+.as-body { min-height: 120px; }
+.as-side { display: grid; gap: 14px; }
+.as-rules li strong { color: var(--ink); }
+.as-cover { margin: 0; padding-left: 18px; display: grid; gap: 8px; }
+.as-cover > li > strong { color: var(--ink); font-size: 14px; }
+.as-cover .lx-muted { margin-left: 6px; font-size: 12px; }
+.as-objectives { margin: 4px 0 0; padding-left: 16px; color: var(--muted); font-size: 13px; }
+.as-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--ink-soft); }
+.as-warn { background: var(--green-tint); border-left: 3px solid var(--warning); }
+.as-verdict { font-size: 18px; font-weight: 800; }
+.as-pass { color: var(--success); }
+.as-fail { color: var(--error); }
+.as-lessons { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
+.as-lessons li { display: grid; grid-template-columns: minmax(0, 1fr) auto 120px; gap: 10px; align-items: center; }
+.as-lesson-name { color: var(--ink-soft); overflow-wrap: anywhere; }
+.as-revise ul { margin: 0 0 14px; padding-left: 18px; display: grid; gap: 4px; }
+.as-revise a { color: var(--green-text); font-weight: 600; }
+.jr-meter span.weak { background: var(--error); }
+
+.crs-final-action { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 0 16px 14px; }
+.crs-module-assessment { flex-wrap: wrap; align-items: center; }
+.crs-module-assessment .crs-lesson-head { flex: 1 1 260px; }
+
+/* the lesson's own quiz under the lesson */
+.ls-quiz { margin-top: 18px; }
+.ls-quiz:empty { display: none; }
+
+/* ================= RECOMMENDATIONS ================= */
+
+.rec-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.rec-item { display: flex; gap: 12px; align-items: flex-start; padding: 14px 16px; border-radius: var(--radius);
+            background: var(--white); border: 1px solid var(--border); box-shadow: var(--shadow-sm); }
+.rec-kind { flex: 0 0 auto; min-width: 92px; text-align: center; padding: 4px 10px; border-radius: 999px;
+            font-size: 12px; font-weight: 700; background: var(--green-tint); color: var(--green-deep); }
+.rec-revise .rec-kind { background: var(--bg); color: var(--error); box-shadow: inset 0 0 0 1px var(--border-strong); }
+.rec-assessment .rec-kind, .rec-final .rec-kind { background: var(--ink); color: var(--white); }
+.rec-text { min-width: 0; }
+.rec-title { font-weight: 700; color: var(--ink); text-decoration: none; margin-right: 8px; }
+.rec-title:hover { color: var(--green-text); text-decoration: underline; }
+.rec-text p { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; line-height: 1.5; }
+
+.crs-conn { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; font-size: 14px; }
+.crs-conn li { display: flex; flex-wrap: wrap; gap: 4px 6px; align-items: baseline; }
+.crs-conn-here { color: var(--ink); font-weight: 600; }
+.crs-conn-arrow { color: var(--muted); }
+.crs-conn a { color: var(--green-text); font-weight: 600; }
+.crs-conn .crs-muted { flex-basis: 100%; font-size: 12px; }
+
+@media (max-width: 900px) {
+    .as-layout { grid-template-columns: 1fr; }
+    .as-main { padding: 18px 16px; }
+    .as-lessons li { grid-template-columns: minmax(0, 1fr) auto; }
+    .as-lessons .jr-meter { grid-column: 1 / -1; }
+    .rec-item { flex-direction: column; gap: 8px; }
+    .rec-kind { min-width: 0; }
+}

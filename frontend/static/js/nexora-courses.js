@@ -11,6 +11,10 @@
      #/courses?q=&category=&level=   the catalogue, searched and filtered
      #/course?c=<course id>          one course: what you learn, the
                                      curriculum, milestones and rules
+     #/my-learning                   your courses and what to learn next
+
+   Recommendations (Home, My Learning) and a course's connections to
+   other courses come from the knowledge graph (knowledge_graph.py).
    ========================================================= */
 
 const NexoraCourses = (() => {
@@ -55,6 +59,8 @@ const NexoraCourses = (() => {
 
     const hours = h => `${h % 1 ? h.toFixed(1) : h} h`;
     const courseHref = id => `#/course?c=${encodeURIComponent(id)}`;
+    const assessmentHref = (id, moduleId) => `#/assessment?c=${encodeURIComponent(id)}` +
+        (moduleId ? `&m=${encodeURIComponent(moduleId)}` : "&final=1");
     const catalogHref = params => {
         const query = new URLSearchParams(Object.entries(params).filter(([, v]) => v)).toString();
         return `#/courses${query ? `?${query}` : ""}`;
@@ -117,6 +123,7 @@ const NexoraCourses = (() => {
         const box = $("homeCourses");
         const cats = $("homeCategories");
         const cont = $("homeContinue");
+        loadRecommendations("homeRecs", "homeRecsList", 3);
         myCourses().then(mine => {
             const active = mine.filter(m => !m.completed).slice(0, 3);
             cont.hidden = !active.length;
@@ -208,6 +215,7 @@ const NexoraCourses = (() => {
             state.progress = p;
             setTitle(c.title);
             renderCourse(box, c, p);
+            loadConnections(c.id);
         }
         catch (error) {
             setTitle("Course");
@@ -267,6 +275,11 @@ const NexoraCourses = (() => {
                                     <span class="crs-module-meta">${fa.questions} questions · pass ${fa.pass_percent}%
                                         ${p && p.enrolled ? ` · ${esc(FINAL_STATES[p.final_assessment.status] || p.final_assessment.status)}` : ""}</span>
                                 </div>
+                                ${p && p.enrolled && p.final_assessment.status === "available" ? `
+                                <div class="crs-final-action">
+                                    <a class="btn-primary" href="${assessmentHref(c.id)}">Take the final assessment</a>
+                                    <span class="crs-muted">${p.final_assessment.attempts_left} of ${fa.max_attempts} attempts left</span>
+                                </div>` : ""}
                             </li>
                         </ol>
                         <p class="crs-note">Lessons are written for your level by NEXORA's AI when you open them, checked
@@ -298,6 +311,11 @@ const NexoraCourses = (() => {
                             </li>`; }).join("")}</ol>
                     </section>
 
+                    <section id="crsConnections" class="card crs-section" aria-labelledby="crsConnTitle" hidden>
+                        <h3 id="crsConnTitle" class="lx-title">Connected to other courses</h3>
+                        <ul id="crsConnList" class="crs-conn"></ul>
+                    </section>
+
                     <section class="card crs-section" aria-labelledby="crsRules">
                         <h3 id="crsRules" class="lx-title">Assessments and completion</h3>
                         <ul class="crs-list">
@@ -314,6 +332,36 @@ const NexoraCourses = (() => {
                     </section>
                 </aside>
             </div>`;
+    }
+
+    // Lessons here that lessons of other courses take further (related edges of the graph).
+    async function loadConnections(courseId) {
+        try {
+            const graph = await api(`/api/v1/graph?course=${encodeURIComponent(courseId)}`);
+            if (!state.course || state.course.id !== courseId) {
+                return;
+            }
+            const nodes = {};
+            graph.nodes.forEach(n => { nodes[n.id] = n; });
+            const links = graph.edges.filter(e => e.kind === "related").map(e => {
+                const here = nodes[e.from].course_id === courseId ? nodes[e.from] : nodes[e.to];
+                const there = here === nodes[e.from] ? nodes[e.to] : nodes[e.from];
+                return { here, there, score: e.score, shared: e.shared || [] };
+            }).sort((a, b) => b.score - a.score).slice(0, 6);
+            const box = $("crsConnections");
+            if (!box || !links.length) {
+                return;
+            }
+            $("crsConnList").innerHTML = links.map(l => `
+                <li><span class="crs-conn-here">${esc(l.here.title)}</span>
+                    <span class="crs-conn-arrow" aria-hidden="true">↔</span>
+                    <a href="${courseHref(l.there.course_id)}">${esc(l.there.title)}</a>
+                    <span class="crs-muted">${esc(l.there.course_title)}${l.shared.length ? ` · ${esc(l.shared.join(", "))}` : ""}</span></li>`).join("");
+            box.hidden = false;
+        }
+        catch (error) {
+            // connections are extra: the course page stays as it is
+        }
     }
 
     function statusMark(status) {
@@ -373,10 +421,17 @@ const NexoraCourses = (() => {
                             </div>
                         </li>`).join("")}
                         <li class="crs-lesson crs-module-assessment">
-                            <span class="crs-lesson-title">Module assessment</span>
-                            <span class="crs-lesson-min">${ma.questions} questions · pass ${ma.pass_percent}%${assessment && state.progress.enrolled
-                                ? ` · ${esc(ASSESSMENT_STATES[assessment.status] || assessment.status)}${assessment.best_percent !== null && assessment.best_percent !== undefined
-                                    ? ` (best ${assessment.best_percent}%)` : ""}` : ""}</span>
+                            <div class="crs-lesson-head">
+                                <span class="crs-lesson-title">Module assessment</span>
+                                <span class="crs-lesson-min">${ma.questions} questions · pass ${ma.pass_percent}%${assessment && state.progress.enrolled
+                                    ? ` · ${esc(ASSESSMENT_STATES[assessment.status] || assessment.status)}${assessment.best_percent !== null && assessment.best_percent !== undefined
+                                        ? ` (best ${assessment.best_percent}%)` : ""}` : ""}</span>
+                            </div>
+                            ${assessment && state.progress.enrolled && assessment.status === "available" ? `
+                            <div class="crs-lesson-actions">
+                                <a class="btn-small" href="${assessmentHref(state.course.id, m.id)}">${assessment.attempts
+                                    ? "Take a new attempt" : "Take the assessment"}</a>
+                            </div>` : ""}
                         </li>
                     </ol>
                 </div>
@@ -402,7 +457,11 @@ const NexoraCourses = (() => {
             ? `<button type="button" class="btn-primary" data-crs="${next.action === "continue" ? "open" : "start"}"
                    data-module="${esc(next.module_id)}" data-lesson="${esc(next.lesson_id)}">
                    ${next.action === "continue" ? "Continue" : "Start"}: ${esc(next.title)}</button>`
-            : "";
+            : next.kind === "module_assessment"
+                ? `<a class="btn-primary" href="${assessmentHref(c.id, next.module_id)}">Take the module assessment</a>`
+                : next.kind === "final_assessment"
+                    ? `<a class="btn-primary" href="${assessmentHref(c.id)}">Take the final assessment</a>`
+                    : "";
         return `
             <div class="crs-progress">
                 <div class="crs-progress-head">
@@ -648,12 +707,41 @@ const NexoraCourses = (() => {
             </li>`;
     }
 
+    const REC_LABELS = {
+        revise: "Revise", assessment: "Assessment", final: "Final assessment", continue: "Continue",
+        explore: "Explore", start_course: "Start a course"
+    };
+
+    function recItem(rec) {
+        return `
+            <li class="rec-item rec-${esc(rec.kind)}">
+                <span class="rec-kind">${esc(REC_LABELS[rec.kind] || rec.kind)}</span>
+                <div class="rec-text">
+                    <a class="rec-title" href="${esc(rec.href)}">${esc(rec.title)}</a>
+                    ${rec.course && rec.kind !== "start_course" ? `<span class="crs-muted">${esc(rec.course)}</span>` : ""}
+                    <p>${esc(rec.reason)}</p>
+                </div>
+            </li>`;
+    }
+
+    async function loadRecommendations(section, list, limit) {
+        try {
+            const body = await api(`/api/v1/me/recommendations?limit=${limit}&log=1`);
+            $(list).innerHTML = body.recommendations.map(recItem).join("");
+            $(section).hidden = !body.recommendations.length;
+        }
+        catch (error) {
+            $(section).hidden = true;
+        }
+    }
+
     async function myCourses() {
         return (await api("/api/v1/me/courses")).courses;
     }
 
     async function loadMyLearning() {
         const box = $("myCourses");
+        loadRecommendations("myRecs", "myRecsList", 6);
         try {
             const mine = await myCourses();
             box.innerHTML = mine.length

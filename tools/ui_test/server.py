@@ -107,6 +107,15 @@ if fake_quiz:
 
     nexora.quiz_engine.create = create
 
+    # course assessments (course_assessments.py) are written by the same fake writer
+    import course_assessments  # noqa: E402
+    real_start = course_assessments.start
+
+    def start_assessment(learner, course_id, kind, module_id, llm_factory, nli_factory):
+        return real_start(learner, course_id, kind, module_id, lambda: writer, lambda: None)
+
+    course_assessments.start = start_assessment
+
 if real:
     nexora.warm_up_models()
 

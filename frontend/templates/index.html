@@ -313,6 +313,14 @@
                 </div>
             </div>
 
+            <section id="homeRecs" class="home-section" aria-labelledby="homeRecsTitle" hidden>
+                <div class="home-section-head">
+                    <h3 id="homeRecsTitle" class="home-h3">Recommended for you</h3>
+                    <a class="crs-more" href="#/my-learning">All recommendations →</a>
+                </div>
+                <ul id="homeRecsList" class="rec-list"></ul>
+            </section>
+
             <section id="homeContinue" class="home-section" aria-labelledby="homeContinueTitle" hidden>
                 <div class="home-section-head">
                     <h3 id="homeContinueTitle" class="home-h3">Continue learning</h3>
@@ -400,6 +408,15 @@
 
 
         <!-- =============================================
+             COURSE ASSESSMENT (nexora-assessment.js)
+             ============================================= -->
+
+        <section id="view-assessment" class="view" data-view="assessment" aria-label="Assessment" hidden>
+            <div id="assessmentPage"></div>
+        </section>
+
+
+        <!-- =============================================
              PROFILE (nexora-account.js)
              ============================================= -->
 
@@ -422,6 +439,13 @@
                 <p class="acc-guest-note">You are learning as a guest: your progress is saved in this browser.
                     <button type="button" class="acc-link" data-acc="signup">Sign up</button> to keep it on any browser.</p>
             </div>
+            <section id="myRecs" class="home-section" aria-labelledby="myRecsTitle" hidden>
+                <div class="home-section-head">
+                    <h3 id="myRecsTitle" class="home-h3">What to learn next</h3>
+                    <span class="lx-muted">From your progress, your results and how the topics connect</span>
+                </div>
+                <ul id="myRecsList" class="rec-list"></ul>
+            </section>
             <ul id="myCourses" class="crs-grid"><li class="lx-muted">Loading…</li></ul>
         </section>
 
@@ -1628,6 +1652,7 @@
 <script src="{{ url_for('static', filename='js/nexora-courses.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-account.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-lesson.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-assessment.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-app.js') }}"></script>
 
 </body>

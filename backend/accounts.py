@@ -381,6 +381,11 @@ def merge(src, dst):
             db.execute(f"UPDATE {table} SET student_id = ? WHERE student_id = ?", (dst, src))
         db.execute("UPDATE learning_paths SET student_id = ? WHERE student_id = ?", (dst, src))
         db.execute("UPDATE course_assessment_attempts SET learner_id = ? WHERE learner_id = ?", (dst, src))
+        db.execute("UPDATE course_assessments SET learner_id = ? WHERE learner_id = ?", (dst, src))
+        # what was recommended before (kept once when both learners saw it)
+        db.execute("INSERT OR IGNORE INTO recommendations_shown SELECT ?, rec_key, shown, first_shown, last_shown "
+                   "FROM recommendations_shown WHERE learner_id = ?", (dst, src))
+        db.execute("DELETE FROM recommendations_shown WHERE learner_id = ?", (src,))
 
         # enrollments: the earlier enrollment date; completion is re-derived
         for row in db.execute("SELECT * FROM enrollments WHERE learner_id = ?", (src,)).fetchall():

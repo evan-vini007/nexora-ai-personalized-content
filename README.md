@@ -240,6 +240,8 @@ python tools/ui_test/scenarios.py                  # the pages in headless Chrom
 python tools/ui_test/multilevel_scenarios.py       # the three learning levels in the browser
 python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
 python tools/ui_test/visual_scenarios.py           # every visual format, phone width, visuals on request
+python tools/ui_test/assessment_scenarios.py       # assessments, lesson quiz, recommendations in the browser
+python tools/check_course_assessments.py --final   # course assessments with the real local models
 python tools/check_visuals.py                      # visual formats and timings with the real local model
 python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
 python tools/ui_test/learning_scenarios.py         # quiz, profile, knowledge map in the browser
@@ -319,9 +321,56 @@ quiz results (they could reveal that learner's mistakes).
 Editing a lesson's title or objectives changes its question, so the old
 entry is no longer used.
 
-**My Learning** lists your courses with progress and the current lesson;
-Home shows *Continue learning*. Module and final assessments themselves
-arrive in Phase 7; until then a module stops at "assessment ready".
+**My Learning** lists your courses with progress and the current lesson,
+and *What to learn next*; Home shows *Recommended for you* and *Continue
+learning*.
+
+### Assessments
+
+* **Lesson quiz**: under every course lesson, the same quiz as under any
+  answer (5-8 checked multiple-choice questions, widened with a connected
+  topic when the lesson is too short). Its score also counts for that
+  lesson's mastery.
+* **Module and final assessments** (`backend/course_assessments.py`,
+  page `#/assessment?c=&m=` or `&final=1`). The rules are shown first:
+  questions, pass mark, attempts and wait (final), what it covers. The
+  questions are written for you from the lessons you studied, aligned
+  with the curriculum: for each lesson objective the fact of your lesson
+  that matches it best is asked first, so every objective is covered
+  before any lesson gets a second question. A module assessment spreads
+  over its lessons; the final over every module (each at least once),
+  extra questions going to the lessons you are weakest in. Facts asked in
+  your last two attempts are used last.
+* They go through the quiz checks (validation, duplicates, NLI key check
+  against your lessons, blind re-answer), a few questions per model call,
+  with one replacement round, in the background: the page shows progress,
+  and you can leave and come back. An assessment is **never shortened**:
+  with fewer verified questions than the course's count it is not offered,
+  and it can be prepared again. An unsubmitted assessment is reopened, not
+  re-rolled.
+* **Graded on the server**: the pass, the attempt count and the wait are
+  progress.py's; a score per lesson updates mastery; the result names the
+  lessons to revise and shows each question's explanation.
+
+### Knowledge graph and recommendations
+
+`backend/knowledge_graph.py` builds a graph from every curriculum in
+`data/courses/` (nothing is hand-wired): courses, modules, lessons (with
+objectives, minutes, difficulty and role), concepts (the lessons' topic
+tags) and assessments, linked by *contains*, *prerequisite* (lesson order
+and module requirements), *covers*, *assesses*, *applies* (applied modules
+to the modules they build on) and *related* (lessons of different courses
+with similar titles, objectives and concepts, TF-IDF cosine >= 0.22).
+Difficulty comes from the course level and the module's place in it.
+
+Recommendations are built from the graph and your own records only:
+revise a lesson whose results are below 60% (first when what comes next
+builds on it), an assessment that is ready, the next lesson, a related
+lesson of another course once you mastered one (>= 80%, and within your
+level), or, before any course, courses that need nothing before them.
+Each comes with its reason. Mastered lessons are never recommended, and a
+recommendation shown several times without being acted on moves down.
+The course page lists its lessons' connections to other courses.
 
 ## Guests, accounts and profiles
 
