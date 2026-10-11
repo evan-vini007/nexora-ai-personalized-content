@@ -24,6 +24,16 @@ sys.path.insert(0, os.path.join(ROOT, "backend"))
 
 import app as nexora  # noqa: E402
 
+#   NEXORA_TEST_SINGLE_LEARNER "1": every request is the local learner, as
+#                              before accounts (the scenarios written then
+#                              read server state without the browser's
+#                              cookies); "0": real guests and accounts
+if os.environ.get("NEXORA_TEST_SINGLE_LEARNER") == "1":
+    import config  # noqa: E402
+    import identity  # noqa: E402
+    _real_set_current = identity.set_current
+    identity.set_current = lambda learner_id: _real_set_current(config.LOCAL_STUDENT_ID)
+
 # Test-only switches (never set by the app itself):
 #   NEXORA_TEST_LEVEL_DELAY  seconds to wait before each background level,
 #                            so "preparing" states can be observed

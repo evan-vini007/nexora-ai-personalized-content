@@ -69,9 +69,10 @@ _jobs_lock = threading.Lock()
 
 
 def register(token):
+    import identity
     job_id = uuid.uuid4().hex
     with _jobs_lock:
-        _jobs[job_id] = token
+        _jobs[job_id] = (token, identity.current())     # only its learner may stop it
     return job_id
 
 
@@ -82,9 +83,10 @@ def release(job_id):
 
 def cancel(job_id):
     """Stops a running generation. False if it is not running (any more)."""
+    import identity
     with _jobs_lock:
-        token = _jobs.get(job_id)
-    if token is None:
+        job = _jobs.get(job_id)
+    if job is None or job[1] != identity.current():
         return False
-    token.cancel()
+    job[0].cancel()
     return True

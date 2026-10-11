@@ -30,6 +30,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import config
+import identity
 import courses
 import history
 import learner_store as store
@@ -45,7 +46,7 @@ class ProgressError(Exception):
 
 
 def learner_id():
-    return config.LOCAL_STUDENT_ID
+    return identity.current()
 
 
 def now():

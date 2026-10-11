@@ -10,6 +10,9 @@
 # Storage: one SQLite file (config.HISTORY_PATH). The full result is
 # kept as JSON; the columns next to it are what the history list and
 # search need, so listing never parses the large JSON.
+#
+# Every interaction belongs to one learner (owner, see identity.py): it is
+# listed, opened, updated and deleted only by that learner.
 
 import json
 import os
@@ -20,6 +23,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import config
+import identity
 
 _lock = threading.Lock()
 
@@ -62,6 +66,7 @@ def _connect():
     connection.row_factory = sqlite3.Row
     try:
         connection.executescript(SCHEMA)
+        identity.ensure_owner_column(connection, path, ("interactions",))
         yield connection
         connection.commit()
     finally:
@@ -106,6 +111,7 @@ def save(result):
     record = {
         "id": uuid.uuid4().hex,
         "created_at": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+        "owner": identity.current(),
         **_summary(result),
     }
 
@@ -133,14 +139,14 @@ def update(interaction_id, result):
 
     with _lock, _connect() as connection:
         row = connection.execute(
-            "SELECT created_at FROM interactions WHERE id = ?", (interaction_id,)
+            "SELECT created_at FROM interactions WHERE id = ? AND owner = ?", (interaction_id, identity.current())
         ).fetchone()
         if row is None:
             return False
         stored = {**result, "interaction_id": interaction_id, "created_at": row["created_at"]}
         connection.execute(
-            f"UPDATE interactions SET {', '.join(f'{k} = ?' for k in summary)}, result = ? WHERE id = ?",
-            (*summary.values(), json.dumps(stored, ensure_ascii=False), interaction_id),
+            f"UPDATE interactions SET {', '.join(f'{k} = ?' for k in summary)}, result = ? WHERE id = ? AND owner = ?",
+            (*summary.values(), json.dumps(stored, ensure_ascii=False), interaction_id, identity.current()),
         )
     return True
 
@@ -149,12 +155,12 @@ def list_interactions(query="", limit=MAX_LIST):
     """Newest first; query matches the question text (case-insensitive)."""
 
     limit = max(1, min(int(limit), MAX_LIST))
-    sql = f"SELECT {', '.join(LIST_COLUMNS)} FROM interactions"
-    params = []
+    sql = f"SELECT {', '.join(LIST_COLUMNS)} FROM interactions WHERE owner = ?"
+    params = [identity.current()]
 
     words = query.split()
     if words:
-        sql += " WHERE " + " AND ".join("question LIKE ? ESCAPE '\\'" for _ in words)
+        sql += " AND " + " AND ".join("question LIKE ? ESCAPE '\\'" for _ in words)
         params += [
             "%" + w.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
             for w in words
@@ -165,17 +171,18 @@ def list_interactions(query="", limit=MAX_LIST):
 
     with _lock, _connect() as connection:
         rows = connection.execute(sql, params).fetchall()
-        total = connection.execute("SELECT COUNT(*) FROM interactions").fetchone()[0]
+        total = connection.execute("SELECT COUNT(*) FROM interactions WHERE owner = ?",
+                                   (identity.current(),)).fetchone()[0]
 
     return {"items": [_summary_row(r) for r in rows], "total": total}
 
 
 def get(interaction_id):
-    """The full saved result, or None."""
+    """The full saved result, or None (also when it belongs to another learner)."""
 
     with _lock, _connect() as connection:
         row = connection.execute(
-            "SELECT result FROM interactions WHERE id = ?", (interaction_id,)
+            "SELECT result FROM interactions WHERE id = ? AND owner = ?", (interaction_id, identity.current())
         ).fetchone()
 
     return json.loads(row["result"]) if row else None
@@ -184,10 +191,10 @@ def get(interaction_id):
 def delete(interaction_id):
     with _lock, _connect() as connection:
         return connection.execute(
-            "DELETE FROM interactions WHERE id = ?", (interaction_id,)
+            "DELETE FROM interactions WHERE id = ? AND owner = ?", (interaction_id, identity.current())
         ).rowcount > 0
 
 
 def clear():
     with _lock, _connect() as connection:
-        return connection.execute("DELETE FROM interactions").rowcount
+        return connection.execute("DELETE FROM interactions WHERE owner = ?", (identity.current(),)).rowcount

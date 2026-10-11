@@ -19,7 +19,8 @@ BASE = f"http://127.0.0.1:{os.environ.get('NEXORA_TEST_PORT', '5001')}/"
 def start_server(history_db, real=False, env=None):
     log = open(os.path.join(HERE, "server.log"), "w")
     process = subprocess.Popen([PY, os.path.join(HERE, "server.py"), history_db] + (["real"] if real else []),
-                               stdout=log, stderr=subprocess.STDOUT, env={**os.environ, **(env or {})})
+                               stdout=log, stderr=subprocess.STDOUT,
+                               env={"NEXORA_TEST_SINGLE_LEARNER": "1", **os.environ, **(env or {})})
     for _ in range(300):
         try:
             urllib.request.urlopen(BASE + "health", timeout=2)

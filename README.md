@@ -301,6 +301,61 @@ later). `backend/progress.py` derives everything from records in
 Home shows *Continue learning*. Module and final assessments themselves
 arrive in Phase 7; until then a module stops at "assessment ready".
 
+## Guests, accounts and profiles
+
+No one has to sign up. The first visit of a browser gets a **guest**
+learner (a random id in a signed, HttpOnly, SameSite=Lax session cookie):
+answers, quizzes, learning paths and course progress are saved under it in
+that browser. **Log in / Sign up** at the top right creates an account
+(`backend/accounts.py`), so the same learning is there on any browser using
+this installation; certificates (later phase) require one.
+
+* **Passwords** are hashed with scrypt (werkzeug) and never stored or
+  logged in plain text; at least 10 characters, not a common or trivial
+  password. **Sessions** are random tokens of which only the SHA-256 is
+  stored: logging out deletes the token, changing the password ends every
+  other session. **Recovery**: there is no e-mail server, so sign-up shows
+  eight one-time recovery codes (stored hashed) to reset a forgotten
+  password; new codes can be made from the profile.
+* **Limits**: five failed log-ins or recovery attempts per username per 15
+  minutes (twenty per address); the error never says whether the username
+  or the password was wrong. A state-changing request that carries the
+  session cookie from another site is refused (the public API without the
+  cookie stays usable from other origins).
+* **Every record belongs to one learner** (`backend/identity.py`): answers
+  and quizzes (an `owner` column in `history.db`), learning paths, course
+  progress, assessments and mastery (keyed by learner in `learners.db`).
+  Another learner's records answer 404, and the PS4 student API answers 403
+  for another app learner (the synthetic demo learners stay open). Work on
+  a background thread keeps the identity of the request that started it;
+  only that learner can stop a running generation.
+* **Moving learning into an account**: after signing up or logging in,
+  NEXORA offers to move the guest's learning into the account, and - once
+  for the whole installation - the learning saved before accounts existed.
+  Nothing moves unless chosen; when a course is in both, its progress is
+  combined (the better state of each lesson) after confirmation; mastery
+  is recomputed from the moved evidence, never copied.
+* **Profile** (`#/profile`, `GET /api/v1/me/profile`): name, avatar and time
+  zone (editable), password and recovery codes, courses in progress and
+  completed, assessment and quiz history, topic strengths, areas to revise,
+  recent activity and the next action - all from stored records.
+
+The session signing key is `NEXORA_SECRET_KEY`, or a random key created
+once in `data/secret.key`. Set `NEXORA_HTTPS=1` when serving over HTTPS to
+mark the cookie Secure.
+
+| Endpoint | |
+|---|---|
+| `GET /api/v1/auth/me` | guest or account; for an account, what can be imported |
+| `POST /api/v1/auth/signup` | `{username, password, display_name, timezone?}` → logged in, recovery codes (shown once) |
+| `POST /api/v1/auth/login` · `/logout` | log in / out (401 on wrong credentials, 429 when limited) |
+| `POST /api/v1/auth/password` | `{current_password, new_password}`; other sessions end |
+| `POST /api/v1/auth/recover` | `{username, recovery_code, new_password}`; the code works once |
+| `POST /api/v1/auth/recovery-codes` | `{password}` → new codes |
+| `PUT /api/v1/auth/profile` | `{display_name?, avatar?, timezone?}` |
+| `GET` / `POST /api/v1/auth/import` | what can be moved; `{sources: ["guest", "local"], confirm?}` (409 asks to confirm combined courses) |
+| `GET /api/v1/me/profile` | the profile page data |
+
 ## Learning loop: profile, quizzes, knowledge map
 
 Under every answer, **Test your understanding** writes a multiple-choice

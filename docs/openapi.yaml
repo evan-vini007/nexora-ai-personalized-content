@@ -263,6 +263,82 @@ paths:
       responses:
         "200": {description: "The course progress, with changed: false when it was already completed"}
         "409": {description: "Not studied, locked or not enrolled (reason)"}
+  /api/v1/auth/me:
+    get:
+      summary: The current learner (guest or account) and, for an account, the data it may import
+      responses:
+        "200": {description: "{authenticated, kind: guest|user, user, import | guest_has_data}"}
+  /api/v1/auth/signup:
+    post:
+      summary: Create an account and log in; returns eight one-time recovery codes once
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [username, password]
+              properties:
+                username: {type: string, pattern: "^[A-Za-z0-9_.-]{3,32}$"}
+                password: {type: string, minLength: 10, maxLength: 200}
+                display_name: {type: string, maxLength: 60}
+                timezone: {type: string, description: IANA time zone}
+      responses:
+        "201": {description: Logged in; recovery_codes}
+        "400": {description: "Invalid field (field names it)"}
+        "409": {description: Username taken}
+  /api/v1/auth/login:
+    post:
+      summary: Log in
+      responses:
+        "200": {description: Logged in}
+        "401": {description: The username or password is not right}
+        "429": {description: Too many attempts}
+  /api/v1/auth/logout:
+    post:
+      summary: Log out (the session token is deleted)
+      responses:
+        "200": {description: Logged out}
+  /api/v1/auth/password:
+    post:
+      summary: Change the password; every other session ends
+      responses:
+        "200": {description: Changed}
+        "401": {description: Not logged in or the current password is wrong}
+  /api/v1/auth/recover:
+    post:
+      summary: Reset a forgotten password with a one-time recovery code, and log in
+      responses:
+        "200": {description: Reset; recovery_codes_left}
+        "401": {description: The username and recovery code do not match}
+        "429": {description: Too many attempts}
+  /api/v1/auth/recovery-codes:
+    post:
+      summary: Replace the recovery codes (password required)
+      responses:
+        "200": {description: The new codes, shown once}
+  /api/v1/auth/profile:
+    put:
+      summary: Edit the display name, avatar or time zone
+      responses:
+        "200": {description: Saved}
+        "400": {description: Invalid value}
+        "401": {description: Not logged in}
+  /api/v1/auth/import:
+    get:
+      summary: The guest and pre-account learning this account may import, with conflicts
+      responses:
+        "200": {description: "{sources}"}
+    post:
+      summary: Move guest and/or pre-account learning into the account
+      responses:
+        "200": {description: Moved}
+        "409": {description: Nothing to import, or courses in both need confirm true}
+  /api/v1/me/profile:
+    get:
+      summary: The profile page data (account or guest), from stored records only
+      responses:
+        "200": {description: "{user, courses, assessments, topics, revision, activity, next_action}"}
   /api/v1/me/courses:
     get:
       summary: The current learner's enrolled courses, most recently active first

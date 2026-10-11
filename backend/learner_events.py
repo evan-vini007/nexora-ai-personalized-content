@@ -17,6 +17,7 @@
 # quiz id), so it is counted once.
 
 import config
+import identity
 import content_index
 import learner_store as store
 import learning
@@ -24,7 +25,7 @@ import mastery
 
 
 def _student():
-    return config.LOCAL_STUDENT_ID
+    return identity.current()
 
 
 def topic_for(name, question="", subject=None):

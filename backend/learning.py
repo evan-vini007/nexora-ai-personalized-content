@@ -40,6 +40,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import config
+import identity
 
 _lock = threading.Lock()
 
@@ -103,6 +104,7 @@ def _connect():
     connection.row_factory = sqlite3.Row
     try:
         connection.executescript(SCHEMA)
+        identity.ensure_owner_column(connection, path, ("study_events", "quizzes", "quiz_attempts"))
         yield connection
         connection.commit()
     finally:
@@ -194,6 +196,7 @@ def record_study(body):
     preferences = body.get("preferences") or {}
     row = {
         "id": uuid.uuid4().hex,
+        "owner": identity.current(),
         "created_at": body.get("created_at") or now(),
         "interaction_id": body.get("interaction_id"),
         "topic_key": key,
@@ -219,9 +222,9 @@ def save_quiz(quiz):
 
     with _lock, _connect() as connection:
         connection.execute(
-            "INSERT INTO quizzes (id, created_at, interaction_id, level, topic_key, topic, "
-            "domain, area, quiz) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
-            (quiz["id"], quiz["created_at"], quiz.get("interaction_id"), quiz.get("level"),
+            "INSERT INTO quizzes (id, owner, created_at, interaction_id, level, topic_key, topic, "
+            "domain, area, quiz) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (quiz["id"], identity.current(), quiz["created_at"], quiz.get("interaction_id"), quiz.get("level"),
              quiz["topic_key"], quiz["topic"], quiz.get("domain"), quiz.get("area"),
              json.dumps(quiz, ensure_ascii=False)),
         )
@@ -231,9 +234,11 @@ def get_quiz(quiz_id):
     """(quiz, attempt result or None), or (None, None)."""
 
     with _lock, _connect() as connection:
-        row = connection.execute("SELECT quiz FROM quizzes WHERE id = ?", (quiz_id,)).fetchone()
+        row = connection.execute("SELECT quiz FROM quizzes WHERE id = ? AND owner = ?",
+                                 (quiz_id, identity.current())).fetchone()
         attempt = connection.execute(
-            "SELECT result FROM quiz_attempts WHERE quiz_id = ?", (quiz_id,)).fetchone()
+            "SELECT result FROM quiz_attempts WHERE quiz_id = ? AND owner = ?",
+            (quiz_id, identity.current())).fetchone()
 
     if row is None:
         return None, None
@@ -246,8 +251,8 @@ def latest_quiz(interaction_id, level):
 
     with _lock, _connect() as connection:
         row = connection.execute(
-            "SELECT id FROM quizzes WHERE interaction_id = ? AND level = ? "
-            "ORDER BY created_at DESC, rowid DESC LIMIT 1", (interaction_id, level)).fetchone()
+            "SELECT id FROM quizzes WHERE interaction_id = ? AND level = ? AND owner = ? "
+            "ORDER BY created_at DESC, rowid DESC LIMIT 1", (interaction_id, level, identity.current())).fetchone()
     return row["id"] if row else None
 
 
@@ -260,8 +265,8 @@ def recent_questions(key, limit=16):
 
     with _lock, _connect() as connection:
         rows = connection.execute(
-            "SELECT id, quiz FROM quizzes WHERE topic_key = ? ORDER BY created_at DESC LIMIT 3",
-            (key,)).fetchall()
+            "SELECT id, quiz FROM quizzes WHERE topic_key = ? AND owner = ? ORDER BY created_at DESC LIMIT 3",
+            (key, identity.current())).fetchall()
     asked = []
     for row in rows:
         for question in (_loads(row["quiz"], {}).get("questions") or []):
@@ -278,7 +283,8 @@ def recent_quizzes_for_path(path_id, kind, limit=3):
 
     with _lock, _connect() as connection:
         rows = connection.execute(
-            "SELECT id, quiz FROM quizzes WHERE interaction_id IS NULL ORDER BY created_at DESC LIMIT 50"
+            "SELECT id, quiz FROM quizzes WHERE interaction_id IS NULL AND owner = ? "
+            "ORDER BY created_at DESC LIMIT 50", (identity.current(),)
         ).fetchall()
     found = []
     for row in rows:
@@ -306,9 +312,9 @@ def save_attempt(quiz, result):
     with _lock, _connect() as connection:
         try:
             connection.execute(
-                "INSERT INTO quiz_attempts (quiz_id, submitted_at, topic_key, level, correct, "
-                "total, result) VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (quiz["id"], result["submitted_at"], quiz["topic_key"], quiz.get("level"),
+                "INSERT INTO quiz_attempts (quiz_id, owner, submitted_at, topic_key, level, correct, "
+                "total, result) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (quiz["id"], identity.current(), result["submitted_at"], quiz["topic_key"], quiz.get("level"),
                  result["correct"], result["total"], json.dumps(result, ensure_ascii=False)),
             )
         except sqlite3.IntegrityError:
@@ -321,7 +327,7 @@ def reset():
     """Deletes all learning data (not the answer history)."""
 
     with _lock, _connect() as connection:
-        counts = {table: connection.execute(f"DELETE FROM {table}").rowcount
+        counts = {table: connection.execute(f"DELETE FROM {table} WHERE owner = ?", (identity.current(),)).rowcount
                   for table in ("quiz_attempts", "quizzes", "study_events")}
     return counts
 
@@ -332,13 +338,14 @@ def reset():
 
 def _load():
     with _lock, _connect() as connection:
+        me = (identity.current(),)
         studies = [dict(r) for r in connection.execute(
-            "SELECT * FROM study_events ORDER BY created_at, rowid")]
+            "SELECT * FROM study_events WHERE owner = ? ORDER BY created_at, rowid", me)]
         quizzes = {r["id"]: dict(r) for r in connection.execute(
             "SELECT id, created_at, interaction_id, level, topic_key, topic, domain, area, quiz "
-            "FROM quizzes ORDER BY created_at, rowid")}
+            "FROM quizzes WHERE owner = ? ORDER BY created_at, rowid", me)}
         attempts = [dict(r) for r in connection.execute(
-            "SELECT * FROM quiz_attempts ORDER BY submitted_at, rowid")]
+            "SELECT * FROM quiz_attempts WHERE owner = ? ORDER BY submitted_at, rowid", me)]
     for attempt in attempts:
         attempt["result"] = _loads(attempt["result"], {})
     return studies, quizzes, attempts

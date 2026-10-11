@@ -38,6 +38,7 @@ import config
 import evidence
 import history
 import connect as topic_connect
+import identity
 import learning
 import multilevel
 import paths
@@ -81,6 +82,10 @@ from api_v1 import api as api_v1  # noqa: E402
 import learner_events  # noqa: E402
 
 app.register_blueprint(api_v1)
+
+# Accounts, guest sessions and the identity of every request (accounts.py)
+import accounts  # noqa: E402
+accounts.init_app(app)
 
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 
@@ -793,7 +798,9 @@ def generate_stream():
             cancellation.release(job_id)
             events.put(None)
 
-    threading.Thread(target=run, name="generation", daemon=True).start()
+    # the requester's identity goes with the work: levels finishing after the
+    # request returned are saved to the same learner
+    identity.start_thread(run, name="generation")
 
     def stream():
         finished = False
@@ -948,7 +955,7 @@ def learning_quiz_create():
         llm_new_request()
         backend = get_backend()
         # too few facts in this answer: one combined quiz with its connected topic
-        connector = topic_connect.make_connector(interaction, level, config.LOCAL_STUDENT_ID, backend)
+        connector = topic_connect.make_connector(interaction, level, identity.current(), backend)
         made = quiz_engine.create(interaction, level, backend, get_nli(), connect=connector)
         return jsonify(_quiz_payload(made, None)), 201
     except quiz_engine.QuizError as e:
@@ -1008,9 +1015,9 @@ def learning_quiz_submit(quiz_id):
         found, _ = learning.get_quiz(quiz_id)
         if found.get("path_id"):
             # a path assessment: a score per path topic, then the path again
-            paths.record_assessment(found["path_id"], config.LOCAL_STUDENT_ID,
+            paths.record_assessment(found["path_id"], identity.current(),
                                     quiz_engine.per_topic_scores(found, result), f"quiz:{quiz_id}")
-            result["path"] = paths.view(paths.get_path(found["path_id"]), config.LOCAL_STUDENT_ID)
+            result["path"] = paths.view(paths.get_path(found["path_id"]), identity.current())
             result["mastery_update"] = None
         else:
             result["mastery_update"] = learner_events.record_quiz(found, result)
@@ -1024,19 +1031,19 @@ def learning_quiz_submit(quiz_id):
                          "second": second.get("topic_id")}
                 scores = {roles[role]: score for role, score in
                           quiz_engine.per_topic_scores(found, result).items() if roles.get(role)}
-                paths.record_assessment(combined["path_id"], config.LOCAL_STUDENT_ID, scores, f"quiz:{quiz_id}")
+                paths.record_assessment(combined["path_id"], identity.current(), scores, f"quiz:{quiz_id}")
                 for role, info in (("second", second), ("connected", combined["connected"])):
                     if roles[role]:
                         paths.save_lesson(combined["path_id"], roles[role], info.get("lesson") or "",
                                           info.get("source"))
                         paths.mark_learned(combined["path_id"], roles[role], None, found.get("level"))
                 path = paths.get_path(combined["path_id"])
-                result["path"] = paths.view(path, config.LOCAL_STUDENT_ID, roles["connected"]) if path else None
+                result["path"] = paths.view(path, identity.current(), roles["connected"]) if path else None
             else:
                 mapped = _path_topic_of_interaction(found.get("interaction_id"))
                 if mapped and result.get("total"):
                     # the answer's quiz is also evidence on its learning-path topic
-                    paths.record_assessment(mapped[0], config.LOCAL_STUDENT_ID,
+                    paths.record_assessment(mapped[0], identity.current(),
                                             {mapped[1]: (result["correct"], result["total"])}, f"quiz:{quiz_id}")
                 result["path"] = _path_of_interaction(found.get("interaction_id"))
     except Exception as e:  # noqa: BLE001 - the graded result is still returned
@@ -1072,7 +1079,7 @@ def _path_of_interaction(interaction_id):
 
     mapped = _path_topic_of_interaction(interaction_id)
     path = paths.get_path(mapped[0]) if mapped else None
-    return paths.view(path, config.LOCAL_STUDENT_ID, mapped[1]) if path else None
+    return paths.view(path, identity.current(), mapped[1]) if path else None
 
 
 @app.route("/learning/path", methods=["POST"])
@@ -1087,7 +1094,7 @@ def learning_path_for_answer():
         return jsonify({"status": "success", "path": existing})
     llm_new_request()
     try:
-        view = paths.path_for_interaction(interaction, config.LOCAL_STUDENT_ID, get_backend(),
+        view = paths.path_for_interaction(interaction, identity.current(), get_backend(),
                                           explicit={"path_id": data.get("path_id"),
                                                     "topic_id": data.get("topic_id")})
     except paths.PathUnavailable as e:
@@ -1100,7 +1107,7 @@ def learning_path_for_answer():
 
 @app.route("/learning/paths", methods=["GET"])
 def learning_paths():
-    return jsonify({"status": "success", "paths": paths.overview(config.LOCAL_STUDENT_ID)})
+    return jsonify({"status": "success", "paths": paths.overview(identity.current())})
 
 
 @app.route("/learning/paths/<path_id>", methods=["GET"])
@@ -1108,7 +1115,7 @@ def learning_path_get(path_id):
     path = paths.get_path(path_id)
     if path is None:
         return error_response("This learning path no longer exists.", 404)
-    return jsonify({"status": "success", "path": paths.view(path, config.LOCAL_STUDENT_ID)})
+    return jsonify({"status": "success", "path": paths.view(path, identity.current())})
 
 
 def _lessons(view):
@@ -1143,7 +1150,7 @@ def learning_path_assessment(path_id):
     path = paths.get_path(path_id)
     if path is None:
         return error_response("This learning path no longer exists.", 404)
-    view = paths.view(path, config.LOCAL_STUDENT_ID)
+    view = paths.view(path, identity.current())
     milestone = next((m for m in view["milestones"] if m["key"] == kind), None)
     if milestone is None:
         return error_response("Unknown assessment.", 400)
@@ -1162,7 +1169,7 @@ def learning_path_assessment(path_id):
     try:
         made = quiz_engine.create_assessment(
             view, kind, _lessons(view), get_backend(), get_nli(),
-            level=(paths.store.get_student(config.LOCAL_STUDENT_ID) or {}).get("level") or "intermediate",
+            level=(paths.store.get_student(identity.current()) or {}).get("level") or "intermediate",
             recent=learning.recent_questions(learning.topic_key(view["subject"])))
         return jsonify(_quiz_payload(made, None)), 201
     except quiz_engine.QuizError as e:

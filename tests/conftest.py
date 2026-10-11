@@ -31,3 +31,31 @@ os.environ["NEXORA_KNOWLEDGE_DIR"] = _TEST_KNOWLEDGE
 os.environ["NEXORA_INDEX_PATH"] = os.path.join(_TEST_DIR, "index", "nexora.db")
 os.environ["NEXORA_HISTORY_PATH"] = os.path.join(_TEST_DIR, "history.db")
 os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(_TEST_DIR, "learners.db")
+
+
+# ------------------------------------------------------------
+# WHO THE TEST CLIENT IS
+# ------------------------------------------------------------
+# Tests written before accounts save data outside a request (as the local
+# learner) and read it through the test client. Their requests run as the
+# local learner too. Tests marked real_identity get the real behaviour:
+# a guest per browser session, accounts and owner checks (Phase 4).
+
+import pytest  # noqa: E402
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "real_identity: requests get real guest/account identities")
+
+
+@pytest.fixture(autouse=True)
+def _requests_as_local_learner(request, monkeypatch):
+    if request.node.get_closest_marker("real_identity"):
+        yield
+        return
+    import config as nexora_config
+    import identity
+
+    real = identity.set_current
+    monkeypatch.setattr(identity, "set_current", lambda learner_id: real(nexora_config.LOCAL_STUDENT_ID))
+    yield

@@ -22,6 +22,7 @@ const NexoraApp = (() => {
         courses: "Explore Courses",
         course: "Course",
         "my-learning": "My Learning",
+        profile: "Profile",
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
@@ -261,6 +262,9 @@ const NexoraApp = (() => {
 
         if (["home", "courses", "course", "my-learning"].includes(view)) {
             NexoraCourses.show(view, params);
+        }
+        else if (view === "profile") {
+            NexoraAccount.loadProfile();
         }
         else if (view === "history") {
             loadHistoryPage();

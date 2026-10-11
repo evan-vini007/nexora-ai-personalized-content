@@ -27,6 +27,7 @@ from flask import Blueprint, jsonify, request
 
 import config
 import courses
+import identity
 import evidence
 import progress
 import learner_store as store
@@ -46,6 +47,22 @@ def error(message, status=400):
     return jsonify({"error": message}), status
 
 
+class Forbidden(Exception):
+    pass
+
+
+def guard_student(student_id):
+    """
+    A learner of this app (account, guest or the pre-account data on this
+    computer) is readable and writable only by that learner; the synthetic
+    and imported demo learners of PS4 stay open to the API.
+    """
+
+    if identity.is_account_learner(student_id) and student_id != identity.current():
+        raise Forbidden()
+    return student_id
+
+
 def body():
     data = request.get_json(silent=True)
     if not isinstance(data, dict):
@@ -56,6 +73,11 @@ def body():
 @api.errorhandler(ValueError)
 def bad_request(exc):
     return error(str(exc), 400)
+
+
+@api.errorhandler(Forbidden)
+def forbidden(exc):
+    return error("That learner's data belongs to someone else.", 403)
 
 
 @api.route("/health", methods=["GET"])
@@ -139,6 +161,7 @@ def recommend():
     student_id = str(data.get("student_id") or "").strip()
     if not student_id:
         return error("student_id is required.")
+    guard_student(student_id)
     try:
         top_k = int(data.get("top_k", 5))
     except (TypeError, ValueError):
@@ -158,22 +181,26 @@ def recommend():
 @api.route("/students", methods=["GET"])
 def students():
     """Learners in the store (ids and where their data comes from), for choosing one."""
+    me = identity.current()
     with store.connect() as db:
         rows = db.execute("SELECT student_id, source, level FROM students ORDER BY "
                           "CASE WHEN student_id = ? THEN 0 WHEN student_id LIKE 'demo-%' THEN 1 ELSE 2 END, "
-                          "student_id LIMIT 500", (config.LOCAL_STUDENT_ID,)).fetchall()
-    return jsonify({"local_student_id": config.LOCAL_STUDENT_ID,
-                    "students": [dict(r) for r in rows]})
+                          "student_id LIMIT 500", (me,)).fetchall()
+    # the other app learners (accounts, guests) are never listed
+    visible = [dict(r) for r in rows if r["student_id"] == me or not identity.is_account_learner(r["student_id"])]
+    return jsonify({"local_student_id": me, "students": visible})
 
 
 @api.route("/students/<student_id>/mastery", methods=["GET"])
 def student_mastery(student_id):
+    guard_student(student_id)
     store.ensure_catalog()
     return jsonify(recommender.student_mastery(student_id))
 
 
 @api.route("/students/<student_id>", methods=["PUT"])
 def put_student(student_id):
+    guard_student(student_id)
     data = body()
     store.upsert_student(student_id, **{k: data.get(k) for k in store.STUDENT_FIELDS if k != "source"})
     mastery.refresh(student_id)
@@ -182,6 +209,7 @@ def put_student(student_id):
 
 @api.route("/students/<student_id>/assessments", methods=["POST"])
 def post_assessment(student_id):
+    guard_student(student_id)
     data = body()
     store.ensure_catalog()
     topic_id = data.get("topic_id")
@@ -210,6 +238,7 @@ def post_assessment(student_id):
 
 @api.route("/students/<student_id>/engagement", methods=["POST"])
 def post_engagement(student_id):
+    guard_student(student_id)
     data = body()
     store.ensure_catalog()
     content_id = data.get("content_id")
@@ -294,5 +323,77 @@ def my_courses():
     return jsonify({"courses": progress.my_courses(progress.learner_id())})
 
 
+@api.route("/me/profile", methods=["GET"])
+def my_profile():
+    """
+    The learner's profile page, from real records only: account (or
+    guest), courses and their progress, assessment history, topic
+    strengths and areas to revise, recent activity and the next action.
+    """
+
+    import accounts
+    import learning
+    import paths
+    courses.ensure_synced()
+    me = identity.current()
+    mine = progress.my_courses(me)
+    titles = {c["id"]: c["title"] for c in courses.list_courses()}
+
+    with store.connect() as db:
+        attempts = [dict(r) for r in db.execute(
+            "SELECT * FROM course_assessment_attempts WHERE learner_id = ? ORDER BY submitted_at DESC LIMIT 20",
+            (me,))]
+        lessons = [dict(r) for r in db.execute(
+            "SELECT course_id, module_id, lesson_id, completed_at FROM lesson_progress WHERE learner_id = ? "
+            "AND status = 'completed' ORDER BY completed_at DESC LIMIT 8", (me,))]
+    snapshot = learning.snapshot()
+    profile = snapshot["profile"]
+
+    lesson_titles = {}
+    for row in lessons:
+        course = courses.get_course(row["course_id"]) or {"modules_detail": []}
+        for module in course["modules_detail"]:
+            for lesson in module["lessons"]:
+                lesson_titles[(row["course_id"], module["id"], lesson["id"])] = lesson["title"]
+
+    weak_paths = [{"topic": t["name"], "subject": v["subject"], "mastery": t["mastery"]}
+                  for v in paths.overview(me) for t in v["topics"] if t["weak"]]
+    quizzes = [a for a in profile["recent_activity"] if a["kind"] == "quiz"]
+    activity = ([{"kind": "lesson", "at": r["completed_at"], "course": titles.get(r["course_id"], r["course_id"]),
+                  "text": lesson_titles.get((r["course_id"], r["module_id"], r["lesson_id"]), r["lesson_id"])}
+                 for r in lessons]
+                + [{"kind": a["kind"], "at": a["at"], "text": a.get("text") or a.get("topic"),
+                    "topic": a.get("topic"), "correct": a.get("correct"), "total": a.get("total")}
+                   for a in profile["recent_activity"]])
+    activity.sort(key=lambda a: a["at"] or "", reverse=True)
+
+    active = next((c for c in mine if not c["completed"]), None)
+    if active:
+        next_action = {"kind": "course", "course_id": active["course_id"], "title": active["title"],
+                       "next": active["next"], "reason": active["next"].get("reason")}
+    elif snapshot["recommendations"]:
+        next_action = {"kind": "topic", **snapshot["recommendations"][0]}
+    else:
+        next_action = {"kind": "explore", "reason": "Pick a course, or ask the AI tutor about anything."}
+
+    return jsonify({
+        **accounts.me_payload(),
+        "courses": {"in_progress": [c for c in mine if not c["completed"]],
+                    "completed": [c for c in mine if c["completed"]]},
+        "assessments": {
+            "course": [{**a, "course": titles.get(a["course_id"], a["course_id"])} for a in attempts],
+            "quizzes": quizzes,
+            "accuracy": profile["accuracy"], "answers": profile["answers"],
+        },
+        "topics": {"strong": profile["strong"], "developing": profile["developing"],
+                   "needs_practice": profile["needs_practice"], "untested": profile["untested"]},
+        "revision": {"topics": profile["needs_practice"], "path_topics": weak_paths,
+                     "repeated_mistakes": profile["repeated_mistakes"]},
+        "activity": activity[:10],
+        "next_action": next_action,
+        "has_learning": bool(mine or profile["has_data"] or weak_paths),
+    })
+
+
 def local_student_id():
-    return config.LOCAL_STUDENT_ID
+    return identity.current()
