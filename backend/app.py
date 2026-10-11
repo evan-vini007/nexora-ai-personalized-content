@@ -38,6 +38,7 @@ import config
 import evidence
 import history
 import connect as topic_connect
+from visuals import build_visual
 import identity
 import learning
 import multilevel
@@ -1050,6 +1051,45 @@ def learning_quiz_submit(quiz_id):
         print("LEARNER STORE ERROR:", str(e))
         result["mastery_update"] = None
     return jsonify({"status": "success", "result": result})
+
+
+# ============================================================
+# VISUAL EXPLANATIONS ON DEMAND
+# ============================================================
+#   POST /visuals {interaction_id, level}
+#        the visual of one level of a saved answer (visuals.py), drawn
+#        from the answer as it was saved - nothing is regenerated - and
+#        saved with it; a second request returns the saved one
+
+@app.route("/visuals", methods=["POST"])
+def visual_for_answer():
+    data = request.get_json(silent=True) or {}
+    interaction_id = str(data.get("interaction_id") or "")
+    item = history.get(interaction_id) if interaction_id else None
+    if item is None:
+        return error_response("This answer is not in your history.", 404)
+    level = str(data.get("level") or "")
+    variants = item.get("variants") or {}
+    variant = variants.get(level) if variants else item
+    if variants and (not variant or variant.get("status") != "ready"):
+        return error_response("That level of the answer is not ready.", 409)
+    content = (variant.get("content") or {}).get("content") if isinstance(variant.get("content"), dict) \
+        else variant.get("content")
+    if not str(content or "").strip() or (variant.get("content") or {}).get("knowledge_available") is False:
+        return error_response("There is no explanation to draw.", 422)
+    existing = variant.get("diagram")
+    if existing and existing.get("available"):
+        return jsonify({"status": "success", "diagram": existing, "saved": True})
+
+    llm_new_request()
+    understanding = item.get("understanding") or {}
+    built = build_visual(str(content), str(item.get("topic") or ""), subject=understanding.get("subject", ""),
+                         understanding=understanding, llm=get_backend())
+    variant["diagram"] = built
+    if not variants or item.get("selected_level") == level:
+        item["diagram"] = built
+    history.update(interaction_id, item)
+    return jsonify({"status": "success", "diagram": built, "saved": False})
 
 
 # ============================================================

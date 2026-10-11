@@ -86,6 +86,10 @@ LEARNERS_PATH = _env("NEXORA_LEARNERS_PATH", os.path.join(ROOT_DIR, "data", "lea
 # The content catalog loaded into an empty learner store.
 CATALOG_PATH = _env("NEXORA_CATALOG_PATH", os.path.join(ROOT_DIR, "data", "catalog", "catalog.json"))
 
+# Visual explanations (backend/visuals.py): the time a visual may take
+# before a simpler, rule-based picture is used instead.
+VISUAL_DEADLINE_S = float(_env("NEXORA_VISUAL_DEADLINE", "90"))
+
 # Courses: curricula authored as JSON files (one per course), loaded into
 # a course database at start-up (backend/courses.py).
 COURSES_DIR = _env("NEXORA_COURSES_DIR", os.path.join(ROOT_DIR, "data", "courses"))

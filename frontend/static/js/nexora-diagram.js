@@ -724,10 +724,71 @@ const NexoraDiagram = (() => {
         setMessage("The diagram is drawn from the finished answer, after its claims have been checked.", "pending");
     }
 
+    // The interaction and level an on-demand visual is for.
+    function target(data) {
+        const level = (data.content && data.content.level) || data.selected_level || data.level ||
+            (data.preferences && data.preferences.level);
+        return { id: data.interaction_id, level };
+    }
+
+    async function requestVisual(data, button) {
+        const { id, level } = target(data);
+        button.disabled = true;
+        setMessage("Choosing and drawing the picture that explains this answer best…", "pending");
+        try {
+            const response = await fetch("/visuals", {
+                method: "POST", headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ interaction_id: id, level })
+            });
+            const body = await response.json().catch(() => null);
+            if (!response.ok || !body || !body.diagram) {
+                throw new Error((body && body.message) || `Server returned ${response.status}`);
+            }
+            if (typeof NexoraApp !== "undefined" && NexoraApp.adoptVisual) {
+                NexoraApp.adoptVisual(id, level, body.diagram);
+            }
+            else {
+                show({ ...data, diagram: body.diagram });
+            }
+        }
+        catch (error) {
+            setMessage(`The visual could not be made: ${error.message}`, "error");
+            button.disabled = false;
+        }
+    }
+
+    function offerVisual(data) {
+        const panel = $("diagramPanel");
+        panel.hidden = false;
+        panel.removeAttribute("aria-busy");
+        clearDrawing();
+        $("diagramMeta").textContent = "";
+        setMessage("");
+        const message = $("diagramMessage");
+        message.hidden = false;
+        message.className = "diagram-message diagram-offer";
+        message.innerHTML = "";
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn-secondary";
+        button.textContent = "Show a visual explanation";
+        button.addEventListener("click", () => requestVisual(data, button));
+        message.appendChild(button);
+        const note = document.createElement("span");
+        note.textContent = " A picture drawn from this answer: a hierarchy, timeline, comparison, cycle and more.";
+        message.appendChild(note);
+    }
+
     function show(data) {
 
-        if (styleOf(data) !== "visual") {
-            hide();
+        const raw = data.diagram;
+        if (styleOf(data) !== "visual" && !(raw && raw.available)) {
+            if (data.interaction_id) {
+                offerVisual(data);
+            }
+            else {
+                hide();
+            }
             return;
         }
 
@@ -735,8 +796,6 @@ const NexoraDiagram = (() => {
         panel.hidden = false;
         panel.removeAttribute("aria-busy");
         clearDrawing();
-
-        const raw = data.diagram;
 
         if (raw === undefined) {
             $("diagramMeta").textContent = "";
@@ -750,6 +809,11 @@ const NexoraDiagram = (() => {
             const reason = String((raw && raw.error) || "it could not be created").replace(/\.+$/, "");
             setMessage(`No diagram for this level: ${reason.charAt(0).toLowerCase()}${reason.slice(1)}. ` +
                        "The full explanation is below.", "empty");
+            return;
+        }
+
+        if (raw.kind !== "flowchart" && raw.kind !== "concept") {
+            showVisual(raw);
             return;
         }
 
@@ -802,6 +866,86 @@ const NexoraDiagram = (() => {
 
     }
 
+    // A format of visuals.py (hierarchy, timeline, comparison...), drawn by nexora-visual.js.
+    function showVisual(raw) {
+        const drawn = NexoraVisual.render(raw);
+        if (!drawn) {
+            setMessage("This visual could not be drawn in this browser. The full explanation is below.", "error");
+            return;
+        }
+        view.layout = { width: drawn.width, height: drawn.height };
+        view.diagram = raw;
+        setMessage("");
+        $("diagramViewport").appendChild(drawn.svg);
+        $("diagramViewport").hidden = false;
+        $("diagramTools").hidden = false;
+        $("diagramMeta").textContent = `${drawn.name} · ${raw.method === "model"
+            ? "chosen and drafted by the local model" : "built from the answer's structure"}` +
+            (raw.reason ? ` · ${raw.reason}` : "");
+        $("diagramTextBody").appendChild(drawn.text);
+        $("diagramText").hidden = false;
+        $("diagramNote").textContent = groundingNote(raw);
+        requestAnimationFrame(fit);
+    }
+
+    function groundingNote(raw) {
+        const removed = (raw.grounding && raw.grounding.removed) || [];
+        return (raw.kind === "key_ideas" ? "These are the answer's own headings and key terms"
+            : "Every label uses wording from this answer") +
+            (removed.length === 1 ? " (one label that did not has been left out)" :
+             removed.length ? ` (${removed.length} labels that did not have been left out)` : "") +
+            ". The picture adds no facts of its own; the answer's claims are checked on the Hallucination Detection page.";
+    }
+
+    // Any visual into any container (the lesson page): static, sized to fit.
+    function drawInto(container, raw) {
+        container.innerHTML = "";
+        if (!raw || !raw.available) {
+            return false;
+        }
+        let svg = null, text = null, name = "";
+        if (raw.kind === "flowchart" || raw.kind === "concept") {
+            const graph = sanitize(raw);
+            if (!graph) {
+                return false;
+            }
+            const lay = layout(graph);
+            svg = draw(graph, lay);
+            svg.setAttribute("viewBox", `0 0 ${lay.width} ${lay.height}`);
+            text = textVersion(graph);
+            name = graph.kind === "concept" ? "Concept map" : "Flowchart";
+        }
+        else {
+            const drawn = NexoraVisual.render(raw);
+            if (!drawn) {
+                return false;
+            }
+            ({ svg, text, name } = drawn);
+        }
+        svg.removeAttribute("width");
+        svg.removeAttribute("height");
+        svg.classList.add("vz-fit");
+        const figure = document.createElement("figure");
+        figure.className = "vz-figure";
+        // on a narrow screen the picture keeps a readable size and scrolls in its own box
+        const frame = document.createElement("div");
+        frame.className = "vz-frame";
+        frame.appendChild(svg);
+        figure.appendChild(frame);
+        const caption = document.createElement("figcaption");
+        caption.textContent = `${name}${raw.reason ? ` · ${raw.reason}` : ""}. ${groundingNote(raw)}`;
+        figure.appendChild(caption);
+        const details = document.createElement("details");
+        details.className = "diagram-text";
+        const summary = document.createElement("summary");
+        summary.textContent = "Visual as text";
+        details.appendChild(summary);
+        details.appendChild(text);
+        figure.appendChild(details);
+        container.appendChild(figure);
+        return true;
+    }
+
     function bind() {
         $("diagramZoomIn").addEventListener("click", () => zoomBy(ZOOM_STEP));
         $("diagramZoomOut").addEventListener("click", () => zoomBy(1 / ZOOM_STEP));
@@ -833,6 +977,6 @@ const NexoraDiagram = (() => {
         bind();
     }
 
-    return { show, pending, hide, sanitize, layout };
+    return { show, pending, hide, sanitize, layout, drawInto };
 
 })();

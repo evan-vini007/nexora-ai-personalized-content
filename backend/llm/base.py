@@ -51,7 +51,8 @@ class LLMBackend:
         temperature=0.3,
         max_tokens=800,
         json_schema=None,
-        on_token=None
+        on_token=None,
+        deadline_s=None
     ):
         """
         Runs one chat completion.
@@ -62,6 +63,8 @@ class LLMBackend:
         on_token: optional callable receiving each piece of text as it
                   is generated (for showing the answer while it is
                   being written).
+        deadline_s: optional limit for this call alone; reaching it
+                    raises LLMUnavailable of kind "deadline".
 
         Returns an LLMResult. Raises LLMUnavailable on failure.
         """

@@ -43,7 +43,7 @@ Documents: [architecture](docs/architecture.md) ·
 | Verification | A local NLI model (DeBERTa-v3, trained on MNLI, FEVER and ANLI) compares each claim with evidence sentences: supported, likely supported, uncertain, contradicted or not verified |
 | Self-correction | Strongly contradicted sentences are rewritten from the evidence (the rewrite must itself be supported) or removed; unsupported absolute wording is qualified |
 | Code & maths | Code blocks are compiled and run in an isolated temporary folder (Python, Java, JavaScript; 10 s limit). The question's maths is solved independently with SymPy, the answer's result compared and every written step recomputed |
-| Diagram (Visual style) | Each level's final answer is drawn as a flowchart (processes, algorithms) or a concept map (ideas and their parts). The local model drafts it as JSON; otherwise it is read from the answer's numbered steps, arrow chains or sections. Every box must be worded in the answer, or it is left out |
+| Visual explanation | With the Visual style (or on request, for any saved answer or lesson) the answer is drawn in the format that suits the concept: hierarchy, pipeline, timeline, table split, memory layout, layers, comparison, cycle, user journey, flowchart or concept map. Every label must be worded in the answer, or it is left out; when nothing can be drawn, the answer's key ideas are shown. See [Visual explanations](#visual-explanations) |
 | Reliability | Expected share of correct claims, reported next to verification confidence (how much the evidence could decide). Explained in [RELIABILITY.md](RELIABILITY.md) |
 
 Every number on the dashboard is computed from the claim verdicts. Claims
@@ -58,7 +58,7 @@ feature:
 | Page | What it shows |
 |---|---|
 | **Home** (start page) and **Explore Courses** | Introduction, course and topic search, categories, beginner courses; the catalogue with filters; one page per course (see *Courses*) |
-| **Question Generation** | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its diagram: zoom, fit, full screen and a text version), and a short summary linking to the analysis pages |
+| **Question Generation** | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its visual explanation: zoom, fit, full screen and a text version; other styles offer one on request), and a short summary linking to the analysis pages |
 | **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
 | **Learning Path** (PS4) | Ranked next resources with the reason for each and its ranking factors, the learning path (prerequisites in order) and topic mastery; any learner in the store can be viewed (synthetic demo learners are labelled) |
@@ -98,6 +98,7 @@ the new one.
 | Endpoint | |
 |---|---|
 | `POST /generate/cancel` with `{"job_id"}` | stop a running generation (the id is the first event of `/generate/stream`; closing the stream stops it too) |
+| `POST /visuals` with `{"interaction_id", "level"}` | a visual explanation for one level of a saved answer, made from the saved text and saved with it; `{diagram, saved}` (`saved: true` when it was already there). 404 for another learner's answer, 409 for a level that has no answer |
 
 ## Requirements
 
@@ -238,6 +239,8 @@ pytest                                             # unit tests (no models neede
 python tools/ui_test/scenarios.py                  # the pages in headless Chrome (no models needed)
 python tools/ui_test/multilevel_scenarios.py       # the three learning levels in the browser
 python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
+python tools/ui_test/visual_scenarios.py           # every visual format, phone width, visuals on request
+python tools/check_visuals.py                      # visual formats and timings with the real local model
 python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
 python tools/ui_test/learning_scenarios.py         # quiz, profile, knowledge map in the browser
 python tools/ui_test/ps4_scenarios.py              # Learning Path, PS2 report, the loop in the browser
@@ -375,6 +378,45 @@ mark the cookie Secure.
 | `GET` / `POST /api/v1/auth/import` | what can be moved; `{sources: ["guest", "local"], confirm?}` (409 asks to confirm combined courses) |
 | `GET /api/v1/me/profile` | the profile page data |
 
+## Visual explanations
+
+A visual is made from the finished answer, by `backend/visuals.py`:
+
+1. **Format.** The local model chooses the format that explains the
+   concept best and says why. Structural cues in the question and answer
+   (*extends*, *vs*, *burst time*, *stack and heap*, *layers*...) decide
+   when the model is not available, and are tried first when the model
+   settles for a generic flowchart or concept map.
+2. **Draft.** The model fills a JSON schema for that format: a parent
+   class and its subclasses, inputs → steps → outputs, processes on a
+   time axis, a table and the tables it splits into, memory regions,
+   layers, two things side by side, the steps of a cycle, or the stages
+   of a user journey with how the user feels.
+3. **Grounding.** Every label must be worded in the answer (timeline
+   numbers too); unsupported labels are removed and listed, and a draft
+   that invents too much is not used. A hierarchy whose parent is the
+   topic itself (*Inheritance in Java* above *Animal*) is drafted again
+   with its names limited to the things the answer names.
+4. **Fallback, never blank.** If the format cannot be drawn, the answer's
+   flowchart or concept map is used, and if that fails too, a card of the
+   answer's own headings and key terms.
+
+Visuals are SVG drawn in the browser (`nexora-visual.js`), with zoom, a
+text version and a note on what grounding removed. On a phone the picture
+keeps a readable size and scrolls inside its own box.
+
+**Time limit.** A visual has `NEXORA_VISUAL_DEADLINE` seconds (90). Every
+model call it makes is given the time left, queue wait included; a call
+that reaches it ends with its own *deadline* error, which, unlike a model
+timeout, does not make the rest of the request give up on the model. With
+`qwen2.5:3b` on a 4 GB GPU, `tools/check_visuals.py` measured a median
+of 7.0 s and a maximum of 12.4 s over nine concepts, none over the limit.
+
+Answers in other styles, and course lessons, offer **Show a visual
+explanation**: the picture is made from the saved answer
+(`POST /visuals`), saved with it, and shown again without asking when the
+answer is reopened.
+
 ## Learning loop: profile, quizzes, knowledge map
 
 Under every answer, **Test your understanding** writes a multiple-choice
@@ -508,11 +550,14 @@ placed on the stored path by their words, with no model call.
   only.
 * Maths is read from plain text and LaTeX; unusual notation is reported
   as "not found" rather than guessed.
-* Diagrams show the answer's structure, not new facts: a box not worded in
-  the answer is removed, but whether two boxes are linked in the right way
-  is the model's reading of the answer and is not verified. Drafting a
-  diagram adds about 15-30 s per level with the model; without it, an
-  answer with no numbered steps, arrows or sections gets no diagram.
+* Visuals show the answer's structure, not new facts: a label not worded
+  in the answer is removed, but how labels are arranged (which class is the
+  parent, which side of a comparison a point is on) is the model's reading
+  of the answer and is not verified. The small model sometimes picks a
+  less fitting format (a process's memory as layers rather than a memory
+  layout). Without the model, the cues choose the format, and formats
+  that need a draft fall back to a flowchart, concept map or key-ideas
+  card.
 * Quiz answer keys are checked twice, but both checks can miss: the NLI
   model judges statements, not every option in the context of its
   question, and the blind re-answer comes from the same small model that

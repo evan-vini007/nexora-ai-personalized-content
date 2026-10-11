@@ -408,14 +408,17 @@ def test_other_styles_have_no_diagram(client, style):
     assert all(data["variants"][level]["diagram"] is None for level in LEVELS)
 
 
-def test_a_question_with_nothing_to_draw_keeps_its_answer(client):
+def test_a_question_with_nothing_to_draw_keeps_its_answer_and_shows_its_key_ideas(client):
+    # Phase 6: the visual area is never blank - an answer without steps or
+    # sections gets the card of its own key ideas, saying why
     data = generate(client, "visual", question="What is TCP?")
     for level in LEVELS:
         variant = data["variants"][level]
         assert variant["status"] == "ready"
         assert variant["content"]["content"]
-        assert variant["diagram"]["available"] is False
-        assert variant["diagram"]["error"]
+        visual = variant["diagram"]
+        assert visual["available"] is True and visual["kind"] == "key_ideas"
+        assert visual["visual"]["ideas"] and visual["notes"]
 
 
 def test_saved_interactions_keep_each_levels_diagram(client):

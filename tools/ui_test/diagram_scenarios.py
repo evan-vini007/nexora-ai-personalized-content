@@ -127,18 +127,21 @@ async def main():
         await page.eval("document.getElementById('diagramPanel').scrollIntoView()")
         await page.screenshot(os.path.join(SHOTS, "dg-02-concept.png"))
 
-        # ---- 9. nothing to draw: explained, answer kept ----------------------
+        # ---- 9. nothing to draw: the answer's key ideas, never blank --------
         iid = await generate(page, "What is TCP?", "beginner", "visual")
         p = await panel(page)
-        check("no drawable structure: the reason is shown, not an empty box",
-              not p["hidden"] and not p["svg"] and "No diagram for this level" in p["message"], p)
+        tcp = api(f"/history/{iid}")["variants"]["beginner"]["diagram"]
+        check("no drawable structure: a key-ideas card is shown, not an empty box",
+              not p["hidden"] and p["svg"] and tcp["kind"] == "key_ideas" and not p["message"], (tcp.get("kind"), p))
         check("no drawable structure: the answer is still shown", p["answer"] > 100)
 
         # ---- 11. other styles unchanged -------------------------------------
         for style in ("story-based", "practical", "simple"):
             await generate(page, "Explain machine learning", "beginner", style)
             p = await panel(page)
-            check(f"{style}: no diagram panel, answer shown", p["hidden"] and p["answer"] > 100)
+            offered = await page.eval("!!document.querySelector('#diagramMessage button')")
+            check(f"{style}: no picture drawn, a visual is offered on request, answer shown",
+                  not p["svg"] and offered and p["answer"] > 100, p)
         check("pipeline hides the Diagram step for other styles",
               await page.eval("document.getElementById('step-diagram').hidden && "
                               "document.querySelector('#step-reliability .step-number').textContent === '8'"))
@@ -279,11 +282,11 @@ async def main():
         p = await panel(page)
         check("generation failure: every level still has its answer",
               all(saved["variants"][lv]["status"] == "ready" for lv in LEVELS) and p["answer"] > 100)
-        check("generation failure: the error is reported, not hidden",
-              all("Diagram extraction failed" in saved["variants"][lv]["diagram"]["error"] for lv in LEVELS)
-              and "diagram extraction failed" in p["message"], p["message"])
-        check("generation failure: the pipeline marks the diagram step skipped",
-              await page.eval("document.getElementById('step-diagram').classList.contains('skipped')"))
+        check("generation failure: the answer's key ideas are drawn instead, never a blank box",
+              all(saved["variants"][lv]["diagram"]["kind"] == "key_ideas" for lv in LEVELS) and p["svg"], p)
+        check("generation failure: the failure is recorded with the visual",
+              all(any("Diagram extraction failed" in n for n in saved["variants"][lv]["diagram"]["notes"])
+                  for lv in LEVELS))
         check("no JavaScript errors (failure run)", not page.errors, page.errors[:3])
     finally:
         browser.stop()

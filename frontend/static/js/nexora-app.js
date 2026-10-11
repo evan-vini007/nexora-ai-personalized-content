@@ -547,6 +547,28 @@ const NexoraApp = (() => {
 
     }
 
+    // A visual made on demand (POST /visuals) joins the saved answer here too,
+    // so it stays when the level is switched or the answer reopened.
+    function adoptVisual(id, level, visual) {
+        const data = app.cache.get(id) || (app.current && app.current.id === id ? app.current.data : null);
+        if (!data) {
+            return;
+        }
+        if (data.variants && data.variants[level]) {
+            data.variants[level].diagram = visual;
+        }
+        if (!data.variants || data.selected_level === level) {
+            data.diagram = visual;
+        }
+        if (app.current && app.current.id === id) {
+            app.current.data = data;
+            if (app.level === level) {
+                state.streamingShown = true;
+                display(data, level);
+            }
+        }
+    }
+
     function selectLevel(level, { updateHash = true } = {}) {
 
         if (!app.current) {
@@ -1635,6 +1657,7 @@ const NexoraApp = (() => {
         variantReady,
         levelStage,
         openInteraction,
+        adoptVisual,
         refreshRecent,
         go,
         toast,

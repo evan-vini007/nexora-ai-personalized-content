@@ -155,8 +155,15 @@ class OllamaBackend(LLMBackend):
         temperature=0.3,
         max_tokens=800,
         json_schema=None,
-        on_token=None
+        on_token=None,
+        deadline_s=None
     ):
+        """
+        deadline_s: a limit for this call alone (queue wait included), for
+        optional work such as a visual. Reaching it raises kind "deadline",
+        which - unlike a timeout - does not make later calls of the same
+        request fail fast.
+        """
 
         if self._thread_failed():
             raise LLMUnavailable(
@@ -184,6 +191,8 @@ class OllamaBackend(LLMBackend):
         data = {}
         watch = {"first": None, "last": None, "why": None, "done": False}
         token = cancellation.current()
+        limit_at = started + deadline_s if deadline_s else None
+        queue_wait = min(self.queue_timeout, deadline_s) if deadline_s else self.queue_timeout
 
         def watchdog(response):
             # closes the connection when the answer stalls, runs over
@@ -193,6 +202,8 @@ class OllamaBackend(LLMBackend):
                 now = time.perf_counter()
                 if token is not None and token.cancelled:
                     watch["why"] = "stopped"
+                elif limit_at is not None and now > limit_at:
+                    watch["why"] = "call_deadline"
                 elif watch["first"] is not None and now - watch["last"] > self.stall_timeout:
                     watch["why"] = "stalled"
                 elif watch["first"] is not None and now - watch["first"] > self.timeout:
@@ -210,7 +221,7 @@ class OllamaBackend(LLMBackend):
                 json=payload,
                 stream=True,
                 # connect, then the longest wait for the first token (queue)
-                timeout=(5, self.queue_timeout)
+                timeout=(5, queue_wait)
             ) as response:
 
                 if getattr(response, "status_code", 200) == 404:
@@ -228,6 +239,10 @@ class OllamaBackend(LLMBackend):
                     # Stopped by the reader: leaving the block closes the
                     # connection and stops the generation inside Ollama.
                     cancellation.check()
+
+                    if watch["why"] == "call_deadline":
+                        raise LLMUnavailable(f"The time limit of {deadline_s:.0f} s for this step was reached.",
+                                             "deadline")
 
                     if watch["why"] == "deadline" or (
                             watch["first"] is not None
@@ -275,7 +290,12 @@ class OllamaBackend(LLMBackend):
             # fail mid-chunk: that is the stop, not a model failure.
             cancellation.check()
 
-            if watch["why"] == "stalled":
+            if watch["why"] == "call_deadline" or (
+                    deadline_s and isinstance(error, requests.ReadTimeout) and watch["first"] is None
+                    and queue_wait < self.queue_timeout):
+                failure = LLMUnavailable(f"The time limit of {deadline_s:.0f} s for this step was reached.",
+                                         "deadline")
+            elif watch["why"] == "stalled":
                 failure = LLMUnavailable(
                     f"The local model stopped producing text for {self.stall_timeout:.0f} s.", "timeout")
             elif watch["why"] == "deadline":

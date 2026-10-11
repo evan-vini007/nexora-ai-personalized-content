@@ -55,6 +55,32 @@ async def run(page):
     check("lesson: it is linked to your progress (in progress)", view["modules"][0]["lessons"][0]["status"] == "in_progress")
     await page.screenshot(os.path.join(SHOTS, "lesson-2-lesson.png"), full=True)
 
+    # ---- a visual explanation on demand ------------------------------------
+    check("visual: the lesson offers a visual explanation",
+          await page.eval("!!document.querySelector('#lessonContent [data-ls=\"visual\"]')"))
+    await page.click("#lessonContent [data-ls='visual']")
+    await page.wait_for("!!document.querySelector('#lessonContent .ls-visual-body svg, #lessonContent .ls-error')",
+                        timeout=60)
+    check("visual: a picture is drawn from the lesson",
+          await page.eval("!!document.querySelector('#lessonContent .ls-visual-body .vz-figure svg')"))
+    check("visual: a text version and a grounding note come with it",
+          await page.eval("!!document.querySelector('#lessonContent .ls-visual-body details') && "
+                          "/wording from this answer|own headings/.test("
+                          "document.querySelector('#lessonContent .ls-visual-body figcaption').textContent)"))
+    check("visual: the button is gone once the picture is shown",
+          not await page.eval("!!document.querySelector('#lessonContent [data-ls=\"visual\"]')"))
+    shown = await page.eval("JSON.stringify([...document.querySelectorAll('#lessonContent .ls-level')]"
+                            ".find(b => b.classList.contains('active') || b.getAttribute('aria-pressed') === 'true')"
+                            "?.dataset.lsLevel || '')")
+    _, items = api("/history?limit=5")
+    first = items["items"][0]["id"]
+    _, stored = api(f"/history/{first}")
+    level = stored.get("selected_level")
+    check("visual: it is saved with the lesson",
+          bool(((stored.get("variants") or {}).get(level) or {}).get("diagram", {}).get("available")), (shown, level))
+    await page.eval("document.querySelector('#lessonContent .ls-visual').scrollIntoView()")
+    await page.screenshot(os.path.join(SHOTS, "lesson-2b-visual.png"))
+
     # ---- complete, then the next lesson -----------------------------------
     await page.click("#lessonFoot [data-ls='complete']")
     await page.wait_for("!!document.querySelector('#lessonFoot .lb-done')", timeout=20)

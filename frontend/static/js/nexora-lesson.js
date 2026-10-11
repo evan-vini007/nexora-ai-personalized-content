@@ -403,11 +403,23 @@ const NexoraLesson = (() => {
             </div>
             ${verdict}
             ${run && run.levelNote ? `<p class="lx-muted ls-note">${esc(run.levelNote)} in the background…</p>` : ""}
+            <section class="ls-visual" aria-label="Visual explanation">
+                <div class="ls-visual-head">
+                    <h3 class="ls-h4">Visual explanation</h3>
+                    ${variant.diagram && variant.diagram.available ? ""
+                        : `<button type="button" class="btn-secondary" data-ls="visual">Show a visual explanation</button>`}
+                </div>
+                <div class="ls-visual-body"></div>
+            </section>
             <div class="answer-body ls-body">${renderMarkdown(content)}</div>
             <p class="lx-muted ls-ai">Written for your level by NEXORA's local AI and checked against evidence. Check the
                 flagged statements before relying on them.</p>`;
         enhanceAnswer(box.querySelector(".ls-body"));
+        if (variant.diagram && variant.diagram.available) {
+            NexoraDiagram.drawInto(box.querySelector(".ls-visual-body"), variant.diagram);
+        }
         page.shown = interaction;
+        page.shownLevel = chosen;
         renderFoot();
     }
 
@@ -456,6 +468,28 @@ const NexoraLesson = (() => {
         else if (action === "retry") {
             runs.delete(page.key);
             generate(page.key, page.question, preferences());
+        }
+        else if (action === "visual" && page.shown) {
+            button.disabled = true;
+            const body = document.querySelector("#lessonContent .ls-visual-body");
+            body.innerHTML = `<p class="lx-muted">Choosing and drawing the picture that explains this lesson best…</p>`;
+            try {
+                const result = await api("/visuals", "POST", { interaction_id: page.shown.interaction_id,
+                                                               level: page.shownLevel });
+                const variants = page.shown.variants || {};
+                if (variants[page.shownLevel]) {
+                    variants[page.shownLevel].diagram = result.diagram;
+                }
+                else {
+                    page.shown.diagram = result.diagram;
+                }
+                button.remove();
+                NexoraDiagram.drawInto(body, result.diagram);
+            }
+            catch (error) {
+                body.innerHTML = `<p class="ls-error">The visual could not be made: ${esc(error.message)}</p>`;
+                button.disabled = false;
+            }
         }
         else if (action === "analysis" && page.shown) {
             await NexoraApp.openInteraction(page.shown.interaction_id, { view: "hallucination" });

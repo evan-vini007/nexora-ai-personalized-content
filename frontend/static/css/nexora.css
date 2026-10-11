@@ -2324,3 +2324,66 @@
     }
 
 .input-evidence-statement { margin: 6px 0; font-weight: 600; color: var(--ink); }
+
+
+/* ================= VISUAL EXPLANATIONS (nexora-visual.js) ================= */
+
+.vz-svg { display: block; font-family: inherit; }
+.vz-fit { width: 100%; height: auto; max-height: 720px; }
+.vz-figure { margin: 0; }
+.vz-frame { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+@media (max-width: 640px) { .vz-frame .vz-fit { min-width: 600px; } }
+.vz-figure figcaption { margin-top: 8px; font-size: 12px; line-height: 1.5; color: var(--muted); }
+.vz-figure .diagram-text { margin-top: 8px; }
+
+.vz-text { fill: var(--ink-soft); }
+.vz-title { fill: var(--ink); }
+.vz-caption { fill: var(--muted); letter-spacing: 0.04em; }
+.vz-on-dark, .vz-on-bar { fill: #FFFFFF; }
+.vz-key { fill: var(--green-text); font-weight: 700; }
+
+.vz-box { fill: var(--white); stroke: var(--border-strong); stroke-width: 1.5; }
+.vz-root .vz-box, .vz-center .vz-box { fill: var(--green-tint); stroke: var(--green-rich); }
+.vz-process .vz-box, .vz-shared .vz-box { fill: var(--green-tint); stroke: var(--green); }
+.vz-in .vz-box { fill: var(--bg); }
+.vz-out .vz-box { fill: #E8F0FB; stroke: #1F6FB2; }
+.vz-left .vz-box { stroke: var(--green-rich); }
+.vz-right .vz-box { stroke: #1F6FB2; }
+.vz-rule { stroke: var(--border); stroke-width: 1; }
+.vz-dot { fill: var(--green); }
+
+.vz-arrow { stroke: var(--ink-soft); stroke-width: 1.8; fill: none; }
+.vz-arrowhead { fill: var(--ink-soft); }
+.vz-triangle { fill: var(--white); stroke: var(--ink-soft); stroke-width: 1.4; }
+.vz-link { stroke: var(--green-tint-strong); stroke-width: 1.5; }
+.vz-axis { stroke: var(--border-strong); stroke-width: 1.5; }
+
+.vz-bar-0 { fill: #238B50; }
+.vz-bar-1 { fill: #1F6FB2; }
+.vz-bar-2 { fill: #A15C00; }
+.vz-bar-3 { fill: #6A4BB0; }
+
+.vz-table-head { fill: var(--ink); stroke: var(--ink); }
+.vz-region { stroke: var(--border-strong); stroke-width: 1.5; }
+.vz-region-0, .vz-layer-0 { fill: #EAF6EF; }
+.vz-region-1, .vz-layer-1 { fill: #E8F0FB; }
+.vz-region-2, .vz-layer-2 { fill: #FDF3E2; }
+.vz-region-3, .vz-layer-3 { fill: #F1ECFA; }
+.vz-layer { stroke: var(--border-strong); stroke-width: 1.2; }
+
+.vz-step { fill: var(--white); }
+.vz-num { fill: var(--green-rich); }
+.vz-cycle-arc { stroke: var(--green-rich); }
+
+.vz-emotion { fill: none; stroke: var(--border-strong); stroke-width: 2; stroke-dasharray: 5 4; }
+.vz-feel { stroke: var(--white); stroke-width: 2; }
+.vz-feel-positive { fill: var(--green); }
+.vz-feel-neutral { fill: var(--warning); }
+.vz-feel-negative { fill: var(--error); }
+
+.diagram-offer { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; }
+
+.ls-visual { margin-top: 18px; padding: 16px; border: 1px solid var(--border); border-radius: 14px; background: var(--bg); }
+.ls-visual-head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; }
+.ls-visual-head .ls-h4 { margin: 0; }
+.ls-visual-body:not(:empty) { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--white); }
