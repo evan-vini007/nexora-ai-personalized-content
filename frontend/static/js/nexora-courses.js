@@ -421,7 +421,7 @@ const NexoraCourses = (() => {
                             </div>
                         </li>`).join("")}
                         <li class="crs-lesson crs-module-assessment">
-                            <div class="crs-lesson-head">
+                            <div class="crs-assess-head">
                                 <span class="crs-lesson-title">Module assessment</span>
                                 <span class="crs-lesson-min">${ma.questions} questions · pass ${ma.pass_percent}%${assessment && state.progress.enrolled
                                     ? ` · ${esc(ASSESSMENT_STATES[assessment.status] || assessment.status)}${assessment.best_percent !== null && assessment.best_percent !== undefined

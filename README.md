@@ -241,6 +241,7 @@ python tools/ui_test/multilevel_scenarios.py       # the three learning levels i
 python tools/ui_test/diagram_scenarios.py          # Visual-style diagrams in the browser
 python tools/ui_test/visual_scenarios.py           # every visual format, phone width, visuals on request
 python tools/ui_test/assessment_scenarios.py       # assessments, lesson quiz, recommendations in the browser
+python tools/ui_test/achievement_scenarios.py      # streak chip, Achievements page, badges in the browser
 python tools/check_course_assessments.py --final   # course assessments with the real local models
 python tools/check_visuals.py                      # visual formats and timings with the real local model
 python tools/ui_test/stop_scenarios.py             # Stop generating in the browser
@@ -371,6 +372,39 @@ level), or, before any course, courses that need nothing before them.
 Each comes with its reason. Mastered lessons are never recommended, and a
 recommendation shown several times without being acted on moves down.
 The course page lists its lessons' connections to other courses.
+
+## Streaks and achievements
+
+`backend/achievements.py`, page **Achievements** (`#/achievements`) and the
+streak chip in the top bar.
+
+* **What counts**: completing a course lesson, submitting a quiz with
+  every question answered, submitting a module or final assessment.
+  Opening pages, reloading, asking questions or generating answers never
+  counts.
+* **From records**: every activity is read from its stored record (lesson
+  progress, quiz attempts, assessment attempts), one event per record, so
+  nothing is counted twice, and a restored or merged record comes back
+  while a deleted one drops out.
+* **Local days**: an activity keeps the calendar date it had in the
+  learner's time zone when it was first seen (an account's own time zone,
+  otherwise the browser's, otherwise UTC); a later time-zone change does
+  not move old days. A day counts once however many activities it has.
+* **Streaks**: the current streak is the run of consecutive active days
+  ending today, or yesterday while today is still open (the chip then
+  says to learn today to keep it). A missed day ends it; there is no
+  streak freeze. The page shows current and longest streak, today's goal
+  (one qualifying activity), a 26-week activity calendar, milestones (3,
+  7, 14, 30, 100 days), badges and recent activity.
+* **Badges** are configured in `data/achievements.json` (one rule each:
+  a metric of verified records at least N, for example lessons completed,
+  quizzes submitted, perfect scores, module assessments passed, courses
+  completed, longest streak). A badge is awarded once, with the date its
+  requirement was met, and kept; locked badges show how to earn them and
+  how far along you are. Earned badges also appear on the profile.
+* Guests keep their streak in their browser's guest session; an account
+  keeps it on any device (an account merge moves it, keeping the earlier
+  award date).
 
 ## Guests, accounts and profiles
 

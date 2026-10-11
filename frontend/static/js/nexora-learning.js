@@ -1155,6 +1155,9 @@ const NexoraLearning = (() => {
 
     // A quiz result or a new answer changed the learning data.
     function learningChanged() {
+        if (typeof NexoraAchievements !== "undefined") {
+            NexoraAchievements.refreshChip();      // a submitted quiz is a learning activity
+        }
         page.stale = true;
         const shell = app();
         if (shell && shell.currentView && shell.currentView() === "learning") {

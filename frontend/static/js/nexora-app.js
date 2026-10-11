@@ -22,6 +22,7 @@ const NexoraApp = (() => {
         courses: "Explore Courses",
         course: "Course",
         "my-learning": "My Learning",
+        achievements: "Achievements",
         profile: "Profile",
         lesson: "Lesson",
         assessment: "Assessment",
@@ -277,6 +278,9 @@ const NexoraApp = (() => {
         else if (view === "assessment") {
             NexoraAssessment.show(params);
         }
+        else if (view === "achievements") {
+            NexoraAchievements.show();
+        }
         else if (view === "history") {
             loadHistoryPage();
         }
@@ -291,6 +295,8 @@ const NexoraApp = (() => {
             loadAboutPage();
         }
 
+        // the streak follows the learner's activity (a lesson, quiz or assessment just done)
+        NexoraAchievements.refreshChip();
         closeDrawer();
         app.firstRoute = false;
 

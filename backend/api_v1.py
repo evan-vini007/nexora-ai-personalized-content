@@ -23,6 +23,8 @@
 #   POST /api/v1/courses/<id>/assessments/<aid>/submit   {answers}: graded on the server
 #   GET  /api/v1/graph?course=<id>             the knowledge graph (one course, with your state)
 #   GET  /api/v1/me/recommendations?limit=&log=1   what to learn next, each with its reason
+#   GET  /api/v1/me/streak?tz=                 the streak chip: current, longest, today
+#   GET  /api/v1/me/achievements?tz=           streaks, calendar, daily goal, badges, recent activity
 #   GET  /api/v1/me/courses                    the learner's enrolled courses
 #
 # Specified in docs/openapi.yaml. All processing is local.
@@ -31,6 +33,7 @@ import time
 
 from flask import Blueprint, jsonify, request
 
+import achievements
 import config
 import course_assessments
 import courses
@@ -417,6 +420,27 @@ def my_recommendations():
     return jsonify({"recommendations": items})
 
 
+# ------------------------------------------------------------
+# STREAKS AND ACHIEVEMENTS
+# ------------------------------------------------------------
+
+def _browser_tz():
+    """The browser's IANA time zone (?tz= or X-Timezone), used when the learner has none saved."""
+    return request.args.get("tz") or request.headers.get("X-Timezone")
+
+
+@api.route("/me/streak", methods=["GET"])
+def my_streak():
+    courses.ensure_synced()
+    return jsonify(achievements.summary(progress.learner_id(), _browser_tz()))
+
+
+@api.route("/me/achievements", methods=["GET"])
+def my_achievements():
+    courses.ensure_synced()
+    return jsonify(achievements.dashboard(progress.learner_id(), _browser_tz()))
+
+
 @api.route("/me/courses", methods=["GET"])
 def my_courses():
     courses.ensure_synced()
@@ -490,6 +514,8 @@ def my_profile():
         "revision": {"topics": profile["needs_practice"], "path_topics": weak_paths,
                      "repeated_mistakes": profile["repeated_mistakes"]},
         "activity": activity[:10],
+        "achievements": {"badges": achievements.earned_badges(identity.current()),
+                         "streak": achievements.summary(identity.current(), _browser_tz())},
         "next_action": next_action,
         "has_learning": bool(mine or profile["has_data"] or weak_paths),
     })

@@ -468,6 +468,16 @@ const NexoraAccount = (() => {
                     </section>
                 </div>
                 <div class="acc-col">
+                    <section class="card acc-card" aria-labelledby="accAchieve">
+                        <h3 id="accAchieve" class="lx-title">Achievements</h3>
+                        <p class="acc-streak"><strong>${p.achievements.streak.current}</strong>-day streak ·
+                            longest ${p.achievements.streak.longest}</p>
+                        ${p.achievements.badges.length ? `<ul class="acc-badges">${p.achievements.badges.map(b => `
+                            <li title="${esc(b.description)}"><svg class="icon" aria-hidden="true"><use href="#i-award"></use></svg>
+                                ${esc(b.title)} <small>${esc(day(b.awarded_at))}</small></li>`).join("")}</ul>`
+                            : `<p class="lx-muted">No badges yet: they are earned by completing lessons, quizzes and assessments.</p>`}
+                        <a class="acc-link-more" href="#/achievements">All achievements →</a>
+                    </section>
                     <section class="card acc-card" aria-labelledby="accRevise">
                         <h3 id="accRevise" class="lx-title">Areas to revise</h3>
                         ${list(p.revision.topics.concat(p.revision.path_topics.map(t => `${t.topic} (${t.subject})`)),

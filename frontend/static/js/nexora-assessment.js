@@ -396,6 +396,7 @@ const NexoraAssessment = (() => {
                                      { answers: page.answers });
             store.clear(draftKey(quiz.id));
             store.clear(openKey());
+            NexoraAchievements.refreshChip();
             if (page.key === key) {
                 page.busy = false;
                 renderResult(result.result);

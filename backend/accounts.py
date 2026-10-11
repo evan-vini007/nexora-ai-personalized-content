@@ -425,6 +425,8 @@ def merge(src, dst):
         db.execute("DELETE FROM mastery WHERE student_id = ?", (src,))
         enrolled = [r[0] for r in db.execute("SELECT course_id FROM enrollments WHERE learner_id = ?", (dst,))]
     mastery.refresh(dst)                      # from the moved evidence, never copied
+    import achievements
+    achievements.move(src, dst)               # activity days and badges; re-synced from records on read
     import progress
     for course_id in enrolled:
         progress._update_completion(dst, course_id)

@@ -503,6 +503,7 @@ const NexoraLesson = (() => {
             try {
                 await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/complete`, "POST");
                 toast(`“${page.lesson.title}” completed.`);
+                NexoraAchievements.refreshChip();
                 await refreshProgress();
             }
             catch (error) {

@@ -335,6 +335,20 @@ paths:
         - {name: log, in: query, description: "1: count these as shown (repeated ones move down)", schema: {type: string}}
       responses:
         "200": {description: "{recommendations: [{key, kind: revise|assessment|final|continue|explore|start_course, title, course, reason, href, score}]}"}
+  /api/v1/me/streak:
+    get:
+      summary: The learning streak (qualifying activity only, in the learner's local days)
+      parameters:
+        - {name: tz, in: query, description: "The browser's IANA time zone, kept when the learner has none", schema: {type: string}}
+      responses:
+        "200": {description: "{current, longest, active_today, at_risk, last_active, timezone}"}
+  /api/v1/me/achievements:
+    get:
+      summary: Streaks, today's goal, the activity calendar, milestones, badges and recent activity
+      parameters:
+        - {name: tz, in: query, schema: {type: string}}
+      responses:
+        "200": {description: "{timezone, today, streak, goal, calendar: [{date, count}], milestones, badges: [{id, title, description, earned, awarded_at, progress}], recent, rules}"}
   /api/v1/auth/me:
     get:
       summary: The current learner (guest or account) and, for an account, the data it may import
