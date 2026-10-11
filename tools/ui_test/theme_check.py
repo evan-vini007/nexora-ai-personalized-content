@@ -72,14 +72,14 @@ async def main():
     try:
         page = await browser.page()
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(0.8)
         await ask(page, "What is inheritance in Java?")
         await ask(page, "Solve 2x + 3 = 11.")
 
         for width, height, mobile in ((1400, 900, False), (1024, 768, False), (820, 1180, False), (390, 844, True)):
             await page.viewport(width, height, mobile=mobile)
-            for view in ("ask", "hallucination", "reliability", "history", "about"):
+            for view in ("home", "courses", "ask", "hallucination", "reliability", "history", "about"):
                 if width <= 900:
                     await page.click("#menuBtn")
                     await asyncio.sleep(0.4)

@@ -61,7 +61,7 @@ async def main():
         page = await browser.page()
         await page.send("Page.addScriptToEvaluateOnNewDocument", source=RECORD)
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(1)
         await nav(page, "ask")
 

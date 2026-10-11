@@ -291,10 +291,10 @@ async def run_failure(page):
 
     await ask(page, "Explain recursion in Java")
     await start_quiz_fail(page)
-    message = await page.text("#quizBody .quiz-error")
-    check("7. a failed quiz shows why, and offers to try again",
-          "could verify only" in message
-          and await page.visible('#quizBody [data-quiz="start"]'), message)
+    message = await page.text("#quizBody .jr-keep")
+    check("7. a failed quiz never shows a validation error: it says to keep learning",
+          "Keep learning" in message and "verify" not in message
+          and not await page.eval("!!document.querySelector('#quizBody .quiz-error')"), message)
     check("7. the answer is still shown", len(await page.text("#answerBody")) > 100)
     await page.screenshot(os.path.join(SHOTS, "learn-8-fail.png"))
     await ask(page, "What is photosynthesis?")
@@ -304,7 +304,7 @@ async def run_failure(page):
 
 async def start_quiz_fail(page):
     await page.click('#quizBody [data-quiz="start"]')
-    await page.wait_for("!!document.querySelector('#quizBody .quiz-error')", timeout=60)
+    await page.wait_for("!!document.querySelector('#quizBody .jr-keep, #quizBody .quiz-error')", timeout=60)
 
 
 async def main():

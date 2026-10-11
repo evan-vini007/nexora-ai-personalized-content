@@ -1,0 +1,117 @@
+{
+  "id": "java-programming",
+  "order": 1,
+  "title": "Java Programming",
+  "category": "Programming Languages",
+  "level": "beginner",
+  "summary": "Learn to write, run and structure Java programs, from variables and loops to classes, collections and exceptions.",
+  "description": "A step-by-step introduction to Java for learners with no programming background. You start with how Java programs are compiled and run, build up control flow and methods, then learn object-oriented design with classes, inheritance and interfaces, and finish with collections, exception handling and file input/output.",
+  "objectives": [
+    "Write, compile and run Java programs",
+    "Use variables, operators, conditions and loops to solve problems",
+    "Break programs into methods, including recursive methods",
+    "Design programs with classes, inheritance, polymorphism and interfaces",
+    "Store and process data with arrays, strings and the Collections Framework",
+    "Handle errors with exceptions and read and write files"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Basic computer use"]},
+  "tags": ["java", "programming", "oop"],
+  "modules": [
+    {"id": "intro", "title": "Introduction to Java", "summary": "What Java is and how a Java program runs.", "requires": [],
+     "lessons": [
+       {"id": "what-is-java", "title": "What Java is and where it is used", "minutes": 20, "topics": ["java"],
+        "objectives": ["Describe what Java is used for", "Explain the idea of write once, run anywhere"]},
+       {"id": "jdk-jvm", "title": "The JDK, the JRE and the JVM", "minutes": 25, "topics": ["jvm", "bytecode"],
+        "objectives": ["Distinguish the JDK, JRE and JVM", "Explain how source code becomes bytecode"]},
+       {"id": "first-program", "title": "Your first Java program", "minutes": 25, "topics": ["main method"],
+        "objectives": ["Write and run a program with a main method", "Print output with System.out.println"]}
+     ]},
+    {"id": "basics", "title": "Variables, Data Types and Operators", "summary": "Storing values and computing with them.", "requires": ["intro"],
+     "lessons": [
+       {"id": "variables", "title": "Variables and primitive data types", "minutes": 25, "topics": ["variables", "data types"],
+        "objectives": ["Declare and initialise variables", "Choose between int, double, boolean and char"]},
+       {"id": "operators", "title": "Arithmetic, comparison and logical operators", "minutes": 25, "topics": ["operators"],
+        "objectives": ["Evaluate expressions with operator precedence", "Combine conditions with logical operators"]},
+       {"id": "casting-input", "title": "Type conversion and reading input", "minutes": 25, "topics": ["type casting", "scanner"],
+        "objectives": ["Explain implicit and explicit casting", "Read user input with Scanner"]}
+     ]},
+    {"id": "control-flow", "title": "Conditional Statements and Loops", "summary": "Making decisions and repeating work.", "requires": ["basics"],
+     "lessons": [
+       {"id": "if-switch", "title": "if, else and switch", "minutes": 25, "topics": ["conditionals"],
+        "objectives": ["Write if/else chains", "Use switch for multi-way choices"]},
+       {"id": "loops", "title": "for, while and do-while loops", "minutes": 30, "topics": ["loops"],
+        "objectives": ["Choose the right loop for a task", "Trace how a loop variable changes"]},
+       {"id": "break-continue", "title": "break, continue and nested loops", "minutes": 20, "topics": ["loops"],
+        "objectives": ["Control loops with break and continue", "Read and write nested loops"]}
+     ]},
+    {"id": "methods", "title": "Methods and Recursion", "summary": "Splitting programs into reusable pieces.", "requires": ["control-flow"],
+     "lessons": [
+       {"id": "defining-methods", "title": "Defining and calling methods", "minutes": 25, "topics": ["methods"],
+        "objectives": ["Declare methods with parameters and return types", "Call methods and use their results"]},
+       {"id": "overloading-scope", "title": "Method overloading and variable scope", "minutes": 25, "topics": ["overloading", "scope"],
+        "objectives": ["Overload a method with different parameter lists", "Explain local variable scope"]},
+       {"id": "recursion", "title": "Recursion", "minutes": 30, "topics": ["recursion"],
+        "objectives": ["Identify the base case and recursive case", "Trace a recursive call on the call stack"]}
+     ]},
+    {"id": "classes", "title": "Classes and Objects", "summary": "Modelling things in code.", "requires": ["methods"],
+     "lessons": [
+       {"id": "classes-objects", "title": "Classes, objects and fields", "minutes": 25, "topics": ["classes", "objects"],
+        "objectives": ["Define a class with fields and methods", "Create objects with new"]},
+       {"id": "constructors", "title": "Constructors and the this keyword", "minutes": 25, "topics": ["constructors"],
+        "objectives": ["Write constructors that initialise objects", "Use this to refer to the current object"]},
+       {"id": "static-members", "title": "Static fields and methods", "minutes": 20, "topics": ["static"],
+        "objectives": ["Distinguish static and instance members", "Decide when a member should be static"]}
+     ]},
+    {"id": "inheritance", "title": "Inheritance and Polymorphism", "summary": "Reusing and specialising behaviour.", "requires": ["classes"],
+     "lessons": [
+       {"id": "extends", "title": "Inheritance with extends", "minutes": 25, "topics": ["inheritance"],
+        "objectives": ["Create a subclass with extends", "Call superclass constructors with super"]},
+       {"id": "overriding", "title": "Method overriding", "minutes": 25, "topics": ["overriding"],
+        "objectives": ["Override a superclass method", "Use the @Override annotation"]},
+       {"id": "polymorphism", "title": "Polymorphism and dynamic dispatch", "minutes": 30, "topics": ["polymorphism"],
+        "objectives": ["Refer to a subclass object through a superclass type", "Explain which method runs at run time"]}
+     ]},
+    {"id": "abstraction", "title": "Abstraction and Encapsulation", "summary": "Hiding details behind clear interfaces.", "requires": ["inheritance"],
+     "lessons": [
+       {"id": "encapsulation", "title": "Encapsulation and access modifiers", "minutes": 25, "topics": ["encapsulation"],
+        "objectives": ["Use private fields with getters and setters", "Compare public, protected, private and default access"]},
+       {"id": "abstract-classes", "title": "Abstract classes", "minutes": 25, "topics": ["abstraction"],
+        "objectives": ["Declare abstract classes and methods", "Explain why abstract classes cannot be instantiated"]},
+       {"id": "interfaces", "title": "Interfaces", "minutes": 30, "topics": ["interfaces"],
+        "objectives": ["Define and implement interfaces", "Compare interfaces with abstract classes"]}
+     ]},
+    {"id": "data", "title": "Arrays, Strings and Collections", "summary": "Working with groups of values and text.", "requires": ["abstraction"],
+     "lessons": [
+       {"id": "arrays", "title": "Arrays", "minutes": 25, "topics": ["arrays"],
+        "objectives": ["Create and traverse one- and two-dimensional arrays", "Avoid index-out-of-bounds errors"]},
+       {"id": "strings", "title": "Strings and StringBuilder", "minutes": 25, "topics": ["strings"],
+        "objectives": ["Use common String methods", "Explain why Strings are immutable"]},
+       {"id": "collections", "title": "ArrayList, HashMap and HashSet", "minutes": 35, "topics": ["collections"],
+        "objectives": ["Choose a List, Set or Map for a task", "Iterate over collections"]}
+     ]},
+    {"id": "exceptions", "title": "Exception Handling", "summary": "Dealing with errors without crashing.", "requires": ["data"],
+     "lessons": [
+       {"id": "try-catch", "title": "try, catch and finally", "minutes": 25, "topics": ["exceptions"],
+        "objectives": ["Catch and handle exceptions", "Use finally for clean-up"]},
+       {"id": "checked-unchecked", "title": "Checked and unchecked exceptions", "minutes": 25, "topics": ["exceptions"],
+        "objectives": ["Distinguish checked and unchecked exceptions", "Declare exceptions with throws"]},
+       {"id": "custom-exceptions", "title": "Throwing and creating exceptions", "minutes": 20, "topics": ["exceptions"],
+        "objectives": ["Throw exceptions with throw", "Write a custom exception class"]}
+     ]},
+    {"id": "files", "title": "File Handling", "summary": "Reading and writing data on disk.", "requires": ["exceptions"],
+     "lessons": [
+       {"id": "reading-files", "title": "Reading text files", "minutes": 25, "topics": ["file io"],
+        "objectives": ["Read a file line by line", "Handle a missing file correctly"]},
+       {"id": "writing-files", "title": "Writing text files", "minutes": 25, "topics": ["file io"],
+        "objectives": ["Write and append to a file", "Close resources with try-with-resources"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Java basics, data types and control flow.", "modules": ["intro", "basics", "control-flow"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Methods, classes and inheritance.", "modules": ["methods", "classes", "inheritance"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Abstraction, data structures, exceptions and files.", "modules": ["abstraction", "data", "exceptions", "files"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

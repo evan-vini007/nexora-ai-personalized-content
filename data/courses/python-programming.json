@@ -1,0 +1,106 @@
+{
+  "id": "python-programming",
+  "order": 2,
+  "title": "Python Programming",
+  "category": "Programming Languages",
+  "level": "beginner",
+  "summary": "Learn Python from the first line of code to functions, data structures, modules, classes and files.",
+  "description": "An introduction to Python for complete beginners. You learn how Python runs code, work with variables, conditions and loops, write functions, organise data in lists, tuples, sets and dictionaries, split programs into modules, model data with classes, and handle errors and files.",
+  "objectives": [
+    "Write and run Python programs",
+    "Use variables, operators, conditions and loops",
+    "Write functions, including recursive ones",
+    "Choose and use lists, tuples, sets and dictionaries",
+    "Organise code into modules and packages",
+    "Write classes and handle exceptions and files"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Basic computer use"]},
+  "tags": ["python", "programming"],
+  "modules": [
+    {"id": "intro", "title": "Introduction to Python", "summary": "What Python is and how to run it.", "requires": [],
+     "lessons": [
+       {"id": "what-is-python", "title": "What Python is and where it is used", "minutes": 20, "topics": ["python"],
+        "objectives": ["Describe common uses of Python", "Explain what an interpreter does"]},
+       {"id": "running-python", "title": "Running Python: the shell and scripts", "minutes": 20, "topics": ["interpreter"],
+        "objectives": ["Run code in the interactive shell", "Run a script file"]},
+       {"id": "print-comments", "title": "print, comments and indentation", "minutes": 20, "topics": ["syntax"],
+        "objectives": ["Print values with print", "Explain why indentation matters in Python"]}
+     ]},
+    {"id": "basics", "title": "Variables, Data Types and Operators", "summary": "Values, types and expressions.", "requires": ["intro"],
+     "lessons": [
+       {"id": "variables-types", "title": "Variables and built-in types", "minutes": 25, "topics": ["variables", "data types"],
+        "objectives": ["Assign variables of type int, float, str and bool", "Check a value's type with type()"]},
+       {"id": "operators", "title": "Arithmetic, comparison and logical operators", "minutes": 25, "topics": ["operators"],
+        "objectives": ["Use //, % and ** correctly", "Combine conditions with and, or and not"]},
+       {"id": "input-conversion", "title": "Input and type conversion", "minutes": 20, "topics": ["input", "type conversion"],
+        "objectives": ["Read input with input()", "Convert between str, int and float"]}
+     ]},
+    {"id": "control-flow", "title": "Conditional Statements and Loops", "summary": "Decisions and repetition.", "requires": ["basics"],
+     "lessons": [
+       {"id": "if-elif-else", "title": "if, elif and else", "minutes": 25, "topics": ["conditionals"],
+        "objectives": ["Write multi-way decisions", "Use truthy and falsy values"]},
+       {"id": "for-loops", "title": "for loops and range", "minutes": 25, "topics": ["loops"],
+        "objectives": ["Loop over sequences with for", "Generate number sequences with range"]},
+       {"id": "while-loops", "title": "while loops, break and continue", "minutes": 25, "topics": ["loops"],
+        "objectives": ["Repeat until a condition changes", "Control loops with break and continue"]}
+     ]},
+    {"id": "functions", "title": "Functions and Recursion", "summary": "Reusable, named blocks of code.", "requires": ["control-flow"],
+     "lessons": [
+       {"id": "defining-functions", "title": "Defining and calling functions", "minutes": 25, "topics": ["functions"],
+        "objectives": ["Define functions with def", "Return values with return"]},
+       {"id": "arguments", "title": "Parameters, default and keyword arguments", "minutes": 25, "topics": ["functions", "arguments"],
+        "objectives": ["Use default and keyword arguments", "Explain local and global scope"]},
+       {"id": "recursion", "title": "Recursion", "minutes": 30, "topics": ["recursion"],
+        "objectives": ["Write a recursive function with a base case", "Trace recursive calls"]}
+     ]},
+    {"id": "collections", "title": "Lists, Tuples, Sets and Dictionaries", "summary": "Python's built-in data structures.", "requires": ["functions"],
+     "lessons": [
+       {"id": "lists", "title": "Lists and list comprehensions", "minutes": 30, "topics": ["lists"],
+        "objectives": ["Index, slice and modify lists", "Build lists with comprehensions"]},
+       {"id": "tuples-sets", "title": "Tuples and sets", "minutes": 25, "topics": ["tuples", "sets"],
+        "objectives": ["Explain when to use an immutable tuple", "Use sets to remove duplicates and test membership"]},
+       {"id": "dictionaries", "title": "Dictionaries", "minutes": 30, "topics": ["dictionaries"],
+        "objectives": ["Store and look up key-value pairs", "Iterate over keys, values and items"]}
+     ]},
+    {"id": "modules", "title": "Modules and Packages", "summary": "Organising and reusing code.", "requires": ["collections"],
+     "lessons": [
+       {"id": "importing", "title": "Importing modules", "minutes": 20, "topics": ["modules"],
+        "objectives": ["Use import and from ... import", "Use modules from the standard library"]},
+       {"id": "own-modules", "title": "Writing your own modules and packages", "minutes": 25, "topics": ["modules", "packages"],
+        "objectives": ["Split code into modules", "Explain what makes a folder a package"]},
+       {"id": "pip", "title": "Installing packages with pip", "minutes": 20, "topics": ["pip"],
+        "objectives": ["Install a package with pip", "Explain what a virtual environment is for"]}
+     ]},
+    {"id": "oop", "title": "Object-Oriented Programming", "summary": "Classes and objects in Python.", "requires": ["modules"],
+     "lessons": [
+       {"id": "classes", "title": "Classes, objects and __init__", "minutes": 30, "topics": ["classes"],
+        "objectives": ["Define a class with attributes and methods", "Initialise objects with __init__"]},
+       {"id": "inheritance", "title": "Inheritance and method overriding", "minutes": 30, "topics": ["inheritance"],
+        "objectives": ["Create a subclass", "Call the parent's method with super()"]},
+       {"id": "special-methods", "title": "Special methods and encapsulation", "minutes": 25, "topics": ["dunder methods", "encapsulation"],
+        "objectives": ["Implement __str__ and __eq__", "Explain Python's naming conventions for private attributes"]}
+     ]},
+    {"id": "exceptions", "title": "Exception Handling", "summary": "Handling errors gracefully.", "requires": ["oop"],
+     "lessons": [
+       {"id": "try-except", "title": "try, except, else and finally", "minutes": 25, "topics": ["exceptions"],
+        "objectives": ["Catch specific exceptions", "Use else and finally blocks"]},
+       {"id": "raising", "title": "Raising and defining exceptions", "minutes": 20, "topics": ["exceptions"],
+        "objectives": ["Raise exceptions with raise", "Define a custom exception class"]}
+     ]},
+    {"id": "files", "title": "File Handling", "summary": "Reading and writing files.", "requires": ["exceptions"],
+     "lessons": [
+       {"id": "reading-writing", "title": "Reading and writing text files", "minutes": 25, "topics": ["file io"],
+        "objectives": ["Open files with with open(...)", "Read and write text line by line"]},
+       {"id": "csv-json", "title": "CSV and JSON files", "minutes": 25, "topics": ["csv", "json"],
+        "objectives": ["Read and write CSV with the csv module", "Save and load data with json"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Python basics and control flow.", "modules": ["intro", "basics", "control-flow"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Functions, data structures and modules.", "modules": ["functions", "collections", "modules"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Classes, exceptions and files.", "modules": ["oop", "exceptions", "files"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

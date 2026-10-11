@@ -130,7 +130,7 @@ async def main():
         page = await browser.page()
         await page.send("Page.addScriptToEvaluateOnNewDocument", source=FAKE)
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(1)
         await nav(page, "ask")
 
@@ -325,7 +325,9 @@ async def main():
         plain = await browser.page()
         await plain.send("Page.addScriptToEvaluateOnNewDocument", source=NO_SPEECH_API)
         await plain.viewport(1400, 900)
-        await plain.goto(BASE)
+        # a full load (not a same-page jump to the URL the tab is on), so the
+        # script that removes the speech API runs
+        await plain.goto(BASE + "?nospeech=1#/ask")
         await asyncio.sleep(1)
         await plain.click("#micBtn")
         await asyncio.sleep(0.2)

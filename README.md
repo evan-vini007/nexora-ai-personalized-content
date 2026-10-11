@@ -57,7 +57,8 @@ feature:
 
 | Page | What it shows |
 |---|---|
-| **Question Generation** (start page) | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its diagram: zoom, fit, full screen and a text version), and a short summary linking to the analysis pages |
+| **Home** (start page) and **Explore Courses** | Introduction, course and topic search, categories, beginner courses; the catalogue with filters; one page per course (see *Courses*) |
+| **Question Generation** | Question box, personalization controls (level, style, interests; always visible, with *Save as default*), the live pipeline while an answer is produced, the answer (with the Visual style, its diagram: zoom, fit, full screen and a text version), and a short summary linking to the analysis pages |
 | **Hallucination Detection** | The selected answer's overall finding, every claim with its verdict and evidence, code and maths checks, self-correction, and the evidence passages |
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
 | **Learning Path** (PS4) | Ranked next resources with the reason for each and its ranking factors, the learning path (prerequisites in order) and topic mastery; any learner in the store can be viewed (synthetic demo learners are labelled) |
@@ -199,6 +200,8 @@ appearing after a few seconds and the checks finish while it is read.
 | `POST /api/v1/students/{id}/assessments` | record a score; mastery is recomputed |
 | `POST /api/v1/students/{id}/engagement` | record content accessed |
 | `GET /api/v1/content` | the content catalog |
+| `GET /api/v1/courses?q=&category=&level=` | the course catalogue, searched (courses and the lessons inside them) and filtered |
+| `GET /api/v1/courses/{id}` | one course: modules, lessons, milestones, assessment and certificate rules |
 
 Full specification: [docs/openapi.yaml](docs/openapi.yaml).
 
@@ -238,6 +241,31 @@ python tools/eval_recommender.py --generate        # PS4 ranking vs baselines (s
 python tools/eval_end_to_end.py                    # full pipeline, real models
 python tools/e2e_loop.py                           # the whole PS2+PS4 loop, real models
 ```
+
+## Courses
+
+NEXORA has a catalogue of structured courses: Java, Python, C, C++,
+Full-Stack Development, UI/UX Design, DBMS, Operating Systems and
+Object-Oriented Programming (9 courses, 200 lessons). **Home** introduces
+the platform and searches courses and topics; **Explore Courses** filters
+by category and level; each course page shows what you will learn, the
+prerequisites, the curriculum (modules, lessons and their objectives),
+milestones, assessment rules and the certificate rule. Browsing needs no
+account.
+
+Each course is one JSON file in `data/courses/` (structure and
+objectives only). At start-up `backend/courses.py` validates every file
+(unique ids, modules that require only earlier modules, milestones that
+name real modules, sensible pass marks and attempts, prerequisite courses
+that exist) and syncs it into `data/courses.db`; an invalid file is
+reported and skipped, an unchanged one is left alone. To add a course,
+add a file: the pages and the API pick it up. Estimated times are
+computed, not authored: lesson minutes, plus 10 min per lesson quiz,
+15 min per module assessment and 45 min for the final assessment.
+
+Lesson bodies are not stored in the files: a lesson will be written for
+the learner's level by the AI engine when it is opened, verified and
+cached (next phases, with enrollment and progress).
 
 ## Learning loop: profile, quizzes, knowledge map
 

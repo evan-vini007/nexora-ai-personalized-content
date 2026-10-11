@@ -10,6 +10,8 @@
 #   POST /api/v1/students/<id>/assessments     PS4: record a score (mastery is recomputed)
 #   POST /api/v1/students/<id>/engagement      PS4: record content accessed
 #   GET  /api/v1/content                       PS4: the content catalog
+#   GET  /api/v1/courses?q=&category=&level=   the course catalogue (search and filters)
+#   GET  /api/v1/courses/<course_id>           one course: modules, lessons, milestones, rules
 #
 # Specified in docs/openapi.yaml. All processing is local.
 
@@ -18,6 +20,7 @@ import time
 from flask import Blueprint, jsonify, request
 
 import config
+import courses
 import evidence
 import learner_store as store
 import mastery
@@ -84,6 +87,13 @@ def health():
         components["learner_store"] = {"status": "ok", **store.counts()}
     except Exception as exc:  # noqa: BLE001
         components["learner_store"] = {"status": "error", "detail": str(exc)}
+
+    try:
+        courses.ensure_synced()
+        components["courses"] = {"status": "ok" if not courses.catalog_errors() else "degraded",
+                                 "courses": len(courses.list_courses()), "errors": courses.catalog_errors()}
+    except Exception as exc:  # noqa: BLE001
+        components["courses"] = {"status": "error", "detail": str(exc)}
 
     # verify and recommend work without the generator; verify needs the verifier
     essential = ("verifier", "knowledge_base", "learner_store")
@@ -214,6 +224,26 @@ def content():
     topic = request.args.get("topic_id")
     items = [c for c in store.content() if not topic or c["topic_id"] == topic]
     return jsonify({"topics": list(store.topics().values()), "content": items})
+
+
+@api.route("/courses", methods=["GET"])
+def course_list():
+    courses.ensure_synced()
+    query = request.args.get("q", "")[:200]
+    level = request.args.get("level", "")
+    if level and level not in courses.LEVELS:
+        return error(f"level must be one of {', '.join(courses.LEVELS)}.")
+    found = courses.list_courses(query, request.args.get("category", "")[:80], level)
+    return jsonify({"courses": found, "total": len(found), **courses.facets()})
+
+
+@api.route("/courses/<course_id>", methods=["GET"])
+def course_get(course_id):
+    courses.ensure_synced()
+    course = courses.get_course(course_id)
+    if course is None:
+        return error("There is no such course.", 404)
+    return jsonify(course)
 
 
 def local_student_id():

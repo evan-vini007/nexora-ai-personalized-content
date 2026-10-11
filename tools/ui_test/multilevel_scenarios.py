@@ -110,7 +110,7 @@ async def main():
     try:
         page = await browser.page()
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(0.8)
         await page.eval(COUNT_FETCH)
 
@@ -225,7 +225,7 @@ async def main():
     try:
         page = await browser.page()
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(0.8)
         await page.click('.option[data-group="level"][data-value="intermediate"]')
         await page.eval("document.getElementById('topic').value = 'What is polymorphism in Java?'")
@@ -266,7 +266,7 @@ async def main():
     try:
         page = await browser.page()
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(0.8)
         iid = await generate(page, "What is inheritance in Java?", "beginner", "practical")
         st = await states(page)

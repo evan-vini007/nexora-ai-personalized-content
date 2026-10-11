@@ -1,0 +1,100 @@
+{
+  "id": "operating-systems",
+  "order": 8,
+  "title": "Operating Systems",
+  "category": "Computer Science Core",
+  "level": "intermediate",
+  "summary": "Learn what an operating system does: processes and threads, CPU scheduling, synchronization, deadlocks, memory, virtual memory, file systems and I/O.",
+  "description": "An operating system shares a computer's hardware between many programs safely. This course explains how processes and threads run, how the CPU is scheduled, how concurrent code is synchronized and how deadlocks arise, how memory and virtual memory are managed, and how file systems and I/O devices are handled.",
+  "objectives": [
+    "Explain the role and structure of an operating system",
+    "Describe processes, threads and their life cycle",
+    "Compare CPU scheduling algorithms",
+    "Synchronize concurrent code and handle deadlocks",
+    "Explain paging, segmentation and virtual memory",
+    "Describe file systems and I/O management"
+  ],
+  "prerequisites": {"courses": ["c-programming"], "knowledge": ["Basic programming", "How a computer stores data in memory"]},
+  "tags": ["operating systems", "systems"],
+  "modules": [
+    {"id": "introduction", "title": "Introduction to Operating Systems", "summary": "What an OS is.", "requires": [],
+     "lessons": [
+       {"id": "what-is-os", "title": "What an operating system does", "minutes": 20, "topics": ["operating system"],
+        "objectives": ["Describe the main functions of an OS", "Explain user mode and kernel mode"]},
+       {"id": "system-calls", "title": "System calls and OS structure", "minutes": 25, "topics": ["system calls", "kernel"],
+        "objectives": ["Explain how a program requests OS services", "Compare monolithic kernels and microkernels"]}
+     ]},
+    {"id": "processes", "title": "Processes and Threads", "summary": "Programs in execution.", "requires": ["introduction"],
+     "lessons": [
+       {"id": "processes", "title": "Processes and the process control block", "minutes": 25, "topics": ["process", "pcb"],
+        "objectives": ["Distinguish a program from a process", "Describe what a PCB stores"]},
+       {"id": "process-states", "title": "Process states and context switching", "minutes": 25, "topics": ["process states", "context switch"],
+        "objectives": ["Trace a process through its states", "Explain the cost of a context switch"]},
+       {"id": "threads", "title": "Threads and multithreading", "minutes": 25, "topics": ["threads"],
+        "objectives": ["Compare processes and threads", "Describe user-level and kernel-level threads"]}
+     ]},
+    {"id": "scheduling", "title": "CPU Scheduling", "summary": "Choosing which process runs.", "requires": ["processes"],
+     "lessons": [
+       {"id": "criteria", "title": "Scheduling criteria and preemption", "minutes": 20, "topics": ["cpu scheduling"],
+        "objectives": ["Define waiting, turnaround and response time", "Distinguish preemptive and non-preemptive scheduling"]},
+       {"id": "algorithms", "title": "FCFS, SJF, priority and round robin", "minutes": 35, "topics": ["scheduling algorithms"],
+        "objectives": ["Draw a Gantt chart for each algorithm", "Compute average waiting time"]},
+       {"id": "multilevel", "title": "Multilevel queues and multiprocessor scheduling", "minutes": 25, "topics": ["multilevel queue"],
+        "objectives": ["Describe multilevel feedback queues", "Explain load balancing across CPUs"]}
+     ]},
+    {"id": "synchronization", "title": "Synchronization", "summary": "Coordinating concurrent code.", "requires": ["scheduling"],
+     "lessons": [
+       {"id": "critical-section", "title": "Race conditions and the critical-section problem", "minutes": 25, "topics": ["race condition", "critical section"],
+        "objectives": ["Recognise a race condition", "State the requirements for a critical-section solution"]},
+       {"id": "locks-semaphores", "title": "Mutex locks and semaphores", "minutes": 30, "topics": ["mutex", "semaphores"],
+        "objectives": ["Protect shared data with a mutex", "Use counting and binary semaphores"]},
+       {"id": "classic-problems", "title": "Classic problems: producer-consumer and readers-writers", "minutes": 30, "topics": ["producer consumer", "monitors"],
+        "objectives": ["Solve the bounded-buffer problem", "Explain monitors and condition variables"]}
+     ]},
+    {"id": "deadlocks", "title": "Deadlocks", "summary": "When processes wait forever.", "requires": ["synchronization"],
+     "lessons": [
+       {"id": "deadlock-conditions", "title": "Deadlock conditions and resource graphs", "minutes": 25, "topics": ["deadlock"],
+        "objectives": ["State the four necessary conditions", "Detect a cycle in a resource-allocation graph"]},
+       {"id": "handling-deadlocks", "title": "Prevention, avoidance and detection", "minutes": 30, "topics": ["bankers algorithm"],
+        "objectives": ["Apply the banker's algorithm", "Compare prevention, avoidance and recovery"]}
+     ]},
+    {"id": "memory", "title": "Memory Management", "summary": "Sharing physical memory.", "requires": ["deadlocks"],
+     "lessons": [
+       {"id": "address-binding", "title": "Address binding and contiguous allocation", "minutes": 25, "topics": ["memory management"],
+        "objectives": ["Distinguish logical and physical addresses", "Explain fragmentation"]},
+       {"id": "paging", "title": "Paging and page tables", "minutes": 30, "topics": ["paging"],
+        "objectives": ["Translate an address with a page table", "Explain the TLB"]},
+       {"id": "segmentation", "title": "Segmentation", "minutes": 20, "topics": ["segmentation"],
+        "objectives": ["Describe segmentation", "Compare it with paging"]}
+     ]},
+    {"id": "virtual-memory", "title": "Virtual Memory", "summary": "More memory than exists.", "requires": ["memory"],
+     "lessons": [
+       {"id": "demand-paging", "title": "Demand paging and page faults", "minutes": 25, "topics": ["virtual memory", "page fault"],
+        "objectives": ["Explain demand paging", "Trace what happens on a page fault"]},
+       {"id": "page-replacement", "title": "Page replacement and thrashing", "minutes": 30, "topics": ["page replacement", "thrashing"],
+        "objectives": ["Apply FIFO, optimal and LRU replacement", "Explain thrashing and the working set"]}
+     ]},
+    {"id": "file-systems", "title": "File Systems", "summary": "Storing files on disk.", "requires": ["virtual-memory"],
+     "lessons": [
+       {"id": "files-directories", "title": "Files, directories and access methods", "minutes": 25, "topics": ["file system"],
+        "objectives": ["Describe file attributes and operations", "Compare directory structures"]},
+       {"id": "allocation", "title": "Allocation methods and free-space management", "minutes": 30, "topics": ["file allocation"],
+        "objectives": ["Compare contiguous, linked and indexed allocation", "Describe free-space management"]}
+     ]},
+    {"id": "io", "title": "I/O Management", "summary": "Devices and disks.", "requires": ["file-systems"],
+     "lessons": [
+       {"id": "io-hardware", "title": "I/O hardware, interrupts and DMA", "minutes": 25, "topics": ["interrupts", "dma"],
+        "objectives": ["Compare polling and interrupts", "Explain direct memory access"]},
+       {"id": "disk-scheduling", "title": "Disk scheduling", "minutes": 30, "topics": ["disk scheduling"],
+        "objectives": ["Apply FCFS, SSTF, SCAN and C-SCAN", "Compare their head movement"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "OS basics, processes and scheduling.", "modules": ["introduction", "processes", "scheduling"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Synchronization, deadlocks and memory.", "modules": ["synchronization", "deadlocks", "memory"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Virtual memory, file systems and I/O.", "modules": ["virtual-memory", "file-systems", "io"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

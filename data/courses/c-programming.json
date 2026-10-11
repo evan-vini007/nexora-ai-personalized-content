@@ -1,0 +1,98 @@
+{
+  "id": "c-programming",
+  "order": 3,
+  "title": "C Programming",
+  "category": "Programming Languages",
+  "level": "beginner",
+  "summary": "Learn C from its syntax and control flow to pointers, structures, memory management and files.",
+  "description": "C is the language underneath operating systems and embedded devices. This course teaches how a C program is compiled, how to use operators and control flow, arrays and functions, and then the ideas that make C different: pointers, manual memory management, structures and working with files.",
+  "objectives": [
+    "Compile and run C programs",
+    "Use operators, conditions and loops",
+    "Write functions and work with arrays and strings",
+    "Use pointers and pointer arithmetic safely",
+    "Allocate and free memory dynamically",
+    "Define structures and read and write files"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Basic computer use"]},
+  "tags": ["c", "programming", "systems"],
+  "modules": [
+    {"id": "fundamentals", "title": "C Fundamentals", "summary": "Program structure and compilation.", "requires": [],
+     "lessons": [
+       {"id": "what-is-c", "title": "What C is and why it matters", "minutes": 20, "topics": ["c"],
+        "objectives": ["Describe where C is used", "Explain what a compiled language is"]},
+       {"id": "compile-run", "title": "Compiling and running a C program", "minutes": 25, "topics": ["compilation"],
+        "objectives": ["Compile a program with gcc", "Describe preprocessing, compiling and linking"]},
+       {"id": "variables-types", "title": "Variables, data types and printf/scanf", "minutes": 30, "topics": ["variables", "data types"],
+        "objectives": ["Declare int, float, double and char variables", "Use printf and scanf format specifiers"]}
+     ]},
+    {"id": "operators", "title": "Operators and Expressions", "summary": "Computing with values.", "requires": ["fundamentals"],
+     "lessons": [
+       {"id": "arithmetic", "title": "Arithmetic and assignment operators", "minutes": 25, "topics": ["operators"],
+        "objectives": ["Predict the result of integer division and %", "Use compound assignment and ++/--"]},
+       {"id": "relational-logical", "title": "Relational, logical and bitwise operators", "minutes": 30, "topics": ["operators", "bitwise"],
+        "objectives": ["Evaluate conditions with relational and logical operators", "Explain basic bitwise operations"]}
+     ]},
+    {"id": "control-flow", "title": "Control Flow", "summary": "Decisions and loops.", "requires": ["operators"],
+     "lessons": [
+       {"id": "if-switch", "title": "if, else and switch", "minutes": 25, "topics": ["conditionals"],
+        "objectives": ["Write if/else decisions", "Use switch with break"]},
+       {"id": "loops", "title": "for, while and do-while", "minutes": 30, "topics": ["loops"],
+        "objectives": ["Write counted and conditional loops", "Use break and continue"]}
+     ]},
+    {"id": "arrays", "title": "Arrays and Strings", "summary": "Groups of values and text.", "requires": ["control-flow"],
+     "lessons": [
+       {"id": "arrays", "title": "One- and two-dimensional arrays", "minutes": 30, "topics": ["arrays"],
+        "objectives": ["Declare, initialise and traverse arrays", "Explain why C does not check array bounds"]},
+       {"id": "strings", "title": "Strings as character arrays", "minutes": 30, "topics": ["strings"],
+        "objectives": ["Explain the null terminator", "Use strlen, strcpy and strcmp"]}
+     ]},
+    {"id": "functions", "title": "Functions", "summary": "Modular C programs.", "requires": ["arrays"],
+     "lessons": [
+       {"id": "defining-functions", "title": "Declaring and defining functions", "minutes": 25, "topics": ["functions"],
+        "objectives": ["Write function prototypes and definitions", "Return values from functions"]},
+       {"id": "pass-by-value", "title": "Pass by value and scope", "minutes": 25, "topics": ["functions", "scope"],
+        "objectives": ["Explain why C passes arguments by value", "Distinguish local, global and static variables"]},
+       {"id": "recursion", "title": "Recursion in C", "minutes": 25, "topics": ["recursion"],
+        "objectives": ["Write a recursive function", "Explain stack frames for recursive calls"]}
+     ]},
+    {"id": "pointers", "title": "Pointers", "summary": "Addresses and indirection.", "requires": ["functions"],
+     "lessons": [
+       {"id": "pointer-basics", "title": "Addresses, & and *", "minutes": 30, "topics": ["pointers"],
+        "objectives": ["Take a variable's address with &", "Dereference a pointer with *"]},
+       {"id": "pointers-arrays", "title": "Pointers, arrays and pointer arithmetic", "minutes": 30, "topics": ["pointers", "arrays"],
+        "objectives": ["Explain the link between arrays and pointers", "Use pointer arithmetic correctly"]},
+       {"id": "pointers-functions", "title": "Passing pointers to functions", "minutes": 25, "topics": ["pointers", "functions"],
+        "objectives": ["Modify a caller's variable through a pointer", "Avoid dangling and NULL pointers"]}
+     ]},
+    {"id": "structures", "title": "Structures and Unions", "summary": "Grouping related data.", "requires": ["pointers"],
+     "lessons": [
+       {"id": "structs", "title": "Defining and using structures", "minutes": 30, "topics": ["structures"],
+        "objectives": ["Define a struct and access its members", "Use pointers to structs with ->"]},
+       {"id": "unions-enums", "title": "Unions, enums and typedef", "minutes": 25, "topics": ["unions", "enums"],
+        "objectives": ["Explain how a union shares memory", "Use enum and typedef"]}
+     ]},
+    {"id": "memory", "title": "Memory Management", "summary": "Dynamic allocation.", "requires": ["structures"],
+     "lessons": [
+       {"id": "stack-heap", "title": "The stack and the heap", "minutes": 25, "topics": ["memory"],
+        "objectives": ["Distinguish stack and heap memory", "Explain the lifetime of local variables"]},
+       {"id": "malloc-free", "title": "malloc, calloc, realloc and free", "minutes": 30, "topics": ["dynamic memory"],
+        "objectives": ["Allocate and free memory dynamically", "Recognise memory leaks and double frees"]}
+     ]},
+    {"id": "files", "title": "File Handling", "summary": "Reading and writing files.", "requires": ["memory"],
+     "lessons": [
+       {"id": "file-io", "title": "fopen, fprintf, fscanf and fclose", "minutes": 30, "topics": ["file io"],
+        "objectives": ["Open files in the right mode", "Read and write formatted text"]},
+       {"id": "binary-files", "title": "Binary files with fread and fwrite", "minutes": 25, "topics": ["file io"],
+        "objectives": ["Write and read structs in binary", "Check file operations for errors"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Fundamentals, operators and control flow.", "modules": ["fundamentals", "operators", "control-flow"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Arrays, functions and pointers.", "modules": ["arrays", "functions", "pointers"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Structures, memory and files.", "modules": ["structures", "memory", "files"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

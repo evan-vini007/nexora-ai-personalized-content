@@ -202,7 +202,7 @@ async def main():
     try:
         page = await browser.page()
         await page.viewport(1400, 900)
-        await page.goto(BASE)
+        await page.goto(BASE + "#/ask")
         await asyncio.sleep(1)
         await run(page, "desktop")
 

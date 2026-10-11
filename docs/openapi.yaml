@@ -195,6 +195,29 @@ paths:
         - {name: topic_id, in: query, schema: {type: string}}
       responses:
         "200": {description: Topics and content metadata}
+  /api/v1/courses:
+    get:
+      summary: The course catalogue, searched and filtered
+      description: >
+        Active courses in catalogue order with their counts and estimated time
+        (computed from lesson minutes plus quizzes and assessments), and the
+        categories and levels with counts. q matches the course and its
+        modules; matching lessons are returned in matches.
+      parameters:
+        - {name: q, in: query, schema: {type: string, maxLength: 200}}
+        - {name: category, in: query, schema: {type: string}}
+        - {name: level, in: query, schema: {type: string, enum: [beginner, intermediate, advanced]}}
+      responses:
+        "200": {description: "{courses, total, categories, levels}"}
+        "400": {description: Unknown level}
+  /api/v1/courses/{course_id}:
+    get:
+      summary: One course with modules, lessons, milestones and assessment rules
+      parameters:
+        - {name: course_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The course}
+        "404": {description: No such course}
 components:
   parameters:
     StudentId: {name: student_id, in: path, required: true, schema: {type: string}}

@@ -1190,6 +1190,11 @@ if __name__ == "__main__":
     # the reloader's watcher process.
     if not debug or os.environ.get("WERKZEUG_RUN_MAIN") == "true":
         warm_up_models()
+        # the course catalogue from data/courses/ (invalid files are reported, not loaded)
+        import courses
+        courses.ensure_synced()
+        print(f"Course catalogue: {len(courses.list_courses())} courses"
+              + (f", {len(courses.catalog_errors())} file(s) with errors" if courses.catalog_errors() else ""))
 
     app.run(
         # this computer only, unless NEXORA_HOST says otherwise (0.0.0.0 in Docker)

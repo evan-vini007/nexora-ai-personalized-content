@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-learning.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-courses.css') }}">
 </head>
 
 <body>
@@ -25,6 +26,12 @@
     </symbol>
     <symbol id="i-target" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.2"/>
+    </symbol>
+    <symbol id="i-home" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M3 10.5 12 3l9 7.5"></path><path d="M5 9.5V20h5v-6h4v6h5V9.5"></path>
+    </symbol>
+    <symbol id="i-book" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"></path><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"></path>
     </symbol>
     <symbol id="i-lock" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <rect x="5" y="11" width="14" height="10" rx="2"></rect><path d="M8 11V7a4 4 0 0 1 8 0v4"></path>
@@ -119,7 +126,7 @@
 
     <div class="sb-brand">
 
-        <a class="sb-logo" href="#/ask" aria-label="NEXORA home">
+        <a class="sb-logo" href="#/home" aria-label="NEXORA home">
             <span class="logo-icon"><svg class="icon" aria-hidden="true"><use href="#i-brain"></use></svg></span>
             <span class="sb-label sb-logo-text">
                 <span class="logo-text">NEXORA</span>
@@ -144,6 +151,18 @@
             <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
             <span class="sb-label">New Question</span>
         </button>
+
+        <a class="sb-item" data-nav="home" href="#/home" title="Home">
+            <svg class="icon" aria-hidden="true"><use href="#i-home"></use></svg>
+            <span class="sb-label">Home</span>
+        </a>
+
+        <a class="sb-item" data-nav="courses" href="#/courses" title="Explore Courses">
+            <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+            <span class="sb-label">Explore Courses</span>
+        </a>
+
+        <p class="sb-group sb-label-block">AI Learning</p>
 
         <a class="sb-item" data-nav="ask" href="#/ask" title="Question Generation">
             <svg class="icon" aria-hidden="true"><use href="#i-question"></use></svg>
@@ -249,6 +268,110 @@
 
     <main id="mainContent" class="main" tabindex="-1">
 
+
+
+        <!-- =============================================
+             HOME (nexora-courses.js)
+             ============================================= -->
+
+        <section id="view-home" class="view" data-view="home" aria-labelledby="homeHeading" hidden>
+
+            <div class="home-hero">
+                <p class="home-eyebrow">NEXORA · personalized learning</p>
+                <h2 id="homeHeading" class="home-title">Learn step by step, with an AI that <span>checks its own answers</span>.</h2>
+                <p class="home-lead">Structured courses in programming, web development, design and computer science,
+                    and an AI tutor that explains any topic at your level, verifies what it says against evidence
+                    and quizzes you on it. Everything runs on this computer.</p>
+                <form id="homeSearchForm" class="home-search" role="search">
+                    <label class="sr-only" for="homeSearch">Search courses and topics</label>
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                    <input id="homeSearch" type="search" placeholder="Search courses and topics, e.g. recursion, SQL joins, wireframes" autocomplete="off">
+                    <button class="btn-primary" type="submit">Search</button>
+                </form>
+                <div class="home-actions">
+                    <a class="btn-secondary" href="#/courses">Explore all courses</a>
+                    <a class="btn-secondary" href="#/ask">
+                        <svg class="icon" aria-hidden="true"><use href="#i-sparkle"></use></svg>
+                        Ask the AI tutor anything</a>
+                </div>
+            </div>
+
+            <section class="home-section" aria-labelledby="homeCatTitle">
+                <div class="home-section-head">
+                    <h3 id="homeCatTitle" class="home-h3">Browse by category</h3>
+                    <span id="homeCourseCount" class="lx-muted"></span>
+                </div>
+                <div id="homeCategories" class="crs-chips"></div>
+            </section>
+
+            <section class="home-section" aria-labelledby="homeStartTitle">
+                <div class="home-section-head">
+                    <h3 id="homeStartTitle" class="home-h3">Start with a beginner course</h3>
+                    <a class="crs-more" href="#/courses">All courses →</a>
+                </div>
+                <ul id="homeCourses" class="crs-grid"><li class="lx-muted">Loading courses…</li></ul>
+            </section>
+
+            <section class="home-section home-features" aria-label="How NEXORA helps you learn">
+                <div class="home-feature">
+                    <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+                    <h4>Structured courses</h4>
+                    <p>Modules and lessons in a sensible order, with objectives, milestones and assessments.</p>
+                </div>
+                <div class="home-feature">
+                    <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+                    <h4>Explanations you can check</h4>
+                    <p>Every AI explanation is split into claims, checked against evidence and given a reliability score.</p>
+                </div>
+                <div class="home-feature">
+                    <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+                    <h4>Learn at your level</h4>
+                    <p>Simple, intermediate and advanced explanations, quizzes on what you read and a path to the next topic.</p>
+                </div>
+            </section>
+
+        </section>
+
+
+        <!-- =============================================
+             EXPLORE COURSES (nexora-courses.js)
+             ============================================= -->
+
+        <section id="view-courses" class="view" data-view="courses" aria-labelledby="catalogHeading" hidden>
+
+            <div class="page-head">
+                <h2 id="catalogHeading" class="page-title">
+                    <svg class="icon" aria-hidden="true"><use href="#i-book"></use></svg>
+                    Explore Courses
+                </h2>
+                <p class="page-sub">Browse without an account. Search finds courses and the lessons inside them.</p>
+            </div>
+
+            <form id="catalogForm" class="crs-filters" role="search">
+                <label class="crs-search">
+                    <span class="sr-only">Search courses and topics</span>
+                    <svg class="icon" aria-hidden="true"><use href="#i-search"></use></svg>
+                    <input id="catalogSearch" type="search" placeholder="Search courses and topics" autocomplete="off">
+                </label>
+                <label class="crs-level-filter">
+                    <span class="sr-only">Level</span>
+                    <select id="catalogLevel"></select>
+                </label>
+            </form>
+            <div id="catalogCategories" class="crs-chips" aria-label="Categories"></div>
+            <p id="catalogCount" class="history-count" role="status"></p>
+            <ul id="catalogResults" class="crs-grid"></ul>
+
+        </section>
+
+
+        <!-- =============================================
+             COURSE PAGE (nexora-courses.js)
+             ============================================= -->
+
+        <section id="view-course" class="view" data-view="course" aria-label="Course" hidden>
+            <div id="courseBody"></div>
+        </section>
 
         <!-- =============================================
              PAGE 1: QUESTION GENERATION
@@ -1428,6 +1551,7 @@
 <script src="{{ url_for('static', filename='js/nexora-learning.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-path.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-journey.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-courses.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-app.js') }}"></script>
 
 </body>

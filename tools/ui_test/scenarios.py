@@ -83,8 +83,11 @@ async def main():
         await asyncio.sleep(0.8)
 
         # ---- defaults and empty states ---------------------------------
-        check("opens on Question Generation", await page.eval("location.hash") == "#/ask"
-              and await page.visible("#view-ask"))
+        check("opens on Home", await page.eval("location.hash") == "#/home"
+              and await page.visible("#view-home"))
+        await page.eval("location.hash = '#/ask'")
+        await asyncio.sleep(0.5)
+        check("Question Generation opens from its link", await page.visible("#view-ask"))
         check("Recent questions collapsed by default",
               not await page.visible("#recentBody")
               and await page.eval("document.getElementById('recentToggle').getAttribute('aria-expanded')") == "false")

@@ -18,6 +18,9 @@
 const NexoraApp = (() => {
 
     const VIEWS = {
+        home: "Home",
+        courses: "Explore Courses",
+        course: "Course",
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
@@ -190,7 +193,7 @@ const NexoraApp = (() => {
 
         const raw = location.hash.replace(/^#\/?/, "").replace(/^settings\b/, "about");
         const [path, query = ""] = raw.split("?");
-        const view = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : "ask";
+        const view = Object.prototype.hasOwnProperty.call(VIEWS, path) ? path : "home";
         const params = new URLSearchParams(query);
         const id = params.get("id");
         const level = params.get("level");
@@ -198,6 +201,7 @@ const NexoraApp = (() => {
         const legacy = /^#\/?settings\b/.test(location.hash);
         return {
             view,
+            params,
             id: id && /^[0-9a-f]{32}$/.test(id) ? id : null,
             level: LEVELS.includes(level) ? level : null,
             known: path in VIEWS && !legacy
@@ -239,7 +243,7 @@ const NexoraApp = (() => {
 
     async function route() {
 
-        const { view, id, level, known } = parseHash();
+        const { view, params, id, level, known } = parseHash();
 
         if (!known) {
             setHash(view);
@@ -254,7 +258,10 @@ const NexoraApp = (() => {
             selectLevel(level, { updateHash: false });
         }
 
-        if (view === "history") {
+        if (["home", "courses", "course"].includes(view)) {
+            NexoraCourses.show(view, params);
+        }
+        else if (view === "history") {
             loadHistoryPage();
         }
         else if (view === "learning") {
@@ -1597,7 +1604,7 @@ const NexoraApp = (() => {
         }
 
         if (!location.hash) {
-            window.history.replaceState(null, "", "#/ask");
+            window.history.replaceState(null, "", "#/home");
         }
 
         refreshRecent();

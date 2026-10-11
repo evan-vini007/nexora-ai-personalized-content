@@ -17,5 +17,7 @@ tools/ui_test/server.log
 
 # Learner data (students, assessments, mastery)
 data/learners.db
+# Course database (rebuilt from data/courses/*.json at start-up)
+data/courses.db
 data/eval/
 data/demo/
