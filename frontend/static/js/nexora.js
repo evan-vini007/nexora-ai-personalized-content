@@ -641,11 +641,15 @@ async function runPipeline(payload, run) {
             }
             else if (fields.event === "variant") {
                 // A learning level is ready (the first one is shown at once).
-                appHook("variantReady", data);
+                // An earlier question's levels keep arriving after a new
+                // question starts: they update that answer only.
+                appHook("variantReady", data, run === activeRun);
             }
             else if (fields.event === "level_stage") {
                 // Progress of the levels prepared in the background.
-                appHook("levelStage", data);
+                if (run === activeRun) {
+                    appHook("levelStage", data);
+                }
             }
             else if (fields.event === "result") {
                 result = data;

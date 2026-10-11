@@ -12,6 +12,12 @@
 #   GET  /api/v1/content                       PS4: the content catalog
 #   GET  /api/v1/courses?q=&category=&level=   the course catalogue (search and filters)
 #   GET  /api/v1/courses/<course_id>           one course: modules, lessons, milestones, rules
+#   POST /api/v1/courses/<course_id>/enroll    enroll the current learner (idempotent)
+#   GET  /api/v1/courses/<course_id>/progress  the learner's progress: lesson states, modules,
+#                                              milestones, final assessment, next activity
+#   POST /api/v1/courses/<id>/lessons/<module>/<lesson>/start     {interaction_id}: the AI lesson
+#   POST /api/v1/courses/<id>/lessons/<module>/<lesson>/complete  after studying it
+#   GET  /api/v1/me/courses                    the learner's enrolled courses
 #
 # Specified in docs/openapi.yaml. All processing is local.
 
@@ -22,6 +28,7 @@ from flask import Blueprint, jsonify, request
 import config
 import courses
 import evidence
+import progress
 import learner_store as store
 import mastery
 import recommender
@@ -244,6 +251,47 @@ def course_get(course_id):
     if course is None:
         return error("There is no such course.", 404)
     return jsonify(course)
+
+
+@api.errorhandler(progress.ProgressError)
+def progress_refused(exc):
+    return jsonify({"error": str(exc), "reason": exc.reason}), exc.status
+
+
+@api.route("/courses/<course_id>/enroll", methods=["POST"])
+def course_enroll(course_id):
+    courses.ensure_synced()
+    _, created = progress.enroll(progress.learner_id(), course_id)
+    return jsonify(progress.course_view(progress.learner_id(), course_id)), 201 if created else 200
+
+
+@api.route("/courses/<course_id>/progress", methods=["GET"])
+def course_progress(course_id):
+    courses.ensure_synced()
+    view = progress.course_view(progress.learner_id(), course_id)
+    if view is None:
+        return error("There is no such course.", 404)
+    return jsonify(view)
+
+
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/start", methods=["POST"])
+def lesson_start(course_id, module_id, lesson_id):
+    courses.ensure_synced()
+    interaction_id = str(body().get("interaction_id") or "")
+    return jsonify(progress.start_lesson(progress.learner_id(), course_id, module_id, lesson_id, interaction_id))
+
+
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/complete", methods=["POST"])
+def lesson_complete(course_id, module_id, lesson_id):
+    courses.ensure_synced()
+    view, changed = progress.complete_lesson(progress.learner_id(), course_id, module_id, lesson_id)
+    return jsonify({**view, "changed": changed})
+
+
+@api.route("/me/courses", methods=["GET"])
+def my_courses():
+    courses.ensure_synced()
+    return jsonify({"courses": progress.my_courses(progress.learner_id())})
 
 
 def local_student_id():

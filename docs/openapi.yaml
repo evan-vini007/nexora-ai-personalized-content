@@ -218,6 +218,56 @@ paths:
       responses:
         "200": {description: The course}
         "404": {description: No such course}
+  /api/v1/courses/{course_id}/enroll:
+    post:
+      summary: Enroll the current learner (idempotent)
+      parameters:
+        - {name: course_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "201": {description: Enrolled; the course progress}
+        "200": {description: Already enrolled; the course progress}
+        "404": {description: No such course}
+  /api/v1/courses/{course_id}/progress:
+    get:
+      summary: The learner's progress in a course
+      description: >
+        Lesson states (locked, available, in_progress, completed), module states and
+        assessment status, overall progress (every lesson, module assessment and the
+        final assessment counts once), milestones with dates, final-assessment
+        attempts and wait, the current lesson and the next activity with its reason.
+      parameters:
+        - {name: course_id, in: path, required: true, schema: {type: string}}
+      responses:
+        "200": {description: The progress}
+        "404": {description: No such course}
+  /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/start:
+    post:
+      summary: Link the generated AI lesson to a lesson the learner may open
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [interaction_id]
+              properties:
+                interaction_id: {type: string, description: The saved answer that taught the lesson}
+      responses:
+        "200": {description: The course progress}
+        "404": {description: No such course or lesson}
+        "409": {description: "Not enrolled or the lesson is locked (reason: not_enrolled, locked)"}
+        "422": {description: "No generated lesson content (reason: no_lesson_content)"}
+  /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/complete:
+    post:
+      summary: Complete a lesson whose AI lesson was generated
+      responses:
+        "200": {description: "The course progress, with changed: false when it was already completed"}
+        "409": {description: "Not studied, locked or not enrolled (reason)"}
+  /api/v1/me/courses:
+    get:
+      summary: The current learner's enrolled courses, most recently active first
+      responses:
+        "200": {description: "{courses: [{course_id, title, progress, completed, current, next, milestones}]}"}
 components:
   parameters:
     StudentId: {name: student_id, in: path, required: true, schema: {type: string}}

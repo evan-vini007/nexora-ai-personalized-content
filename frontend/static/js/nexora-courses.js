@@ -21,7 +21,20 @@ const NexoraCourses = (() => {
     const LEVEL_NAMES = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
     const ACTIVITY_NAMES = { lesson: "AI lesson", visual: "Visual explanation", quiz: "Lesson quiz" };
 
-    const state = { facets: null, catalogTimer: null };
+    const state = { facets: null, catalogTimer: null, course: null, progress: null, refs: null };
+
+    const LESSON_STATES = { completed: "Completed", in_progress: "In progress", available: "Available", locked: "Locked" };
+    const MODULE_STATES = { completed: "completed", in_progress: "in progress", available: "open", locked: "locked" };
+    const ASSESSMENT_STATES = { locked: "after the lessons", available: "ready to take", passed: "passed" };
+    const FINAL_STATES = {
+        locked: "unlocks when every module is complete", available: "unlocked", waiting: "next attempt later",
+        no_attempts_left: "no attempts left", passed: "passed"
+    };
+
+    const day = iso => {
+        const d = new Date(iso);
+        return Number.isNaN(d.getTime()) ? "" : d.toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" });
+    };
 
     async function api(url) {
         const response = await fetch(url, { headers: { Accept: "application/json" } });
@@ -103,6 +116,14 @@ const NexoraCourses = (() => {
     async function loadHome() {
         const box = $("homeCourses");
         const cats = $("homeCategories");
+        const cont = $("homeContinue");
+        myCourses().then(mine => {
+            const active = mine.filter(m => !m.completed).slice(0, 3);
+            cont.hidden = !active.length;
+            $("homeContinueList").innerHTML = active.map(myCourseCard).join("");
+        }).catch(() => {
+            cont.hidden = true;
+        });
         try {
             const all = await facets();
             cats.innerHTML = all.categories.map(c => `
@@ -179,9 +200,14 @@ const NexoraCourses = (() => {
             return;
         }
         try {
-            const c = await api(`/api/v1/courses/${encodeURIComponent(courseId)}`);
+            const [c, p] = await Promise.all([
+                api(`/api/v1/courses/${encodeURIComponent(courseId)}`),
+                api(`/api/v1/courses/${encodeURIComponent(courseId)}/progress`)
+            ]);
+            state.course = c;
+            state.progress = p;
             setTitle(c.title);
-            renderCourse(box, c);
+            renderCourse(box, c, p);
         }
         catch (error) {
             setTitle("Course");
@@ -189,8 +215,13 @@ const NexoraCourses = (() => {
         }
     }
 
-    function renderCourse(box, c) {
+    function renderCourse(box, c, p) {
         const rules = c.rules;
+        const open = new Set([...box.querySelectorAll(".crs-module-head[aria-expanded='true']")]
+            .map(b => b.closest(".crs-module").dataset.module));
+        if (!open.size && p && p.enrolled && p.current) {
+            open.add(p.current.module_id);          // the module being studied starts open
+        }
         const fa = rules.final_assessment;
         const ma = rules.module_assessment;
         box.innerHTML = `
@@ -210,6 +241,7 @@ const NexoraCourses = (() => {
                         <div><dt>Certificate</dt><dd>${c.certificate ? "Yes, for registered learners" : "No"}</dd></div>
                     </dl>
                 </div>
+                ${progressPanel(c, p)}
             </header>
 
             <div class="crs-layout">
@@ -226,12 +258,14 @@ const NexoraCourses = (() => {
                             <h3 id="crsCurriculum" class="lx-title">Curriculum</h3>
                             <button type="button" class="btn-small" data-crs="expand-all">Expand all</button>
                         </div>
-                        <ol class="crs-modules">${c.modules_detail.map((m, i) => moduleHtml(m, i, ma)).join("")}
+                        <ol class="crs-modules">${c.modules_detail.map((m, i) =>
+                            moduleHtml(m, i, ma, p && p.modules[i], open.has(m.id))).join("")}
                             <li class="crs-module crs-final">
                                 <div class="crs-module-head static">
                                     <span class="crs-module-no" aria-hidden="true">★</span>
                                     <span class="crs-module-title">Final Course Assessment</span>
-                                    <span class="crs-module-meta">${fa.questions} questions · pass ${fa.pass_percent}%</span>
+                                    <span class="crs-module-meta">${fa.questions} questions · pass ${fa.pass_percent}%
+                                        ${p && p.enrolled ? ` · ${esc(FINAL_STATES[p.final_assessment.status] || p.final_assessment.status)}` : ""}</span>
                                 </div>
                             </li>
                         </ol>
@@ -252,12 +286,16 @@ const NexoraCourses = (() => {
 
                     <section class="card crs-section" aria-labelledby="crsMilestones">
                         <h3 id="crsMilestones" class="lx-title">Milestones</h3>
-                        <ol class="crs-milestones">${c.milestones.map(s => `
-                            <li>
+                        <ol class="crs-milestones">${c.milestones.map((s, i) => {
+                            const mine = p && p.enrolled ? p.milestones[i] : null;
+                            return `
+                            <li class="${mine && mine.achieved ? "achieved" : ""}">
                                 <strong>${esc(s.title)}</strong>
                                 <span>${esc(s.description)}</span>
                                 ${s.kind === "modules" ? `<span class="crs-muted">Complete: ${s.modules.map(m => esc(m.title)).join(", ")}</span>` : ""}
-                            </li>`).join("")}</ol>
+                                ${mine ? `<span class="crs-ms-state">${mine.achieved
+                                    ? `Achieved ${esc(day(mine.achieved_at))}` : esc(mine.progress)}</span>` : ""}
+                            </li>`; }).join("")}</ol>
                     </section>
 
                     <section class="card crs-section" aria-labelledby="crsRules">
@@ -278,44 +316,120 @@ const NexoraCourses = (() => {
             </div>`;
     }
 
-    function moduleHtml(m, index, ma) {
+    function statusMark(status) {
+        const label = LESSON_STATES[status] || status;
+        const symbol = { completed: "✓", in_progress: "→", available: "○", locked: "" }[status] || "";
+        return `<span class="crs-mark crs-mark-${esc(status)}" title="${esc(label)}" aria-label="${esc(label)}">${
+            status === "locked" ? '<svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>' : symbol}</span>`;
+    }
+
+    function lessonActions(m, l) {
+        if (!state.progress || !state.progress.enrolled) {
+            return "";
+        }
+        const ids = `data-module="${esc(m.id)}" data-lesson="${esc(l.id)}"`;
+        if (l.status === "available") {
+            return `<button type="button" class="btn-small crs-go" data-crs="start" ${ids}>Start lesson</button>`;
+        }
+        if (l.status === "in_progress") {
+            return `<button type="button" class="btn-small crs-go" data-crs="open" ${ids}>Continue lesson</button>
+                <button type="button" class="btn-small" data-crs="complete" ${ids}>Mark complete</button>`;
+        }
+        if (l.status === "completed" && l.interaction_id) {
+            return `<button type="button" class="btn-small" data-crs="open" ${ids}>Review</button>`;
+        }
+        return "";
+    }
+
+    function moduleHtml(m, index, ma, mine, open) {
         const requires = m.requires.length
             ? `<p class="crs-requires">Requires: ${m.requires.map(r => esc(r.title)).join(", ")}</p>` : "";
+        const lessons = mine ? mine.lessons : m.lessons;
+        const assessment = mine ? mine.assessment : null;
         return `
-            <li class="crs-module">
-                <button type="button" class="crs-module-head" aria-expanded="false" data-crs="toggle">
-                    <span class="crs-module-no">${index + 1}</span>
+            <li class="crs-module${mine ? ` crs-${esc(mine.status)}` : ""}" data-module="${esc(m.id)}">
+                <button type="button" class="crs-module-head" aria-expanded="${open}" data-crs="toggle">
+                    <span class="crs-module-no">${mine && mine.status === "completed" ? "✓" : index + 1}</span>
                     <span class="crs-module-title">${esc(m.title)}</span>
-                    <span class="crs-module-meta">${m.lessons.length} lesson${m.lessons.length === 1 ? "" : "s"} · ${m.minutes} min</span>
+                    <span class="crs-module-meta">${mine && state.progress.enrolled
+                        ? `${mine.lessons_completed}/${mine.lessons_total} lessons · ${esc(MODULE_STATES[mine.status] || mine.status)}`
+                        : `${m.lessons.length} lesson${m.lessons.length === 1 ? "" : "s"} · ${m.minutes} min`}</span>
                     <svg class="icon crs-chevron" aria-hidden="true"><use href="#i-chevron"></use></svg>
                 </button>
-                <div class="crs-module-body" hidden>
+                <div class="crs-module-body" ${open ? "" : "hidden"}>
                     <p class="crs-module-summary">${esc(m.summary)}</p>
                     ${requires}
-                    <ol class="crs-lessons">${m.lessons.map(l => `
-                        <li class="crs-lesson">
+                    <ol class="crs-lessons">${lessons.map(l => `
+                        <li class="crs-lesson${mine ? ` crs-l-${esc(l.status)}` : ""}">
                             <div class="crs-lesson-head">
+                                ${mine && state.progress.enrolled ? statusMark(l.status) : ""}
                                 <span class="crs-lesson-title">${esc(l.title)}</span>
                                 <span class="crs-lesson-min">${l.minutes} min</span>
                             </div>
                             <ul class="crs-lesson-objectives">${l.objectives.map(o => `<li>${esc(o)}</li>`).join("")}</ul>
-                            <p class="crs-activities">${l.activities.map(a => `<span>${esc(ACTIVITY_NAMES[a] || a)}</span>`).join("")}</p>
+                            <div class="crs-lesson-foot">
+                                <p class="crs-activities">${l.activities.map(a => `<span>${esc(ACTIVITY_NAMES[a] || a)}</span>`).join("")}</p>
+                                <div class="crs-lesson-actions">${mine ? lessonActions(m, l) : ""}</div>
+                            </div>
                         </li>`).join("")}
                         <li class="crs-lesson crs-module-assessment">
                             <span class="crs-lesson-title">Module assessment</span>
-                            <span class="crs-lesson-min">${ma.questions} questions · pass ${ma.pass_percent}%</span>
+                            <span class="crs-lesson-min">${ma.questions} questions · pass ${ma.pass_percent}%${assessment && state.progress.enrolled
+                                ? ` · ${esc(ASSESSMENT_STATES[assessment.status] || assessment.status)}${assessment.best_percent !== null && assessment.best_percent !== undefined
+                                    ? ` (best ${assessment.best_percent}%)` : ""}` : ""}</span>
                         </li>
                     </ol>
                 </div>
             </li>`;
     }
 
+    // Enroll, or the learner's progress and what to do next.
+    function progressPanel(c, p) {
+        if (!p) {
+            return "";
+        }
+        if (!p.enrolled) {
+            return `
+                <div class="crs-progress crs-progress-new">
+                    <p class="crs-progress-title">Start this course</p>
+                    <p class="crs-muted">Free. Your progress is saved on this computer.</p>
+                    <button type="button" class="btn-primary" data-crs="enroll">Enroll in ${esc(c.title)}</button>
+                </div>`;
+        }
+        const pr = p.progress;
+        const next = p.next || {};
+        const nextButton = next.kind === "lesson"
+            ? `<button type="button" class="btn-primary" data-crs="${next.action === "continue" ? "open" : "start"}"
+                   data-module="${esc(next.module_id)}" data-lesson="${esc(next.lesson_id)}">
+                   ${next.action === "continue" ? "Continue" : "Start"}: ${esc(next.title)}</button>`
+            : "";
+        return `
+            <div class="crs-progress">
+                <div class="crs-progress-head">
+                    <span class="crs-progress-title">${p.completed ? "Course completed" : "Your progress"}</span>
+                    <span class="crs-progress-pct">${pr.percent}%</span>
+                </div>
+                <div class="crs-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pr.percent}"
+                     aria-label="Course progress"><span style="width:${pr.percent}%"></span></div>
+                <p class="crs-muted">${pr.requirements_met} of ${pr.requirements_total} requirements ·
+                    ${pr.lessons_completed}/${pr.lessons_total} lessons · ${pr.modules_completed}/${pr.modules_total} modules
+                    ${pr.remaining_minutes ? ` · about ${hours(Math.round(pr.remaining_minutes / 6) / 10)} left` : ""}</p>
+                <p class="crs-next"><strong>Next:</strong> ${esc(next.reason || "")}</p>
+                ${nextButton}
+            </div>`;
+    }
+
     function handleCourseClick(event) {
         const button = event.target.closest("[data-crs]");
-        if (!button) {
+        if (!button || button.disabled) {
             return;
         }
-        if (button.dataset.crs === "toggle") {
+        const action = button.dataset.crs;
+        if (["enroll", "start", "open", "complete"].includes(action)) {
+            courseAction(action, button);
+            return;
+        }
+        if (action === "toggle") {
             const open = button.getAttribute("aria-expanded") !== "true";
             button.setAttribute("aria-expanded", String(open));
             button.nextElementSibling.hidden = !open;
@@ -332,12 +446,243 @@ const NexoraCourses = (() => {
     }
 
 
+    function findLesson(moduleId, lessonId) {
+        const module = state.course.modules_detail.find(m => m.id === moduleId);
+        const lesson = module && module.lessons.find(l => l.id === lessonId);
+        const mine = state.progress && state.progress.modules.find(m => m.id === moduleId);
+        const progressLesson = mine && mine.lessons.find(l => l.id === lessonId);
+        return { module, lesson, mine: progressLesson };
+    }
+
+    async function post(url, payload) {
+        const response = await fetch(url, {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload || {})
+        });
+        const body = await response.json().catch(() => null);
+        if (!response.ok || !body) {
+            const error = new Error((body && body.error) || `Server returned ${response.status}`);
+            error.reason = body && body.reason;
+            throw error;
+        }
+        return body;
+    }
+
+    function toast(message, kind) {
+        if (typeof NexoraApp !== "undefined" && NexoraApp.toast) {
+            NexoraApp.toast(message, kind ? { kind } : undefined);
+        }
+    }
+
+    async function courseAction(action, button) {
+        const c = state.course;
+        const base = `/api/v1/courses/${encodeURIComponent(c.id)}`;
+        try {
+            if (action === "enroll") {
+                button.disabled = true;
+                state.progress = await post(`${base}/enroll`);
+                state.facets = null;
+                toast(`You are enrolled in ${c.title}.`);
+                renderCourse($("courseBody"), c, state.progress);
+                return;
+            }
+            const { module, lesson, mine } = findLesson(button.dataset.module, button.dataset.lesson);
+            if (action === "start") {
+                startLesson(c, module, lesson);
+            }
+            else if (action === "open" && mine && mine.interaction_id) {
+                rememberLesson(mine.interaction_id, c, module, lesson);
+                await NexoraApp.openInteraction(mine.interaction_id, { view: "ask" });
+            }
+            else if (action === "open") {
+                startLesson(c, module, lesson);
+            }
+            else if (action === "complete") {
+                button.disabled = true;
+                const view = await post(`${base}/lessons/${module.id}/${lesson.id}/complete`);
+                state.progress = view;
+                toast(`“${lesson.title}” completed.`);
+                renderCourse($("courseBody"), c, view);
+            }
+        }
+        catch (error) {
+            button.disabled = false;
+            toast(error.message, "error");
+        }
+    }
+
+
+    /* ================= LESSONS THROUGH THE AI TUTOR ================= */
+    // "Start lesson" asks the AI tutor the lesson's question; when the
+    // answer is saved it is linked to the lesson (POST .../start), and a
+    // banner above the answer offers "Mark lesson complete". The link
+    // between answers and lessons is kept for the session so a reopened
+    // answer still shows its lesson.
+
+    const LESSON_KEY = "nexora.courseLessons";
+    let pendingLesson = null;
+
+    function lessonRefs() {
+        try {
+            return JSON.parse(sessionStorage.getItem(LESSON_KEY) || "{}") || {};
+        }
+        catch (error) {
+            return {};
+        }
+    }
+
+    function rememberLesson(interactionId, c, module, lesson) {
+        const refs = lessonRefs();
+        refs[interactionId] = { course_id: c.id, course: c.title, module_id: module.id, module: module.title,
+                                lesson_id: lesson.id, lesson: lesson.title };
+        try {
+            sessionStorage.setItem(LESSON_KEY, JSON.stringify(refs));
+        }
+        catch (error) {
+            // storage blocked: the banner shows only for this page load
+        }
+        state.refs = refs;
+    }
+
+    function startLesson(c, module, lesson) {
+        pendingLesson = { question: lesson.question, c, module, lesson };
+        if (typeof NexoraApp !== "undefined" && NexoraApp.prefillQuestion) {
+            NexoraApp.prefillQuestion(lesson.question, null);
+            if (typeof generateContent === "function") {
+                generateContent();
+            }
+        }
+    }
+
+    // Called after every rendered answer (nexora-learning.js answerShown).
+    async function answerShown(full) {
+        const banner = $("lessonBanner");
+        if (!banner) {
+            return;
+        }
+        const id = full && full.interaction_id;
+        if (id && pendingLesson && String(full.topic || "").trim() === pendingLesson.question.trim()) {
+            const { c, module, lesson } = pendingLesson;
+            pendingLesson = null;
+            rememberLesson(id, c, module, lesson);
+            try {
+                state.progress = await post(`/api/v1/courses/${encodeURIComponent(c.id)}/lessons/${module.id}/${lesson.id}/start`,
+                                            { interaction_id: id });
+            }
+            catch (error) {
+                toast(`This answer could not be linked to the lesson: ${error.message}`, "error");
+            }
+        }
+        const ref = id ? (state.refs || lessonRefs())[id] : null;
+        banner.hidden = !ref;
+        if (!ref) {
+            return;
+        }
+        let status = "";
+        try {
+            const view = await api(`/api/v1/courses/${encodeURIComponent(ref.course_id)}/progress`);
+            const lesson = view.modules.find(m => m.id === ref.module_id).lessons.find(l => l.id === ref.lesson_id);
+            status = lesson.status;
+        }
+        catch (error) {
+            status = "";
+        }
+        banner.innerHTML = `
+            <div class="lb-text">
+                <span class="lb-eyebrow">Course lesson</span>
+                <span class="lb-path"><a href="${courseHref(ref.course_id)}">${esc(ref.course)}</a> › ${esc(ref.module)} ›
+                    <strong>${esc(ref.lesson)}</strong></span>
+            </div>
+            <div class="lb-actions">
+                ${status === "completed"
+                    ? `<span class="lb-done">✓ Completed</span>`
+                    : `<button type="button" class="btn-primary" data-lb="complete">Mark lesson complete</button>`}
+                <a class="btn-secondary" href="${courseHref(ref.course_id)}">Back to course</a>
+            </div>`;
+        banner.dataset.interaction = id;
+    }
+
+    async function handleBannerClick(event) {
+        const button = event.target.closest("[data-lb='complete']");
+        if (!button) {
+            return;
+        }
+        const ref = (state.refs || lessonRefs())[$("lessonBanner").dataset.interaction];
+        if (!ref) {
+            return;
+        }
+        button.disabled = true;
+        try {
+            await post(`/api/v1/courses/${encodeURIComponent(ref.course_id)}/lessons/${ref.module_id}/${ref.lesson_id}/complete`);
+            toast(`“${ref.lesson}” completed. The next lesson is open.`);
+            button.outerHTML = `<span class="lb-done">✓ Completed</span>`;
+        }
+        catch (error) {
+            button.disabled = false;
+            toast(error.message, "error");
+        }
+    }
+
+    function hideBanner() {
+        const banner = $("lessonBanner");
+        if (banner) {
+            banner.hidden = true;
+        }
+    }
+
+
+    /* ================= MY LEARNING ================= */
+
+    function myCourseCard(mine) {
+        const pr = mine.progress;
+        const next = mine.next || {};
+        return `
+            <li class="crs-card ml-card">
+                <div class="crs-card-link ml-card-body">
+                    <div class="crs-card-top">
+                        <span class="crs-category">${mine.completed ? "Completed" : "In progress"}</span>
+                        <span class="crs-progress-pct">${pr.percent}%</span>
+                    </div>
+                    <h3 class="crs-card-title"><a href="${courseHref(mine.course_id)}">${esc(mine.title)}</a></h3>
+                    <div class="crs-bar" aria-hidden="true"><span style="width:${pr.percent}%"></span></div>
+                    <p class="crs-muted">${pr.lessons_completed}/${pr.lessons_total} lessons · ${pr.modules_completed}/${pr.modules_total} modules</p>
+                    ${mine.current && !mine.completed ? `<p class="ml-current">Current lesson: <strong>${esc(mine.current.title)}</strong>
+                        <span class="crs-muted">(${esc(mine.current.module_title)})</span></p>` : ""}
+                    <p class="crs-next">${esc(next.reason || "")}</p>
+                    <a class="btn-primary ml-continue" href="${courseHref(mine.course_id)}">${mine.completed ? "View course" : "Continue"}</a>
+                </div>
+            </li>`;
+    }
+
+    async function myCourses() {
+        return (await api("/api/v1/me/courses")).courses;
+    }
+
+    async function loadMyLearning() {
+        const box = $("myCourses");
+        try {
+            const mine = await myCourses();
+            box.innerHTML = mine.length
+                ? mine.map(myCourseCard).join("")
+                : `<li class="crs-empty"><p>You have not enrolled in a course yet. Pick one to start: your progress,
+                       current lesson and next step will appear here.</p>
+                       <a class="btn-primary" href="#/courses">Explore courses</a></li>`;
+        }
+        catch (error) {
+            showError(box, error, "Your courses");
+        }
+    }
+
+
     /* ================= ROUTING ================= */
 
-    // Called by the app shell for #/home, #/courses and #/course.
+    // Called by the app shell for #/home, #/courses, #/course and #/my-learning.
     function show(view, params) {
         if (view === "home") {
             loadHome();
+        }
+        else if (view === "my-learning") {
+            loadMyLearning();
         }
         else if (view === "courses") {
             loadCatalog(params);
@@ -371,9 +716,13 @@ const NexoraCourses = (() => {
         if (body) {
             body.addEventListener("click", handleCourseClick);
         }
+        const banner = $("lessonBanner");
+        if (banner) {
+            banner.addEventListener("click", handleBannerClick);
+        }
     }
 
-    return { start, show };
+    return { start, show, answerShown, hideBanner };
 
 })();
 

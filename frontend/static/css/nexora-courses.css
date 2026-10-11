@@ -484,3 +484,92 @@
     .crs-module-meta { display: none; }
     .crs-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* ================= PROGRESS (Phase 3) ================= */
+
+.crs-hero { display: grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 340px); gap: 22px; align-items: start; }
+
+.crs-progress {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 18px;
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    background: var(--white);
+    box-shadow: var(--shadow-sm);
+}
+
+.crs-progress-new { border-color: var(--green-tint-strong); background: linear-gradient(180deg, var(--green-tint) 0%, var(--white) 100%); }
+.crs-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.crs-progress-title { font-size: 15px; font-weight: 700; color: var(--ink); }
+.crs-progress-pct { font-size: 22px; font-weight: 800; color: var(--green-text); font-variant-numeric: tabular-nums; }
+.crs-progress .btn-primary, .ml-continue { align-self: flex-start; }
+
+.crs-bar { height: 8px; border-radius: 999px; background: var(--green-tint-strong); overflow: hidden; }
+.crs-bar span { display: block; height: 100%; min-width: 3px; border-radius: inherit; background: var(--gradient-primary); }
+
+.crs-next { font-size: 14px; line-height: 1.5; color: var(--ink-soft); }
+
+.crs-mark {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    width: 20px;
+    height: 20px;
+    margin-right: 8px;
+    border-radius: 50%;
+    font-size: 12px;
+    font-weight: 800;
+}
+
+.crs-mark .icon { width: 12px; height: 12px; }
+.crs-mark-completed { background: var(--green); color: var(--white); }
+.crs-mark-in_progress { background: var(--ink); color: var(--white); }
+.crs-mark-available { border: 2px solid var(--green); color: var(--green-text); }
+.crs-mark-locked { background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border-strong); }
+
+.crs-lesson-head { align-items: center; }
+.crs-lesson-head .crs-lesson-title { flex: 1 1 auto; }
+.crs-l-locked .crs-lesson-title, .crs-l-locked .crs-lesson-objectives { color: var(--muted); }
+
+.crs-lesson-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
+.crs-lesson-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.crs-go { background: var(--ink); color: var(--white); border-color: var(--ink); }
+.crs-go:hover { background: var(--ink-soft); }
+
+.crs-completed > .crs-module-head .crs-module-no { background: var(--green); color: var(--white); }
+.crs-locked > .crs-module-head { color: var(--muted); }
+
+.crs-milestones li.achieved::before { content: "✓"; background: var(--green); color: var(--white); border-color: var(--green); }
+.crs-ms-state { font-size: 12px; font-weight: 600; color: var(--green-text); }
+
+.lesson-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 16px;
+    padding: 14px 18px;
+    border: 1px solid var(--green-tint-strong);
+    background: linear-gradient(90deg, var(--green-tint) 0%, var(--white) 100%);
+}
+
+.lb-text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.lb-eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--green-text); }
+.lb-path { font-size: 14px; color: var(--ink-soft); overflow-wrap: anywhere; }
+.lb-path a { color: var(--green-text); font-weight: 600; }
+.lb-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.lb-done { font-weight: 700; color: var(--green-text); }
+
+.ml-card-body { gap: 8px; }
+.ml-card-body .crs-card-title a { color: inherit; text-decoration: none; }
+.ml-card-body .crs-card-title a:hover { color: var(--green-text); }
+.ml-current { font-size: 14px; color: var(--ink-soft); }
+
+@media (max-width: 960px) {
+    .crs-hero { grid-template-columns: minmax(0, 1fr); }
+}

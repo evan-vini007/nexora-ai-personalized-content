@@ -92,7 +92,8 @@ INTENT_RULES = [
 QUESTION_START = (
     r"^\s*(what|why|how|who|when|where|which|is|are|do|does|did|can|could|"
     r"should|would|will|explain|describe|define|compare|write|give|show|"
-    r"list|tell|solve|calculate|find|create|implement|help)\b"
+    r"list|tell|solve|calculate|find|create|implement|help|teach|summari[sz]e|"
+    r"introduce|walk me through|guide me|show me|i want to learn|i'?d like to learn)\b"
 )
 
 ANSWER_TYPES = {

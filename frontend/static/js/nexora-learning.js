@@ -198,6 +198,9 @@ const NexoraLearning = (() => {
 
         renderLearnerChip(full);
         quiz.shown = { full, level };
+        if (typeof NexoraCourses !== "undefined") {
+            NexoraCourses.answerShown(full);
+        }
         if (typeof NexoraJourney !== "undefined") {
             NexoraJourney.answerShown(full, level);
         }
@@ -235,6 +238,9 @@ const NexoraLearning = (() => {
     function hideQuiz() {
         if (typeof NexoraJourney !== "undefined") {
             NexoraJourney.hide();
+        }
+        if (typeof NexoraCourses !== "undefined") {
+            NexoraCourses.hideBanner();
         }
         quiz.shown = null;
         if (quiz.assessment) {

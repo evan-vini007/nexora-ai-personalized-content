@@ -507,6 +507,17 @@ def facets():
             "levels": [{"name": k, "courses": levels[k]} for k in LEVELS if k in levels]}
 
 
+def lesson_question(course_title, module_title, lesson_title, objectives):
+    """
+    What the AI tutor is asked to teach for a lesson: its title in its
+    course and module, and its objectives, so the generated lesson covers
+    what the curriculum promises.
+    """
+
+    goals = "; ".join(o[0].lower() + o[1:] for o in objectives)
+    return f"Teach me the lesson “{lesson_title}” ({course_title}, {module_title}) so that I can: {goals}."
+
+
 def get_course(course_id):
     """The whole course: modules with lessons, milestones and rules; None if unknown or inactive."""
 
@@ -525,14 +536,17 @@ def get_course(course_id):
     course["rules"] = json.loads(row["rules"])
     course["prerequisite_courses"] = [{"id": c, "title": titles.get(c, c)}
                                       for c in course["prerequisites"]["courses"]]
+    module_titles = {m["module_id"]: m["title"] for m in modules}
     by_module = {}
     for lesson in lessons:
+        objectives = json.loads(lesson["objectives"])
         by_module.setdefault(lesson["module_id"], []).append({
             "id": lesson["lesson_id"], "title": lesson["title"], "minutes": lesson["minutes"],
-            "objectives": json.loads(lesson["objectives"]), "topics": json.loads(lesson["topics"]),
+            "objectives": objectives, "topics": json.loads(lesson["topics"]),
             "activities": json.loads(lesson["activities"]),
+            "question": lesson_question(row["title"], module_titles.get(lesson["module_id"], ""),
+                                        lesson["title"], objectives),
         })
-    module_titles = {m["module_id"]: m["title"] for m in modules}
     course["modules_detail"] = [{
         "id": m["module_id"], "title": m["title"], "summary": m["summary"],
         "requires": [{"id": r, "title": module_titles.get(r, r)} for r in json.loads(m["requires"])],

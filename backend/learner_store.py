@@ -89,6 +89,23 @@ CREATE TABLE IF NOT EXISTS path_lessons (
     created_at TEXT NOT NULL,
     PRIMARY KEY (path_id, topic_id)
 );
+CREATE TABLE IF NOT EXISTS enrollments (
+    learner_id TEXT NOT NULL, course_id TEXT NOT NULL,
+    enrolled_at TEXT NOT NULL, completed_at TEXT,
+    PRIMARY KEY (learner_id, course_id)
+);
+CREATE TABLE IF NOT EXISTS lesson_progress (
+    learner_id TEXT NOT NULL, course_id TEXT NOT NULL, module_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
+    status TEXT NOT NULL, interaction_id TEXT, started_at TEXT NOT NULL, completed_at TEXT,
+    PRIMARY KEY (learner_id, course_id, module_id, lesson_id)
+);
+CREATE TABLE IF NOT EXISTS course_assessment_attempts (
+    attempt_id TEXT PRIMARY KEY,
+    learner_id TEXT NOT NULL, course_id TEXT NOT NULL, kind TEXT NOT NULL, module_id TEXT,
+    correct INTEGER NOT NULL, total INTEGER NOT NULL, percent REAL NOT NULL, passed INTEGER NOT NULL,
+    submitted_at TEXT NOT NULL, ref TEXT UNIQUE
+);
+CREATE INDEX IF NOT EXISTS course_attempts_learner ON course_assessment_attempts (learner_id, course_id, kind);
 CREATE TABLE IF NOT EXISTS path_progress (
     path_id TEXT NOT NULL, topic_id TEXT NOT NULL, interaction_id TEXT,
     level TEXT, learned_at TEXT NOT NULL,

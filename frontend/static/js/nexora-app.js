@@ -21,6 +21,7 @@ const NexoraApp = (() => {
         home: "Home",
         courses: "Explore Courses",
         course: "Course",
+        "my-learning": "My Learning",
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
@@ -258,7 +259,7 @@ const NexoraApp = (() => {
             selectLevel(level, { updateHash: false });
         }
 
-        if (["home", "courses", "course"].includes(view)) {
+        if (["home", "courses", "course", "my-learning"].includes(view)) {
             NexoraCourses.show(view, params);
         }
         else if (view === "history") {
@@ -838,7 +839,9 @@ const NexoraApp = (() => {
 
     // A level finished (stream event). The first one is shown at once; the
     // others only update the level switchers.
-    function variantReady(event) {
+    // current: the event belongs to the generation running now (false for
+    // the levels of an earlier question still being prepared).
+    function variantReady(event, current = true) {
 
         const data = event.interaction;
         const id = data.interaction_id;
@@ -847,7 +850,7 @@ const NexoraApp = (() => {
             app.cache.set(id, data);
         }
 
-        const ours = app.pending && (app.pending.id === null || app.pending.id === id);
+        const ours = current && app.pending && (app.pending.id === null || app.pending.id === id);
 
         if (ours) {
             app.pending.id = id;

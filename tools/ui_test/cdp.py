@@ -4,6 +4,7 @@ import asyncio
 import base64
 import json
 import os
+import socket
 import subprocess
 import tempfile
 import time
@@ -135,14 +136,27 @@ class Page:
         return await self.eval(f"(document.querySelector({json.dumps(selector)})||{{}}).innerText || ''")
 
 
+def _free_port():
+    with socket.socket() as probe:
+        probe.bind(("127.0.0.1", 0))
+        return probe.getsockname()[1]
+
+
 class Browser:
 
-    def __init__(self, port=9333):
-        self.port = port
+    def __init__(self, port=None):
+        # A free port of its own: a fixed port let a test drive a leftover
+        # Chrome from an earlier, killed run (with that run's cached scripts).
+        self.port = port or _free_port()
         self.profile = tempfile.mkdtemp(prefix="nexora-chrome-")
         self.process = None
 
     def start(self):
+        if self.process is not None and self.process.poll() is None:
+            # already running: a further page is a new tab of this browser
+            request = urllib.request.Request(f"http://127.0.0.1:{self.port}/json/new?about:blank", method="PUT")
+            with urllib.request.urlopen(request) as r:
+                return json.load(r)["webSocketDebuggerUrl"]
         self.process = subprocess.Popen([
             CHROME, "--headless=new", f"--remote-debugging-port={self.port}",
             f"--user-data-dir={self.profile}", "--no-first-run", "--no-default-browser-check",

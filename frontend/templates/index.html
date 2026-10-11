@@ -162,6 +162,11 @@
             <span class="sb-label">Explore Courses</span>
         </a>
 
+        <a class="sb-item" data-nav="my-learning" href="#/my-learning" title="My Learning">
+            <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+            <span class="sb-label">My Learning</span>
+        </a>
+
         <p class="sb-group sb-label-block">AI Learning</p>
 
         <a class="sb-item" data-nav="ask" href="#/ask" title="Question Generation">
@@ -296,6 +301,14 @@
                 </div>
             </div>
 
+            <section id="homeContinue" class="home-section" aria-labelledby="homeContinueTitle" hidden>
+                <div class="home-section-head">
+                    <h3 id="homeContinueTitle" class="home-h3">Continue learning</h3>
+                    <a class="crs-more" href="#/my-learning">My Learning →</a>
+                </div>
+                <ul id="homeContinueList" class="crs-grid"></ul>
+            </section>
+
             <section class="home-section" aria-labelledby="homeCatTitle">
                 <div class="home-section-head">
                     <h3 id="homeCatTitle" class="home-h3">Browse by category</h3>
@@ -362,6 +375,22 @@
             <p id="catalogCount" class="history-count" role="status"></p>
             <ul id="catalogResults" class="crs-grid"></ul>
 
+        </section>
+
+
+        <!-- =============================================
+             MY LEARNING (nexora-courses.js)
+             ============================================= -->
+
+        <section id="view-my-learning" class="view" data-view="my-learning" aria-labelledby="myLearningHeading" hidden>
+            <div class="page-head">
+                <h2 id="myLearningHeading" class="page-title">
+                    <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
+                    My Learning
+                </h2>
+                <p class="page-sub">Your courses, where you are in each and what comes next.</p>
+            </div>
+            <ul id="myCourses" class="crs-grid"><li class="lx-muted">Loading…</li></ul>
         </section>
 
 
@@ -711,6 +740,9 @@
 
                 </div>
 
+
+                <!-- a course lesson answered by the AI tutor (nexora-courses.js) -->
+                <div id="lessonBanner" class="card lesson-banner" hidden></div>
 
                 <div class="result-grid">
 

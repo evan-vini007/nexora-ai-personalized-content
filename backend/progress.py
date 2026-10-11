@@ -1,0 +1,445 @@
+# ============================================================
+# NEXORA - COURSE PROGRESS
+# ============================================================
+#
+# Enrollment, lesson progress, module and course completion, milestones
+# and the next activity - all derived from records in the learner store,
+# never from what the page claims.
+#
+#   enroll -> the first modules (those that require nothing) open
+#   a lesson opens when the lesson before it in its module is completed
+#   a lesson is STARTED when its AI lesson is generated for the learner
+#   (an answer in the history, linked to the lesson), and COMPLETED when
+#   the learner marks it done after that - never by opening or clicking
+#   alone. Completion is not mastery: mastery comes from quiz and
+#   assessment scores (mastery.py), completion only from studying.
+#   a module is COMPLETED when all its lessons are completed AND its module
+#   assessment is passed (course_assessment_attempts, kind "module")
+#   a module opens when every module it requires is completed
+#   the final assessment opens when every module is completed; the course
+#   is completed when it is passed, within the attempt and wait rules
+#
+# Overall progress counts every requirement of the course: each lesson,
+# each module assessment and the final assessment.
+#
+# learner_id(): the local learner for now; accounts and guest sessions
+# (Phase 4) replace only this function.
+
+import json
+import uuid
+from datetime import datetime, timedelta, timezone
+
+import config
+import courses
+import history
+import learner_store as store
+
+
+class ProgressError(Exception):
+    """A request the learner's progress does not allow. status: HTTP status to answer with."""
+
+    def __init__(self, message, status=409, reason="locked"):
+        super().__init__(message)
+        self.status = status
+        self.reason = reason
+
+
+def learner_id():
+    return config.LOCAL_STUDENT_ID
+
+
+def now():
+    return datetime.now(timezone.utc).isoformat(timespec="seconds")
+
+
+def _parse(stamp):
+    return datetime.fromisoformat(stamp) if stamp else None
+
+
+# ------------------------------------------------------------
+# RECORDS
+# ------------------------------------------------------------
+
+def enrollment(learner, course_id):
+    with store.connect() as db:
+        row = db.execute("SELECT * FROM enrollments WHERE learner_id = ? AND course_id = ?",
+                         (learner, course_id)).fetchone()
+    return dict(row) if row else None
+
+
+def enroll(learner, course_id):
+    """(enrollment, created). Raises ProgressError(404) for an unknown course."""
+
+    if courses.get_course(course_id) is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    existing = enrollment(learner, course_id)
+    if existing:
+        return existing, False
+    with store.connect() as db:
+        db.execute("INSERT OR IGNORE INTO enrollments (learner_id, course_id, enrolled_at) VALUES (?, ?, ?)",
+                   (learner, course_id, now()))
+    return enrollment(learner, course_id), True
+
+
+def _lesson_rows(learner, course_id):
+    with store.connect() as db:
+        rows = db.execute("SELECT * FROM lesson_progress WHERE learner_id = ? AND course_id = ?",
+                          (learner, course_id)).fetchall()
+    return {(r["module_id"], r["lesson_id"]): dict(r) for r in rows}
+
+
+def attempts(learner, course_id, kind=None, module_id=None):
+    sql = "SELECT * FROM course_assessment_attempts WHERE learner_id = ? AND course_id = ?"
+    args = [learner, course_id]
+    if kind:
+        sql += " AND kind = ?"
+        args.append(kind)
+    if module_id:
+        sql += " AND module_id = ?"
+        args.append(module_id)
+    with store.connect() as db:
+        return [dict(r) for r in db.execute(sql + " ORDER BY submitted_at", args)]
+
+
+def record_attempt(learner, course_id, kind, correct, total, module_id=None, ref=None, submitted_at=None):
+    """
+    A graded module or final assessment (written by the assessment engine
+    on the server, never from a client's claim). Idempotent by ref.
+    """
+
+    if kind not in ("module", "final"):
+        raise ValueError("kind must be module or final")
+    course = courses.get_course(course_id)
+    if course is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    if kind == "module" and module_id not in {m["id"] for m in course["modules_detail"]}:
+        raise ValueError("unknown module")
+    rules = course["rules"]["module_assessment" if kind == "module" else "final_assessment"]
+    percent = round(100 * correct / total, 1) if total else 0.0
+    with store.connect() as db:
+        db.execute("INSERT OR IGNORE INTO course_assessment_attempts (attempt_id, learner_id, course_id, kind, "
+                   "module_id, correct, total, percent, passed, submitted_at, ref) "
+                   "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                   (uuid.uuid4().hex, learner, course_id, kind, module_id if kind == "module" else None,
+                    int(correct), int(total), percent, int(percent >= rules["pass_percent"]),
+                    submitted_at or now(), ref))
+    _update_completion(learner, course_id)
+    return percent >= rules["pass_percent"]
+
+
+# ------------------------------------------------------------
+# THE LEARNER'S VIEW OF A COURSE
+# ------------------------------------------------------------
+
+def course_view(learner, course_id, at=None):
+    """
+    The whole state of one course for one learner (see the header), or
+    None for an unknown course. Unenrolled learners get the same shape
+    with enrolled False and nothing open.
+    """
+
+    course = courses.get_course(course_id)
+    if course is None:
+        return None
+    at = at or datetime.now(timezone.utc)
+    enrolled = enrollment(learner, course_id)
+    rows = _lesson_rows(learner, course_id) if enrolled else {}
+    module_attempts = attempts(learner, course_id, "module") if enrolled else []
+    final_attempts = attempts(learner, course_id, "final") if enrolled else []
+    rules = course["rules"]
+
+    passed_modules = {}
+    best_module = {}
+    for a in module_attempts:
+        best_module[a["module_id"]] = max(best_module.get(a["module_id"], 0), a["percent"])
+        if a["passed"] and a["module_id"] not in passed_modules:
+            passed_modules[a["module_id"]] = a["submitted_at"]
+
+    modules, completed_modules = [], {}
+    for module in course["modules_detail"]:
+        open_ = bool(enrolled) and all(r["id"] in completed_modules for r in module["requires"])
+        lessons, previous_done = [], True
+        for lesson in module["lessons"]:
+            row = rows.get((module["id"], lesson["id"]))
+            if row and row["status"] == "completed":
+                status = "completed"
+            elif not open_ or not previous_done:
+                status = "locked"
+            elif row:
+                status = "in_progress"
+            else:
+                status = "available"
+            lessons.append({**lesson, "status": status, "interaction_id": (row or {}).get("interaction_id"),
+                            "started_at": (row or {}).get("started_at"),
+                            "completed_at": (row or {}).get("completed_at")})
+            previous_done = status == "completed"
+        done = sum(1 for l in lessons if l["status"] == "completed")
+        lessons_done = done == len(lessons)
+        passed_at = passed_modules.get(module["id"])
+        if not open_:
+            assessment = "locked"
+        elif passed_at:
+            assessment = "passed"
+        elif lessons_done:
+            assessment = "available"
+        else:
+            assessment = "locked"
+        complete = lessons_done and bool(passed_at)
+        if complete:
+            last_lesson = max(l["completed_at"] for l in lessons)
+            completed_modules[module["id"]] = max(last_lesson, passed_at)
+        if complete:
+            state = "completed"
+        elif not open_:
+            state = "locked"
+        elif done or any(l["status"] == "in_progress" for l in lessons):
+            state = "in_progress"
+        else:
+            state = "available"
+        modules.append({
+            "id": module["id"], "title": module["title"], "summary": module["summary"],
+            "requires": module["requires"], "minutes": module["minutes"], "status": state,
+            "lessons": lessons, "lessons_completed": done, "lessons_total": len(lessons),
+            "assessment": {"status": assessment, "best_percent": best_module.get(module["id"]),
+                           "attempts": sum(1 for a in module_attempts if a["module_id"] == module["id"]),
+                           **rules["module_assessment"]},
+            "completed_at": completed_modules.get(module["id"]),
+        })
+
+    # the final assessment: unlocked by every module, limited by attempts and the wait
+    fa = rules["final_assessment"]
+    all_modules = bool(modules) and len(completed_modules) == len(modules)
+    final_passed = next((a for a in final_attempts if a["passed"]), None)
+    used = len(final_attempts)
+    next_allowed = None
+    if final_attempts and not final_passed:
+        next_allowed = _parse(final_attempts[-1]["submitted_at"]) + timedelta(hours=fa.get("retry_after_hours", 0))
+    if final_passed:
+        final_status = "passed"
+    elif not all_modules:
+        final_status = "locked"
+    elif used >= fa["max_attempts"]:
+        final_status = "no_attempts_left"
+    elif next_allowed and next_allowed > at:
+        final_status = "waiting"
+    else:
+        final_status = "available"
+    final = {**fa, "status": final_status, "attempts_used": used,
+             "attempts_left": max(0, fa["max_attempts"] - used),
+             "best_percent": max((a["percent"] for a in final_attempts), default=None),
+             "next_attempt_at": next_allowed.isoformat(timespec="seconds") if final_status == "waiting" else None,
+             "passed_at": final_passed["submitted_at"] if final_passed else None}
+
+    # progress: every requirement counts once
+    lessons_total = sum(m["lessons_total"] for m in modules)
+    lessons_done = sum(m["lessons_completed"] for m in modules)
+    modules_passed = sum(1 for m in modules if m["assessment"]["status"] == "passed")
+    requirements = lessons_total + len(modules) + 1
+    met = lessons_done + modules_passed + (1 if final_passed else 0)
+
+    milestones = []
+    for s in course["milestones"]:
+        if s["kind"] == "modules":
+            ids = [m["id"] for m in s["modules"]]
+            achieved = all(i in completed_modules for i in ids)
+            at_ = max(completed_modules[i] for i in ids) if achieved else None
+            done_n = sum(1 for i in ids if i in completed_modules)
+            need = f"{done_n} of {len(ids)} modules completed"
+        elif s["kind"] == "all_modules":
+            achieved, at_ = all_modules, (max(completed_modules.values()) if all_modules else None)
+            need = f"{len(completed_modules)} of {len(modules)} modules completed"
+        else:
+            achieved, at_ = bool(final_passed), final["passed_at"]
+            need = "final assessment passed" if final_passed else "final assessment not passed yet"
+        milestones.append({**s, "achieved": achieved, "achieved_at": at_, "progress": need})
+
+    remaining_minutes = sum(l["minutes"] + courses.QUIZ_MINUTES for m in modules for l in m["lessons"]
+                            if l["status"] != "completed")
+    remaining_minutes += courses.MODULE_ASSESSMENT_MINUTES * (len(modules) - modules_passed)
+    remaining_minutes += 0 if final_passed else courses.FINAL_ASSESSMENT_MINUTES
+
+    view = {
+        "course_id": course_id, "title": course["title"], "enrolled": bool(enrolled),
+        "enrolled_at": (enrolled or {}).get("enrolled_at"),
+        "completed": bool(final_passed), "completed_at": final["passed_at"],
+        "progress": {"percent": round(100 * met / requirements) if requirements else 0,
+                     "requirements_met": met, "requirements_total": requirements,
+                     "lessons_completed": lessons_done, "lessons_total": lessons_total,
+                     "modules_completed": len(completed_modules), "modules_total": len(modules),
+                     "remaining_minutes": remaining_minutes if enrolled else None},
+        "modules": modules, "final_assessment": final, "milestones": milestones,
+    }
+    view["next"] = next_activity(view)
+    view["current"] = _current(view)
+    return view
+
+
+def _current(view):
+    """(module_id, lesson_id) of the lesson being worked on, or None."""
+
+    for status in ("in_progress", "available"):
+        for module in view["modules"]:
+            for lesson in module["lessons"]:
+                if lesson["status"] == status:
+                    return {"module_id": module["id"], "lesson_id": lesson["id"], "title": lesson["title"],
+                            "module_title": module["title"]}
+    return None
+
+
+def next_activity(view):
+    """The one thing to do next, and why."""
+
+    if not view["enrolled"]:
+        return {"kind": "enroll", "reason": "Enroll to start the first module and track your progress."}
+    if view["completed"]:
+        return {"kind": "completed", "reason": f"You have completed {view['title']}."}
+    for module in view["modules"]:
+        for lesson in module["lessons"]:
+            if lesson["status"] == "in_progress":
+                return {"kind": "lesson", "module_id": module["id"], "lesson_id": lesson["id"],
+                        "title": lesson["title"], "action": "continue",
+                        "reason": f"You started “{lesson['title']}”; finish it to unlock the next lesson."}
+    for module in view["modules"]:
+        if module["assessment"]["status"] == "available":
+            return {"kind": "module_assessment", "module_id": module["id"], "title": module["title"],
+                    "reason": f"Every lesson of “{module['title']}” is done: pass its assessment to complete "
+                              "the module and unlock what builds on it."}
+    for module in view["modules"]:
+        for lesson in module["lessons"]:
+            if lesson["status"] == "available":
+                return {"kind": "lesson", "module_id": module["id"], "lesson_id": lesson["id"],
+                        "title": lesson["title"], "action": "start",
+                        "reason": f"The next lesson of “{module['title']}”."}
+    final = view["final_assessment"]
+    if final["status"] == "available":
+        return {"kind": "final_assessment", "reason": "Every module is complete: the final assessment is unlocked."}
+    if final["status"] == "waiting":
+        return {"kind": "wait", "reason": f"Your next final-assessment attempt opens at {final['next_attempt_at']}."}
+    if final["status"] == "no_attempts_left":
+        return {"kind": "no_attempts_left",
+                "reason": "All final-assessment attempts are used; review the modules where you scored lowest."}
+    return {"kind": "none", "reason": "Nothing is open right now."}
+
+
+def _lesson_in(view, module_id, lesson_id):
+    module = next((m for m in view["modules"] if m["id"] == module_id), None)
+    lesson = next((l for l in (module or {}).get("lessons", []) if l["id"] == lesson_id), None)
+    if lesson is None:
+        raise ProgressError("There is no such lesson in this course.", 404, "unknown_lesson")
+    return module, lesson
+
+
+# ------------------------------------------------------------
+# LESSON EVENTS
+# ------------------------------------------------------------
+
+def _studied(interaction_id):
+    """The saved AI lesson behind a lesson, or None: an answer with content in the history."""
+
+    if not interaction_id:
+        return None
+    item = history.get(interaction_id)
+    if not item:
+        return None
+    # a ready answer with real content: a "no explanation available" fallback
+    # (knowledge_available False) is not a lesson
+    candidates = [item.get("content")] + [(v or {}).get("content") for v in (item.get("variants") or {}).values()
+                                         if (v or {}).get("status") == "ready"]
+    for content in candidates:
+        if isinstance(content, dict):
+            if content.get("knowledge_available") is False:
+                continue
+            content = content.get("content")
+        if content and str(content).strip():
+            return item
+    return None
+
+
+def start_lesson(learner, course_id, module_id, lesson_id, interaction_id):
+    """
+    Links a generated AI lesson to a lesson the learner may open. Raises
+    ProgressError when not enrolled, locked, or without a real lesson.
+    """
+
+    view = course_view(learner, course_id)
+    if view is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    if not view["enrolled"]:
+        raise ProgressError("Enroll in the course first.", 409, "not_enrolled")
+    _, lesson = _lesson_in(view, module_id, lesson_id)
+    if lesson["status"] == "locked":
+        raise ProgressError("This lesson is locked: complete the lessons and modules before it first.", 409)
+    if _studied(interaction_id) is None:
+        raise ProgressError("The lesson has not been generated yet.", 422, "no_lesson_content")
+    with store.connect() as db:
+        if lesson["status"] == "completed":
+            db.execute("UPDATE lesson_progress SET interaction_id = ? WHERE learner_id = ? AND course_id = ? "
+                       "AND module_id = ? AND lesson_id = ?", (interaction_id, learner, course_id, module_id, lesson_id))
+        else:
+            db.execute("INSERT INTO lesson_progress (learner_id, course_id, module_id, lesson_id, status, "
+                       "interaction_id, started_at) VALUES (?, ?, ?, ?, 'started', ?, ?) "
+                       "ON CONFLICT (learner_id, course_id, module_id, lesson_id) "
+                       "DO UPDATE SET interaction_id = excluded.interaction_id",
+                       (learner, course_id, module_id, lesson_id, interaction_id, now()))
+    return course_view(learner, course_id)
+
+
+def complete_lesson(learner, course_id, module_id, lesson_id):
+    """
+    Marks a started lesson completed (once; a repeat changes nothing).
+    Raises ProgressError unless its AI lesson was generated and linked.
+    """
+
+    view = course_view(learner, course_id)
+    if view is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    if not view["enrolled"]:
+        raise ProgressError("Enroll in the course first.", 409, "not_enrolled")
+    _, lesson = _lesson_in(view, module_id, lesson_id)
+    if lesson["status"] == "completed":
+        return view, False
+    if lesson["status"] == "locked":
+        raise ProgressError("This lesson is locked.", 409)
+    if lesson["status"] != "in_progress" or _studied(lesson["interaction_id"]) is None:
+        raise ProgressError("Open and study the lesson before marking it complete.", 409, "not_studied")
+    with store.connect() as db:
+        db.execute("UPDATE lesson_progress SET status = 'completed', completed_at = ? WHERE learner_id = ? "
+                   "AND course_id = ? AND module_id = ? AND lesson_id = ? AND status != 'completed'",
+                   (now(), learner, course_id, module_id, lesson_id))
+    _update_completion(learner, course_id)
+    return course_view(learner, course_id), True
+
+
+def _update_completion(learner, course_id):
+    view = course_view(learner, course_id)
+    if view and view["enrolled"]:
+        with store.connect() as db:
+            db.execute("UPDATE enrollments SET completed_at = ? WHERE learner_id = ? AND course_id = ?",
+                       (view["completed_at"], learner, course_id))
+
+
+# ------------------------------------------------------------
+# ALL OF A LEARNER'S COURSES
+# ------------------------------------------------------------
+
+def my_courses(learner):
+    """Enrolled courses with their progress and next step, most recently active first."""
+
+    with store.connect() as db:
+        rows = db.execute("SELECT e.course_id, e.enrolled_at, MAX(COALESCE(p.completed_at, p.started_at)) AS active "
+                          "FROM enrollments e LEFT JOIN lesson_progress p "
+                          "ON p.learner_id = e.learner_id AND p.course_id = e.course_id "
+                          "WHERE e.learner_id = ? GROUP BY e.course_id", (learner,)).fetchall()
+    found = []
+    for row in rows:
+        view = course_view(learner, row["course_id"])
+        if view is None:
+            continue            # the course left the catalogue; its records stay
+        found.append({"course_id": view["course_id"], "title": view["title"], "progress": view["progress"],
+                      "completed": view["completed"], "current": view["current"], "next": view["next"],
+                      "enrolled_at": row["enrolled_at"], "last_active": row["active"] or row["enrolled_at"],
+                      "studied": row["active"] is not None,
+                      "milestones": [{"title": s["title"], "achieved": s["achieved"]} for s in view["milestones"]]})
+    # times are to the second: at a tie, a course with lessons studied comes first
+    found.sort(key=lambda c: (c["last_active"], c.pop("studied")), reverse=True)
+    return found

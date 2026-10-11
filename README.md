@@ -202,6 +202,11 @@ appearing after a few seconds and the checks finish while it is read.
 | `GET /api/v1/content` | the content catalog |
 | `GET /api/v1/courses?q=&category=&level=` | the course catalogue, searched (courses and the lessons inside them) and filtered |
 | `GET /api/v1/courses/{id}` | one course: modules, lessons, milestones, assessment and certificate rules |
+| `POST /api/v1/courses/{id}/enroll` | enroll (idempotent: 201 the first time, then 200) |
+| `GET /api/v1/courses/{id}/progress` | lesson and module states, progress, milestones, final assessment, next activity |
+| `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/start` with `{"interaction_id"}` | link the generated AI lesson (409 locked, 422 no lesson content) |
+| `POST /api/v1/courses/{id}/lessons/{module}/{lesson}/complete` | complete a studied lesson (409 when not studied or locked) |
+| `GET /api/v1/me/courses` | the learner's enrolled courses with progress and next step |
 
 Full specification: [docs/openapi.yaml](docs/openapi.yaml).
 
@@ -263,9 +268,38 @@ add a file: the pages and the API pick it up. Estimated times are
 computed, not authored: lesson minutes, plus 10 min per lesson quiz,
 15 min per module assessment and 45 min for the final assessment.
 
-Lesson bodies are not stored in the files: a lesson will be written for
-the learner's level by the AI engine when it is opened, verified and
-cached (next phases, with enrollment and progress).
+Lesson bodies are not stored in the files: a lesson is written for the
+learner's level by the AI engine when it is opened, and verified like any
+answer.
+
+### Progress
+
+Enroll on a course page (free, saved on this computer; accounts come
+later). `backend/progress.py` derives everything from records in
+`data/learners.db`:
+
+* **Lessons** open in order inside a module; the first modules open on
+  enrollment. *Start lesson* asks the AI tutor the lesson's own question
+  (its title, module and objectives); when the answer is saved it is
+  linked to the lesson, and a banner above the answer offers *Mark lesson
+  complete*. A lesson can be completed only after its AI lesson was
+  generated (a "no explanation" fallback does not count) - never by a
+  click alone. Completion is not mastery: mastery comes only from quiz and
+  assessment scores.
+* **Modules** are completed when every lesson is completed and the
+  module assessment is passed; a module opens when every module it
+  requires is completed.
+* **The final assessment** opens when every module is completed, with
+  the course's attempt limit and wait between attempts; passing it
+  completes the course.
+* **Progress** counts every requirement once (each lesson, each module
+  assessment, the final assessment). Milestones show when they were
+  achieved; the next activity says why it is next; the remaining time
+  uses the same estimate as the course page.
+
+**My Learning** lists your courses with progress and the current lesson;
+Home shows *Continue learning*. Module and final assessments themselves
+arrive in Phase 7; until then a module stops at "assessment ready".
 
 ## Learning loop: profile, quizzes, knowledge map
 
