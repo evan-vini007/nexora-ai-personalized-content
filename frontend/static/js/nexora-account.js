@@ -512,12 +512,23 @@ const NexoraAccount = (() => {
     }
 
     function settingsHtml(user) {
+        // the learner's zone (else this browser's) is always listed and chosen: saving the
+        // form must never move streak days to whatever zone happens to be first in the list
+        let browserZone = "UTC";
+        try {
+            browserZone = Intl.DateTimeFormat().resolvedOptions().timeZone || "UTC";
+        }
+        catch (error) { /* keep UTC */ }
+        const current = user.timezone || browserZone;
         let zones = [];
         try {
             zones = Intl.supportedValuesOf("timeZone");
         }
         catch (error) {
-            zones = [user.timezone || Intl.DateTimeFormat().resolvedOptions().timeZone];
+            zones = [];
+        }
+        if (!zones.includes(current)) {
+            zones = [current, ...zones];
         }
         return `
             <section class="card acc-card" aria-labelledby="accSettings">
@@ -529,7 +540,7 @@ const NexoraAccount = (() => {
                             <span class="acc-avatar acc-av-${a}">${esc(initials(user.display_name))}</span></label>`).join("")}
                     </fieldset>
                     <label class="acc-field"><span>Time zone (used for daily streaks)</span>
-                        <select id="profZone">${zones.map(z => `<option ${z === user.timezone ? "selected" : ""}>${esc(z)}</option>`).join("")}</select>
+                        <select id="profZone">${zones.map(z => `<option ${z === current ? "selected" : ""}>${esc(z)}</option>`).join("")}</select>
                     </label>
                     <p class="acc-form-error" role="alert"></p>
                     <button type="submit" class="btn-primary">Save</button>

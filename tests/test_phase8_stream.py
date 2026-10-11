@@ -96,7 +96,9 @@ def test_pipeline_failure_becomes_an_error_event(client, monkeypatch):
 
     events = read_events(client.post("/generate/stream", json={"topic": "What is TCP?"}))
 
-    assert events[-1] == ("error", {"message": "model crashed"})
+    # the internal error stays in the server log; the page gets a plain sentence
+    assert events[-1][0] == "error" and "model crashed" not in events[-1][1]["message"]
+    assert "try again" in events[-1][1]["message"].lower()
 
 
 

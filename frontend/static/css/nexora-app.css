@@ -2507,3 +2507,17 @@ body.diagram-focus-open {
         min-height: 1.4em;
     }
 }
+
+/* ---- touch screens: links and text buttons in lists are at least 24 px tall (WCAG 2.2 target size) ---- */
+@media (max-width: 900px), (pointer: coarse) {
+    .crs-crumbs a, .crs-more, .rec-title, .crs-conn a, .acc-courses a, .acc-cert-text a, .acc-link-more,
+    .acc-cert-link, .glance-link, .lx-link, .history-question, .ml-current a {
+        display: inline-flex; align-items: center; min-height: 24px;
+    }
+    .acc-cert-link { min-width: 44px; justify-content: center; }
+    #voiceLang { min-height: 28px; }
+}
+
+/* ---- links without their own colour follow the palette, never the browser's blue or visited purple.
+   :where() keeps this at zero specificity, so every class that colours a link (buttons included) wins ---- */
+:where(a), :where(a:visited) { color: var(--green-text); }

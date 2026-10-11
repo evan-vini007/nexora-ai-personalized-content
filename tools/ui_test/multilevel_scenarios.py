@@ -272,8 +272,11 @@ async def main():
         st = await states(page)
         check("a failed level is marked failed, the others ready",
               st == {"beginner": "ready", "intermediate": "ready", "advanced": "failed"}, st)
-        check("the failure is explained",
-              "Advanced could not be generated: test failure for advanced" in await page.text("#view-ask [data-level-status]"))
+        status = await page.text("#view-ask [data-level-status]")
+        # a plain sentence for the learner; the internal error stays in the server log
+        check("the failure is explained, without internal details",
+              "Advanced could not be generated" in status and "try again" in status.lower()
+              and "test failure" not in status, status)
         saved = api(f"/history/{iid}")
         check("the failure is saved with the interaction",
               saved["variants"]["advanced"]["status"] == "failed" and "content" not in saved["variants"]["advanced"])

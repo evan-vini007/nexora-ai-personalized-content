@@ -16,9 +16,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Java (javac/java) lets NEXORA compile and run Java code in answers.
+# Java (javac/java) lets NEXORA compile and run Java code in answers; DejaVu
+# gives certificates a Unicode font for learners' names.
 RUN apt-get update \
- && apt-get install -y --no-install-recommends default-jdk-headless \
+ && apt-get install -y --no-install-recommends default-jdk-headless fonts-dejavu-core \
  && rm -rf /var/lib/apt/lists/*
 
 COPY requirements.txt .
@@ -31,6 +32,10 @@ COPY frontend ./frontend
 COPY knowledge ./knowledge
 COPY tools ./tools
 COPY data/catalog ./data/catalog
+# the courses and the badge rules (docker-compose.yml also mounts data/, which
+# then provides them together with the learner databases)
+COPY data/courses ./data/courses
+COPY data/achievements.json ./data/achievements.json
 COPY docs ./docs
 
 # The NLI model (models/) and the knowledge index (data/index) are mounted as

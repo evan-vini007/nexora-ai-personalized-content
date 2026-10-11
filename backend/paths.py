@@ -266,6 +266,13 @@ def get_path(path_id):
     return path
 
 
+def owned_path(path_id, student_id):
+    """The path when it belongs to that learner, else None (another learner's path is not found)."""
+
+    path = get_path(path_id) if path_id else None
+    return path if path and path["student_id"] == student_id else None
+
+
 def student_paths(student_id):
     with store.connect() as db:
         rows = db.execute("SELECT path_id FROM learning_paths WHERE student_id = ? ORDER BY updated_at DESC",
@@ -527,7 +534,7 @@ def path_for_interaction(interaction, student_id, llm, explicit=None):
 
     path = None
     if explicit and explicit.get("path_id"):
-        path = get_path(explicit["path_id"])
+        path = owned_path(explicit["path_id"], student_id)
         topic_id = explicit.get("topic_id") if path and any(
             t["id"] == explicit.get("topic_id") for t in path["topics"]) else None
         if path and topic_id is None:

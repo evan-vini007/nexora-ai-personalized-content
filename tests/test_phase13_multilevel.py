@@ -160,7 +160,9 @@ def test_a_failed_level_does_not_hide_the_others(client, monkeypatch):
 
     assert data["status"] == "success"
     assert data["variants"]["advanced"]["status"] == "failed"
-    assert "model crashed on advanced" in data["variants"]["advanced"]["error"]
+    # the internal error stays in the server log; the learner reads a plain sentence
+    assert "model crashed" not in data["variants"]["advanced"]["error"]
+    assert "try again" in data["variants"]["advanced"]["error"].lower()
     assert "content" not in data["variants"]["advanced"]
     assert data["variants"]["beginner"]["status"] == "ready"
     assert data["variants"]["intermediate"]["status"] == "ready"

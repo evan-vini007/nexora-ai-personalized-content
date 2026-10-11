@@ -16,7 +16,8 @@
        diagram for screen readers and printing
 
    NexoraDiagram.show(data)   data = the level's view (renderResults)
-   NexoraDiagram.pending(on)  the answer is being written
+   NexoraDiagram.pending(visual)  the answer is being written (visual: the
+                              Visual style, whose diagram follows by itself)
    ========================================================= */
 
 const NexoraDiagram = (() => {
@@ -711,10 +712,13 @@ const NexoraDiagram = (() => {
         return content.style || (data && data.preferences && data.preferences.style) || null;
     }
 
-    // While the answer is being written: say a diagram will follow.
-    function pending(on) {
-        if (!on) {
-            hide();
+    // While the answer is being written: the Visual style says a diagram
+    // will follow; the other styles show the offer of a visual already, its
+    // button waiting for the saved answer. Either way the panel is there from
+    // the start, so the answer text below it never moves while it is read.
+    function pending(visual) {
+        if (!visual) {
+            offerVisual(null);
             return;
         }
         clearDrawing();
@@ -757,6 +761,7 @@ const NexoraDiagram = (() => {
         }
     }
 
+    // data null: the answer is still being written, the button waits for it
     function offerVisual(data) {
         const panel = $("diagramPanel");
         panel.hidden = false;
@@ -772,7 +777,13 @@ const NexoraDiagram = (() => {
         button.type = "button";
         button.className = "btn-secondary";
         button.textContent = "Show a visual explanation";
-        button.addEventListener("click", () => requestVisual(data, button));
+        if (data) {
+            button.addEventListener("click", () => requestVisual(data, button));
+        }
+        else {
+            button.disabled = true;
+            button.title = "Available when the answer is finished";
+        }
         message.appendChild(button);
         const note = document.createElement("span");
         note.textContent = " A picture drawn from this answer: a hierarchy, timeline, comparison, cycle and more.";

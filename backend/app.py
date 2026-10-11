@@ -93,6 +93,17 @@ accounts.init_app(app)
 import certificates  # noqa: E402
 certificates.init_app(app)
 
+
+@app.after_request
+def security_headers(response):
+    """No framing by other sites, no content-type guessing, no full addresses sent to other sites."""
+    response.headers.setdefault("X-Content-Type-Options", "nosniff")
+    response.headers.setdefault("X-Frame-Options", "DENY")
+    response.headers.setdefault("Referrer-Policy", "same-origin")
+    response.headers.setdefault("Content-Security-Policy",
+                                "frame-ancestors 'none'; object-src 'none'; base-uri 'self'; form-action 'self'")
+    return response
+
 app.config["MAX_CONTENT_LENGTH"] = config.MAX_UPLOAD_BYTES
 
 
@@ -457,10 +468,11 @@ def process_generation(topic, preferences, progress=None, levels=None,
         return body
 
     if body is None:
+        from answering import ModelUnavailableError
         errors = {v.get("error") for v in variants.values()}
-        if len(errors) == 1:
-            # The same cause for every level: say it once.
-            raise RuntimeError(errors.pop())
+        if len(errors) == 1 and all(v.get("public") for v in variants.values()):
+            # The same cause, written for the learner, for every level: say it once.
+            raise ModelUnavailableError(errors.pop(), next(iter(variants.values())).get("kind"))
         raise RuntimeError("No learning level could be generated: " + "; ".join(
             f"{level}: {v.get('error')}" for level, v in variants.items()))
 
@@ -598,6 +610,21 @@ def update_interaction(previous, body):
     return body
 
 
+def client_message(error, doing):
+    """
+    What a learner may read about a failure: messages written for them
+    (a bad request, the local model not running), otherwise one plain
+    sentence. The details go to the server log, never to the page.
+    """
+
+    from answering import ModelUnavailableError
+    if isinstance(error, (RequestError, ModelUnavailableError)):
+        return str(error)
+    import traceback
+    traceback.print_exception(error)
+    return f"Something went wrong while {doing}. Please try again."
+
+
 def error_response(message, status):
 
     return jsonify({
@@ -644,7 +671,7 @@ def generate():
 
         print("ERROR:", str(e))
 
-        return error_response(str(e), 500)
+        return error_response(client_message(e, "answering your question"), 500)
 
 
 # ============================================================
@@ -695,7 +722,7 @@ def adapt():
 
         print("ADAPT ERROR:", str(e))
 
-        return error_response(str(e), 500)
+        return error_response(client_message(e, "adapting the answer"), 500)
 
 
 # ============================================================
@@ -798,7 +825,7 @@ def generate_stream():
             events.put(("cancelled", {"interaction": None}))
         except Exception as e:  # noqa: BLE001 - reported to the client
             print("STREAM ERROR:", str(e))
-            events.put(("error", {"message": str(e)}))
+            events.put(("error", {"message": client_message(e, "answering your question")}))
         finally:
             cancellation.bind(None)
             cancellation.release(job_id)
@@ -915,7 +942,7 @@ def learning_snapshot():
         return jsonify({"status": "success", **learning.snapshot()})
     except Exception as error:  # noqa: BLE001 - the rest of the app keeps working
         print("LEARNING ERROR:", str(error))
-        return error_response(f"Your learning profile could not be read: {error}", 500)
+        return error_response(client_message(error, "reading your learning profile"), 500)
 
 
 @app.route("/learning", methods=["DELETE"])
@@ -973,7 +1000,7 @@ def learning_quiz_create():
                         "path": _path_of_interaction(interaction_id)})
     except Exception as e:  # noqa: BLE001 - the answer itself is unaffected
         print("QUIZ ERROR:", str(e))
-        return error_response(f"The quiz could not be made: {e}", 500)
+        return error_response(client_message(e, "making the quiz"), 500)
     finally:
         with _quiz_writing_lock:
             _quiz_writing.discard(key)
@@ -1013,7 +1040,7 @@ def learning_quiz_submit(quiz_id):
         return error_response(str(e), 400)
     except Exception as e:  # noqa: BLE001
         print("QUIZ SUBMIT ERROR:", str(e))
-        return error_response(f"The quiz could not be graded: {e}", 500)
+        return error_response(client_message(e, "grading the quiz"), 500)
 
     # PS4: the score is an assessment; mastery and recommendations follow it.
     # (Recorded once: a repeated submission finds the same quiz id.)
@@ -1152,7 +1179,7 @@ def learning_path_for_answer():
         return error_response(str(e), 503)
     except Exception as e:  # noqa: BLE001 - the answer is unaffected
         print("LEARNING PATH ERROR:", str(e))
-        return error_response(f"The learning path could not be made: {e}", 500)
+        return error_response(client_message(e, "making the learning path"), 500)
     return jsonify({"status": "success", "path": view})
 
 
@@ -1163,7 +1190,7 @@ def learning_paths():
 
 @app.route("/learning/paths/<path_id>", methods=["GET"])
 def learning_path_get(path_id):
-    path = paths.get_path(path_id)
+    path = paths.owned_path(path_id, identity.current())
     if path is None:
         return error_response("This learning path no longer exists.", 404)
     return jsonify({"status": "success", "path": paths.view(path, identity.current())})
@@ -1198,7 +1225,7 @@ def _lessons(view):
 def learning_path_assessment(path_id):
     data = request.get_json(silent=True) or {}
     kind = str(data.get("kind") or "")
-    path = paths.get_path(path_id)
+    path = paths.owned_path(path_id, identity.current())
     if path is None:
         return error_response("This learning path no longer exists.", 404)
     view = paths.view(path, identity.current())
@@ -1230,7 +1257,7 @@ def learning_path_assessment(path_id):
         return jsonify({"status": "keep_learning", "message": quiz_engine.KEEP_LEARNING, "path": view})
     except Exception as e:  # noqa: BLE001
         print("ASSESSMENT ERROR:", str(e))
-        return error_response(f"The assessment could not be made: {e}", 500)
+        return error_response(client_message(e, "making the assessment"), 500)
 
 
 # ============================================================

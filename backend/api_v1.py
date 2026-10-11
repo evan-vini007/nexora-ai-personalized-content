@@ -229,6 +229,10 @@ def put_student(student_id):
 @api.route("/students/<student_id>/assessments", methods=["POST"])
 def post_assessment(student_id):
     guard_student(student_id)
+    if identity.is_account_learner(student_id):
+        # a learner of this app cannot report its own score: scores come from
+        # the quizzes and assessments graded on the server
+        return error("Scores of NEXORA learners come only from quizzes and assessments graded by NEXORA.", 403)
     data = body()
     store.ensure_catalog()
     topic_id = data.get("topic_id")

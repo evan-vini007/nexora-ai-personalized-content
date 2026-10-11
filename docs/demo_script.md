@@ -5,6 +5,21 @@ and the demo learners loaded once with
 `python tools/make_demo_learners.py --load` (synthetic data, labelled as such).
 Open http://127.0.0.1:5000.
 
+## 0. The learning platform (2 min)
+
+1. **Home**: search "recursion": courses and the lessons inside them.
+   **Explore Courses** → *Java Programming*: objectives, curriculum, milestones,
+   the assessment and certificate rules.
+2. **Enroll** → **Start** the first lesson: the local AI writes it for the
+   chosen level and verifies it (the claim checks are on the lesson). **Show a
+   visual explanation**, then **Test your understanding**.
+3. **Mark lesson complete**: the streak chip in the top bar turns active for
+   today; **Achievements** shows the day on the calendar and the badge earned.
+4. **Sign up** (top right) and bring the guest's learning along; **Profile**
+   shows courses, results, badges and certificates. For a completed course,
+   the course page issues the certificate: download the PDF and open its
+   verification link (`/verify/<id>`), which shows only name, course and date.
+
 ## 1. PS4: "What should this learner learn next, and why?" (1 min)
 
 1. **Learning Path** in the sidebar. Learner: `demo-weak` (synthetic demo learner),

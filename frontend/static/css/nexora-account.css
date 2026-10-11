@@ -21,7 +21,7 @@
 }
 
 .acc-avatar-lg { width: 64px; height: 64px; font-size: 22px; }
-.acc-av-green { background: #238B50; }
+.acc-av-green { background: #1D7543; }    /* white initials at 5.7:1 */
 .acc-av-ink { background: #111111; }
 .acc-av-sky { background: #1F6FB2; }
 .acc-av-amber { background: #A15C00; }
@@ -270,3 +270,5 @@
 .acc-cert-text a { font-weight: 600; overflow-wrap: anywhere; }
 .acc-cert-text small { color: var(--muted); overflow-wrap: anywhere; }
 .acc-cert-link { flex: 0 0 auto; font-size: 13px; font-weight: 600; }
+.acc-cert-text a, .acc-cert-text a:visited { color: var(--ink); }
+.acc-cert-link, .acc-cert-link:visited { color: var(--green-text); }

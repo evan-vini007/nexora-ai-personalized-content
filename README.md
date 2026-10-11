@@ -8,6 +8,14 @@ shows exactly which parts are supported, uncertain or wrong.
 
 Everything runs on the local machine: no hosted AI service is used.
 
+Around the tutor, NEXORA is a **learning platform**: 9 structured courses
+(200 lessons) whose lessons the AI writes for the learner's level and
+verifies; lesson quizzes, module and final assessments graded on the
+server; a knowledge graph that recommends what to learn next; daily
+streaks and badges earned from real activity; guest learning or an
+account; and a PDF certificate with a QR code for every completed course,
+verifiable by anyone. See [Using NEXORA](#using-nexora).
+
 Built for **HackWithAMYPO 2026**, combining two problem statements in one
 loop:
 
@@ -154,9 +162,107 @@ Open http://127.0.0.1:5000. The bottom of the sidebar shows **Loading
 local models…** for up to about a minute after start, then **Ready ·
 qwen2.5:3b**. Wait for "Ready" before the first question.
 
-Settings are environment variables (see `backend/config.py`), for example
-`NEXORA_LLM_MODEL=llama3.2:3b`, `NEXORA_NLI_ENABLED=0`,
-`NEXORA_HISTORY_PATH=...` or `NEXORA_DEBUG=1`.
+Settings are environment variables; the main ones are under
+[Configuration](#configuration).
+
+## Using NEXORA
+
+A learner's way through the platform, from the first visit:
+
+1. **Home** (the start page): search courses and topics, or **Explore
+   Courses** to filter the 9 courses by category and level. No account is
+   needed: the first visit gets a guest learner whose progress is kept in
+   that browser.
+2. **A course page** shows its objectives, curriculum, milestones and
+   rules. **Enroll**, then **Start** the first lesson.
+3. **A lesson** is written by the local AI for your level, checked
+   against evidence (claims marked supported, uncertain or contradicted)
+   and saved; **Show a visual explanation** draws it. **Test your
+   understanding** gives a 5-8 question quiz on that lesson. **Mark lesson
+   complete** opens the next lesson.
+4. When a module's lessons are completed, its **module assessment**
+   (prepared in the background from what you studied) unlocks the next
+   module. After every module, the **final assessment** completes the
+   course.
+5. **My Learning** lists your courses, the current lesson of each and
+   recommendations with their reasons; **Achievements** shows the streak
+   (one qualifying activity a day: a lesson completed, a quiz or an
+   assessment submitted), the activity calendar and badges.
+6. **Sign up** (top right) to keep everything on any browser of this
+   installation: what you did as a guest can be brought along. Keep the
+   8 recovery codes shown once: there is no e-mail reset.
+7. A completed course shows **Your certificate**: issue it, download the
+   PDF and share the verification link or QR code. **Profile** lists
+   courses, results, strong and weak topics, badges and certificates, and
+   holds the display name (printed on certificates), avatar and time zone
+   (for streak days).
+8. Under **AI Learning**, the **Content Generator** answers any question at
+   three levels with the full verification shown on **Hallucination
+   Detection** and **Reliability Score**; **Learning Path** and **My
+   Progress** follow topics learned outside the courses.
+
+Teachers and maintainers: courses are JSON files in `data/courses/`
+(validated at start-up, see [Courses](#courses)); badges and the daily
+goal are in `data/achievements.json`.
+
+## Configuration
+
+Environment variables, all optional:
+
+| Variable | Default | |
+|---|---|---|
+| `NEXORA_HOST` | `127.0.0.1` | address to listen on (`0.0.0.0` to serve a network; port 5000) |
+| `NEXORA_PUBLIC_URL` | the address the page was opened on | the address other people use, printed on certificates for verification |
+| `NEXORA_HTTPS` | `0` | `1` behind HTTPS: session cookies are sent over HTTPS only |
+| `NEXORA_SECRET_KEY` | a random key in `data/secret.key`, created once | signs the session cookie; set the same value on every server of one installation |
+| `NEXORA_LLM_MODEL` | `qwen2.5:3b` | the Ollama model (`NEXORA_OLLAMA_HOST`, default `http://127.0.0.1:11434`) |
+| `NEXORA_LLM_BACKEND` | `ollama` | `rules`: no model at all (curated notes and evidence only) |
+| `NEXORA_NLI_ENABLED` / `NEXORA_NLI_DEVICE` | `1` / `auto` | the claim verifier, and `cpu` or `cuda` |
+| `NEXORA_CODE_EXECUTION` | `1` | `0`: syntax checks only, code in answers is never run |
+| `NEXORA_VISUAL_DEADLINE` | `90` | seconds a visual may take before the simpler fallback |
+| `NEXORA_HISTORY_PATH`, `NEXORA_LEARNERS_PATH`, `NEXORA_COURSES_PATH` | `data/*.db` | where the databases live |
+| `NEXORA_DEBUG` | `0` | Flask debug mode (never on a shared network) |
+
+## Data, backups and privacy
+
+Everything stays on this computer, in `data/`:
+
+| File | Holds |
+|---|---|
+| `data/history.db` | answers, quizzes and quiz results (each with its learner) |
+| `data/learners.db` | accounts (scrypt password hashes), sessions (token hashes), enrollments, lesson progress, assessments, mastery, streak days, badges, certificates |
+| `data/courses.db` | rebuilt from `data/courses/*.json` at start-up |
+| `data/secret.key` | the session signing key |
+
+To back up an installation, stop the app and copy `data/` (the
+databases, `secret.key`, `courses/` and `achievements.json`). None of
+these files is in git. No learner data is sent anywhere: the language
+model and the verifier run locally, and the only outgoing requests are
+the ones you make (model downloads).
+
+## Security
+
+* Every record belongs to one learner (an account, a guest, or the
+  pre-account learner of this computer) and is read and changed only by
+  that learner: answers, quizzes, assessments, learning paths, course
+  progress and certificate PDFs of others are simply not found (tested
+  route by route in `tests/test_phase32_security.py`).
+* Scores, progress, streaks, badges and certificates are computed on the
+  server from graded records; the page cannot report them. Quizzes and
+  assessments are graded on the server, once.
+* Passwords: scrypt, at least 10 characters, common passwords refused;
+  login attempts rate-limited per name and per address. Sessions are
+  random tokens stored as hashes, in an HttpOnly, SameSite=Lax cookie
+  (Secure with `NEXORA_HTTPS=1`). Requests that change data and carry the
+  session cookie from another site are refused.
+* Responses carry `X-Content-Type-Options: nosniff`, `X-Frame-Options:
+  DENY`, `Referrer-Policy: same-origin` and a Content-Security-Policy that
+  forbids framing, plugins and foreign form targets. Failures show the
+  learner a plain sentence; details go to the server log only.
+* For more than one computer, run NEXORA behind HTTPS (a reverse proxy)
+  with `NEXORA_HTTPS=1`. Code in answers runs in a temporary folder with
+  a time limit, not a container: on a shared server set
+  `NEXORA_CODE_EXECUTION=0`.
 
 ## Demo script (about 5 minutes)
 
@@ -248,6 +354,12 @@ python tools/ui_test/visual_scenarios.py           # every visual format, phone 
 python tools/ui_test/assessment_scenarios.py       # assessments, lesson quiz, recommendations in the browser
 python tools/ui_test/achievement_scenarios.py      # streak chip, Achievements page, badges in the browser
 python tools/ui_test/certificate_scenarios.py      # certificate: sign up, issue, PDF, profile, verification page
+python tools/ui_test/platform_audit.py             # every page at 4 widths: overflow, contrast, names, tap targets
+python tools/ui_test/course_scenarios.py           # catalogue, search, course page
+python tools/ui_test/progress_scenarios.py         # enrollment, lessons, modules, milestones
+python tools/ui_test/lesson_scenarios.py           # the lesson page
+python tools/ui_test/account_scenarios.py          # guests, sign up, import, log in, profile
+python tools/ui_test/verification_scenarios.py     # verification results reach the pages
 python tools/check_certificate_pdf.py              # sample certificate PDFs; their QR codes decoded
 python tools/check_course_assessments.py --final   # course assessments with the real local models
 python tools/check_visuals.py                      # visual formats and timings with the real local model
@@ -698,4 +810,13 @@ placed on the stored path by their words, with no model call.
 * Topics come from the model's classification of each question, so the
   same subject can be filed under slightly different names (for example
   "OOP" and "Object-Oriented Programming").
+* Accounts have no e-mail: a forgotten password is reset with a recovery
+  code; a learner who loses both cannot get in.
+* The QR code on a certificate holds the address the page was opened on
+  unless `NEXORA_PUBLIC_URL` is set; `localhost` only works on this computer.
+* The primary buttons use the palette's #43BD75 to #238B50 gradient with
+  #111111 text: 4.39:1 at the darkest end of the gradient (WCAG AA asks
+  4.5:1 for small text) and above 4.5:1 over most of the button.
+* Docker files are written but were not built on the development machine
+  (Docker was not installed there).
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).

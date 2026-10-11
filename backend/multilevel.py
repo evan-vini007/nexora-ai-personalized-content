@@ -75,7 +75,16 @@ def ready_variant(level, generated, reliability):
 
 
 def failed_variant(level, error):
-    return {"level": level, "status": "failed", "error": str(error)}
+    """
+    A level that could not be written. Its message is shown to the
+    learner: a message written for them (the local model is not running),
+    otherwise a plain sentence; the details stay in the server log.
+    """
+
+    from answering import ModelUnavailableError
+    public = isinstance(error, ModelUnavailableError)
+    return {"level": level, "status": "failed", "public": public, "kind": getattr(error, "kind", None),
+            "error": str(error) if public else "This level could not be written. Please try again."}
 
 
 def pending_variant(level):

@@ -526,7 +526,7 @@
 }
 
 .crs-mark .icon { width: 12px; height: 12px; }
-.crs-mark-completed { background: var(--green); color: var(--white); }
+.crs-mark-completed { background: var(--green); color: var(--ink); }
 .crs-mark-in_progress { background: var(--ink); color: var(--white); }
 .crs-mark-available { border: 2px solid var(--green); color: var(--green-text); }
 .crs-mark-locked { background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border-strong); }
@@ -540,7 +540,7 @@
 .crs-go { background: var(--ink); color: var(--white); border-color: var(--ink); }
 .crs-go:hover { background: var(--ink-soft); }
 
-.crs-completed > .crs-module-head .crs-module-no { background: var(--green); color: var(--white); }
+.crs-completed > .crs-module-head .crs-module-no { background: var(--green); color: var(--ink); }
 .crs-locked > .crs-module-head { color: var(--muted); }
 
 .crs-milestones li.achieved::before { content: "✓"; background: var(--green); color: var(--white); border-color: var(--green); }
