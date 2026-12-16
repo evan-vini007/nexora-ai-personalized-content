@@ -120,6 +120,29 @@ precision 1.00 (two true halves of self-contradictions are now labelled
 30 → 31 of 40; no false claim marked supported and no true claim marked
 contradicted on any set.
 
+## Stabilisation audit (2026-12-16): performance
+
+**Pages without the model** (`tools/bench_platform.py`, a learner enrolled
+in all 9 courses with all 200 lessons studied, every module assessment
+passed and 300 quizzes; answers ~120 KB each like real ones; 5 calls per
+endpoint): every endpoint answers in a median of 2-61 ms; the profile is
+the slowest at 159 ms median (520 ms on the first call).
+
+**Verification** (`ps2_responses_v2`, NLI on the GPU): p50 0.19 s, p95
+0.63 s, max 1.4 s.
+
+**Answers with qwen2.5:3b** (`e2e-qwen2.5-3b-audit-perf.*`, 5 questions,
+one level each): 5/5 passed, median 47.5 s (39-70 s). The same five
+questions took a median of 35 s in the 2026-10-02 checks run and 53 s in
+the first full run; the time goes to the model (answer 21-49 s, claim
+extraction 1-17 s), with verification under 3.5 s and the rest under 1 s.
+
+Answers are written one at a time (one GPU). Since this audit one
+learner may have at most 2 waiting or running and one network address
+at most 4 (`NEXORA_MAX_JOBS_PER_LEARNER` / `_PER_ADDRESS`); beyond that the
+request is answered 429 "wait", so one browser cannot queue unlimited work
+in front of everyone else (`tests/test_phase38_performance_audit.py`).
+
 ## PS2 and PS4 results (2026-10-07)
 
 ### PS2: hallucination detection on whole responses (`tools/eval_ps2.py`)

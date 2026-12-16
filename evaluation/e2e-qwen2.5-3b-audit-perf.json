@@ -1,0 +1,446 @@
+{
+  "model": "qwen2.5:3b",
+  "date": "2026-12-16 17:30",
+  "complete": true,
+  "gpu_at_start": "NVIDIA GeForce RTX 3050 A Laptop GPU, 3841 MiB, 4094 MiB",
+  "personalization": null,
+  "results": [
+    {
+      "id": "fact-inheritance",
+      "category": "factual",
+      "question": "What is inheritance in Java?",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 44.9,
+      "stages": {
+        "understanding": 3.2,
+        "evidence": 3.4,
+        "generation": 24.9,
+        "answer": 24.9,
+        "claims": 42.0,
+        "verification": 44.9,
+        "correction": 44.9,
+        "checks": 44.9,
+        "reliability": 44.9
+      },
+      "words": 187,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "definition",
+      "claims": 13,
+      "counts": {
+        "SUPPORTED": 9,
+        "UNCERTAIN": 4
+      },
+      "self_contradictions": 1,
+      "reliability": 79,
+      "confidence": 77,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "levels": {
+        "beginner": {
+          "status": "ready",
+          "error": null,
+          "generation_ms": 21467,
+          "reliability": 79,
+          "claims": 13
+        }
+      },
+      "checks": [
+        {
+          "check": "intent:definition",
+          "passed": true,
+          "detail": "definition"
+        },
+        {
+          "check": "evidence",
+          "passed": true,
+          "detail": "2 passages"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 79"
+        }
+      ],
+      "passed": true,
+      "answer": "Inheritance in Java is a way to create a new class (subclass) from an existing class (superclass). The new class inherits all the fields and methods of the superclass and can also add new fields and methods or override existing ones. It's like when you have a blueprint (superclass) for a house, and you create a new house (subclass) that follows the blueprint but can also add its own features. For example, a Car class could inherit from a Vehicle class, meaning a Car is a type of Vehicle.\n\n### Example:\nImagine you have a superclass called `Vehicle` with fields like `make` and `model`, and methods like `start()` and `stop()`. Now, you create a subclass called `Car` that extends `Vehicle`. The Car class can use all the fields and methods from the Vehicle class, but it can also add its own specific features like `accelerate()` and `brake()`. \n\n### Key Takeaways\n- Inheritance allows a class to inherit properties and methods from another class.\n- A subclass can add new features or override existing ones.\n- Java supports single inheritance, meaning a class can only extend one superclass."
+    },
+    {
+      "id": "mislead-tcp",
+      "category": "misleading",
+      "question": "TCP is always faster than UDP.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 55.1,
+      "stages": {
+        "understanding": 7.3,
+        "evidence": 7.4,
+        "generation": 34.8,
+        "answer": 34.8,
+        "claims": 47.1,
+        "verification": 50.1,
+        "correction": 54.8,
+        "checks": 54.8,
+        "reliability": 55.1
+      },
+      "words": 240,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 19,
+      "counts": {
+        "SUPPORTED": 7,
+        "LIKELY_SUPPORTED": 1,
+        "UNCERTAIN": 10,
+        "CONTRADICTED": 1
+      },
+      "self_contradictions": 1,
+      "reliability": 64,
+      "confidence": 51,
+      "risk": "MEDIUM",
+      "corrections": [
+        "kept",
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "In fact, TCP is more appropriate for applications where data integrity and order are critical, such as file transfers or email.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: the rewrite is not supported by the evidence."
+        },
+        {
+          "action": "kept",
+          "kinds": [
+            "absolute"
+          ],
+          "original": "Therefore, it is inaccurate to say that TCP is always faster than UDP.",
+          "revised": null,
+          "reasons": [
+            "Uses absolute wording (always) that the evidence does not support."
+          ],
+          "note": "Rewrite rejected: added content not in the sentence or evidence; still uses absolute wording."
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "TCP is more appropriate.",
+          "evidence": "Protocol 41: It is not to be confused with TCP or UDP port number 41.",
+          "source": "Protocol 41"
+        }
+      ],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "levels": {
+        "beginner": {
+          "status": "ready",
+          "error": null,
+          "generation_ms": 27385,
+          "reliability": 64,
+          "claims": 19
+        }
+      },
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "Verdict: Inaccurate.  TCP (Transmission Control Protocol) an"
+        }
+      ],
+      "passed": true,
+      "answer": "Verdict: Inaccurate.\n\nTCP (Transmission Control Protocol) and UDP (User Datagram Protocol) are both protocols used for transmitting data over a network. TCP is designed for reliability and ensures that data is delivered in the correct order and without errors. It does this by establishing a connection, sending data, and then confirming receipt of the data. Because of this, TCP can be slower and more resource-intensive, especially for small or infrequent data transfers.\n\nOn the other hand, UDP is designed for speed and simplicity. It does not establish a connection or ensure that data is delivered in the correct order. Instead, it sends data and assumes that the receiver will reassemble the packets correctly. This makes UDP faster and more efficient for applications that can tolerate a few lost packets, such as video streaming or online gaming.\n\nTCP is not always faster than UDP. In fact, TCP is more appropriate for applications where data integrity and order are critical, such as file transfers or email. UDP is more suitable for applications where speed and low latency are more important, such as video streaming or online gaming. Therefore, it is inaccurate to say that TCP is always faster than UDP.\n\n### Key Takeaways\n- TCP and UDP have different purposes and are not always faster than each other.\n- TCP is better suited for applications requiring data integrity and order.\n- UDP is better suited for applications requiring speed and low latency."
+    },
+    {
+      "id": "code-binary-search",
+      "category": "coding",
+      "question": "Write binary search in Java.",
+      "level": "intermediate",
+      "style": "practical",
+      "seconds": 47.5,
+      "stages": {
+        "understanding": 2.4,
+        "evidence": 2.5,
+        "generation": 45.9,
+        "answer": 45.9,
+        "claims": 45.9,
+        "verification": 46.6,
+        "correction": 46.6,
+        "checks": 47.5,
+        "reliability": 47.5
+      },
+      "words": 267,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 5,
+      "counts": {
+        "SUPPORTED": 2,
+        "UNCERTAIN": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 69,
+      "confidence": 53,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [
+          "ran"
+        ],
+        "code_summaries": [
+          "Java code ran without errors in 0.2 s. Output: Target found at index: 6"
+        ],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "levels": {
+        "intermediate": {
+          "status": "ready",
+          "error": null,
+          "generation_ms": 43390,
+          "reliability": 69,
+          "claims": 5
+        }
+      },
+      "checks": [
+        {
+          "check": "intent:coding",
+          "passed": true,
+          "detail": "coding"
+        },
+        {
+          "check": "code:java",
+          "passed": true,
+          "detail": "java"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "java compiles"
+        }
+      ],
+      "passed": true,
+      "answer": "Sure, here is a binary search implementation in Java. This function searches for a target value within a sorted array and returns the index of the target value if found, otherwise it returns -1.\n\n### Binary Search Implementation in Java\n\n```java\npublic class BinarySearch {\n    public static void main(String[] args) {\n        int[] array = {1, 2, 3, 4, 5, 6, 7, 8, 9, 10};\n        int target = 7;\n        int result = binarySearch(array, target);\n        System.out.println(\"Target found at index: \" + result);\n    }\n\n    public static int binarySearch(int[] array, int target) {\n        int smallest = 0;\n        int biggest = array.length - 1;\n\n        // Make sure we still have items in the list to search in\n        while (smallest <= biggest) {\n            int middle = smallest + (biggest - smallest) / 2;\n\n            // Check if the middle item is equal to, smaller than or bigger than the target value\n            if (array[middle] == target) {\n                return middle; // Target found, return the index\n            } else if (array[middle] < target) {\n                smallest = middle + 1; // Search in the right part of the array\n            } else {\n                biggest = middle - 1; // Search in the left part of the array\n            }\n        }\n\n        // Target not found, return -1\n        return -1;\n    }\n}\n```\n\n### Key Takeaways\n- The binary search algorithm is efficient for searching in sorted arrays.\n- The algorithm works by repeatedly dividing the search interval in half.\n- The time complexity of binary search is O(log n), where n is the number of elements in the array.\n- Binary search requires the array to be sorted for optimal performance."
+    },
+    {
+      "id": "math-linear",
+      "category": "math",
+      "question": "Solve 2x + 3 = 11.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 39.2,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.8,
+        "generation": 23.9,
+        "answer": 23.9,
+        "claims": 31.2,
+        "verification": 32.2,
+        "correction": 39.1,
+        "checks": 39.2,
+        "reliability": 39.2
+      },
+      "words": 126,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "mathematics",
+      "claims": 6,
+      "counts": {
+        "SUPPORTED": 4,
+        "UNCERTAIN": 1,
+        "CONTRADICTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 79,
+      "confidence": 95,
+      "risk": "MEDIUM",
+      "corrections": [
+        "kept",
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "Subtract 3 from both sides of the equation to get rid of the constant on the left side: \\[ 2x + 3 - 3 = 11 - 3 \\] \\[ 2x = 8 \\]",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: added content not in the sentence or evidence."
+        },
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "Divide both sides by the coefficient of \\( x \\) to solve for \\( x \\).",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: the rewrite is still contradicted by evidence."
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "Divide both sides by the coefficient of \\( x \\) to solve for \\( x \\).",
+          "evidence": "Divide the equation by the value of a (here, a is equal to 5): x^2 - \\frac{4}{5}x - \\frac{2}{5} = 0 Move the number term (the one without any coefficients, here \\frac{2}{5}) to the other side: x^2 - \\frac{4}{5}x = \\frac{2}{5}",
+          "source": "Quadratic equation > Solving quadratic equations > Completing the square"
+        }
+      ],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": "correct",
+        "math_summary": "The final result (x = 4) matches SymPy's solution. 4 of 4 written steps recomputed correctly.",
+        "wrong_steps": 0
+      },
+      "levels": {
+        "beginner": {
+          "status": "ready",
+          "error": null,
+          "generation_ms": 21110,
+          "reliability": 79,
+          "claims": 6
+        }
+      },
+      "checks": [
+        {
+          "check": "intent:mathematics",
+          "passed": true,
+          "detail": "mathematics"
+        },
+        {
+          "check": "number:4",
+          "passed": true,
+          "detail": "looked for 4"
+        }
+      ],
+      "passed": true,
+      "answer": "To solve the equation 2x + 3 = 11, we'll follow these steps:\n\n### Step 1: Isolate the term with the variable\nSubtract 3 from both sides of the equation to get rid of the constant on the left side:\n\\[ 2x + 3 - 3 = 11 - 3 \\]\n\\[ 2x = 8 \\]\n\n### Step 2: Solve for the variable\nDivide both sides by the coefficient of x, which is 2:\n\\[ \\frac{2x}{2} = \\frac{8}{2} \\]\n\\[ x = 4 \\]\n\n### Final Answer:\n\\[ x = 4 \\]\n\n### Key Takeaways\n- Subtract 3 from both sides to isolate the term with \\( x \\).\n- Divide both sides by the coefficient of \\( x \\) to solve for \\( x \\)."
+    },
+    {
+      "id": "compare-tcp-udp",
+      "category": "comparison",
+      "question": "Compare TCP and UDP.",
+      "level": "beginner",
+      "style": "visual",
+      "seconds": 69.9,
+      "stages": {
+        "understanding": 2.4,
+        "evidence": 2.4,
+        "generation": 51.3,
+        "answer": 51.3,
+        "claims": 52.3,
+        "verification": 55.1,
+        "correction": 55.2,
+        "checks": 55.2,
+        "diagram": 69.9,
+        "reliability": 69.9
+      },
+      "words": 414,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 5,
+        "UNCERTAIN": 13,
+        "LIKELY_SUPPORTED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 63,
+      "confidence": 40,
+      "risk": "INSUFFICIENT_EVIDENCE",
+      "corrections": [
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "absolute"
+          ],
+          "original": "Reliability | Guaranteed, with error checking and retransmission | Not guaranteed, no error checking or retransmission",
+          "revised": null,
+          "reasons": [
+            "Uses absolute wording (guaranteed) that the evidence does not support."
+          ],
+          "note": "Table cells are flagged, not edited."
+        }
+      ],
+      "contradicted_claims": [],
+      "app_checks": {
+        "code": [],
+        "code_summaries": [],
+        "math_final": null,
+        "math_summary": null,
+        "wrong_steps": 0
+      },
+      "levels": {
+        "beginner": {
+          "status": "ready",
+          "error": null,
+          "generation_ms": 48870,
+          "reliability": 63,
+          "claims": 20
+        }
+      },
+      "checks": [
+        {
+          "check": "intent:comparison",
+          "passed": true,
+          "detail": "comparison"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 10 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 63"
+        }
+      ],
+      "passed": true,
+      "answer": "TCP and UDP are both protocols used in computer networks to send data from one computer to another. The main difference is that TCP ensures the data arrives correctly and in the right order, while UDP sends data quickly without these guarantees. Let's look at a simple comparison:\n\n### TCP vs UDP Comparison Table\n\n| Feature | TCP (Transmission Control Protocol) | UDP (User Datagram Protocol) |\n|---------|---------------------------------------|--------------------------------|\n| **Purpose** | Ensures reliable, ordered data transfer | Provides quick, unreliable data transfer |\n| **Latency** | Higher, as it checks for errors and retransmits data | Lower, as it doesn't check for errors |\n| **Reliability** | Guaranteed, with error checking and retransmission | Not guaranteed, no error checking or retransmission |\n| **Header Size** | Larger, with extra overhead for reliability checks | Smaller, minimal overhead for simplicity |\n| **Application Examples** | Email, file transfer, web browsing | Streaming media, VoIP, online gaming |\n\n### Explanation\nTCP is like a postal service that sends letters. It ensures that your letter arrives at the right address, in the right order, and that it doesn't get lost or damaged. It's very reliable, but it can be a bit slow because it checks everything carefully.\n\nUDP is more like sending a text message. It doesn't check if the message got through or if it was received. It's very fast, but it doesn't guarantee that the message will arrive or that it will be in the right order. If the message doesn't get through, you might not even know it.\n\n### Everyday Analogy\nThink of TCP as a delivery service that sends packages, and UDP as a quick text message service. TCP makes sure the packages are delivered correctly and in the right order, but it might take longer. UDP sends messages quickly, but it doesn't care if the messages get lost or arrive out of order.\n\n### Concrete Example\nImagine you're sending a package to a friend. You use TCP to send the package, which means you check the package every step of the way to make sure it arrives safely and in the right order. It might take a few days, but you know the package will arrive. Now imagine you're sending a quick text message to your friend. You use UDP, which means you don't check the message as it goes. It might arrive quickly, but you have no idea if it got through or if it was sent in the right order."
+    }
+  ]
+}

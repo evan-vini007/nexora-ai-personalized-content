@@ -41,6 +41,13 @@ NLI_DEVICE = _env("NEXORA_NLI_DEVICE", "auto")
 # Upload limit for user documents.
 MAX_UPLOAD_BYTES = int(_env("NEXORA_MAX_UPLOAD_BYTES", str(2 * 1024 * 1024)))
 
+# Answers are written one at a time: how many may wait or run at once for
+# one learner, and for one network address (guests are new learners for
+# every cleared cookie). Behind a reverse proxy every request has the
+# proxy's address: raise the second, or 0 for no limit.
+MAX_JOBS_PER_LEARNER = int(_env("NEXORA_MAX_JOBS_PER_LEARNER", "2"))
+MAX_JOBS_PER_ADDRESS = int(_env("NEXORA_MAX_JOBS_PER_ADDRESS", "4"))
+
 
 # "ollama" uses the local model server; "rules" forces the
 # rule-based fallback generator (no model required).

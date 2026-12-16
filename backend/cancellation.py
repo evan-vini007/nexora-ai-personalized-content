@@ -68,11 +68,28 @@ _jobs = {}
 _jobs_lock = threading.Lock()
 
 
-def register(token):
+class TooManyJobs(Exception):
+    """A learner or address already has as many generations waiting or running as allowed."""
+
+
+def register(token, address=None, per_learner=None, per_address=None):
+    """
+    A job id for a new generation. Generations run one at a time, so the
+    limits keep one learner (or one address making new guests) from
+    queueing work in front of everyone else; None means no limit.
+    """
+
     import identity
+    learner = identity.current()
     job_id = uuid.uuid4().hex
     with _jobs_lock:
-        _jobs[job_id] = (token, identity.current())     # only its learner may stop it
+        jobs = list(_jobs.values())
+        if per_learner and sum(1 for j in jobs if j[1] == learner) >= per_learner:
+            raise TooManyJobs("You already have answers being written. Wait for one to finish, or stop it.")
+        if per_address and address and sum(1 for j in jobs if j[2] == address) >= per_address:
+            raise TooManyJobs("Too many answers are being written from this network at once. "
+                              "Wait for one to finish.")
+        _jobs[job_id] = (token, learner, address)       # only its learner may stop it
     return job_id
 
 

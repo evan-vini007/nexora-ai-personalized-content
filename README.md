@@ -220,6 +220,7 @@ Environment variables, all optional:
 | `NEXORA_NLI_ENABLED` / `NEXORA_NLI_DEVICE` | `1` / `auto` | the claim verifier, and `cpu` or `cuda` |
 | `NEXORA_CODE_EXECUTION` | `1` | `0`: syntax checks only, code in answers is never run |
 | `NEXORA_VISUAL_DEADLINE` | `90` | seconds a visual may take before the simpler fallback |
+| `NEXORA_MAX_JOBS_PER_LEARNER` / `NEXORA_MAX_JOBS_PER_ADDRESS` | `2` / `4` | answers one learner / one network address may have waiting or being written at once (they are written one at a time); more get "wait". Behind a reverse proxy every request has the proxy's address: raise the second, or `0` for no limit |
 | `NEXORA_HISTORY_PATH`, `NEXORA_LEARNERS_PATH`, `NEXORA_COURSES_PATH` | `data/*.db` | where the databases live |
 | `NEXORA_DEBUG` | `0` | Flask debug mode (never on a shared network) |
 

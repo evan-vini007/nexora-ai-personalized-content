@@ -304,6 +304,22 @@ _background = {"token": None}
 _background_lock = threading.Lock()
 
 
+def register_job(token):
+    """A job id for a new generation, within the per-learner and per-address limits (TooManyJobs)."""
+    return cancellation.register(token, request.remote_addr, config.MAX_JOBS_PER_LEARNER or None,
+                                 config.MAX_JOBS_PER_ADDRESS or None)
+
+
+def limited_generation(*args, **kwargs):
+    """process_generation for a request that waits for the answer, counted against the job limits."""
+    token = cancellation.CancelToken()
+    job_id = register_job(token)
+    try:
+        return process_generation(*args, **kwargs)
+    finally:
+        cancellation.release(job_id)
+
+
 def _preempt_background():
     with _background_lock:
         token = _background["token"]
@@ -651,7 +667,7 @@ def generate():
             raw_preferences
         ))
 
-        result = process_generation(
+        result = limited_generation(
             topic,
             preferences
         )
@@ -666,6 +682,10 @@ def generate():
     except RequestError as e:
 
         return error_response(str(e), 400)
+
+    except cancellation.TooManyJobs as e:
+
+        return error_response(str(e), 429)
 
     except Exception as e:
 
@@ -701,7 +721,7 @@ def adapt():
 
             return error_response(str(e), 400)
 
-        result = process_generation(
+        result = limited_generation(
             topic,
             preferences
         )
@@ -717,6 +737,10 @@ def adapt():
     except RequestError as e:
 
         return error_response(str(e), 400)
+
+    except cancellation.TooManyJobs as e:
+
+        return error_response(str(e), 429)
 
     except Exception as e:
 
@@ -776,7 +800,10 @@ def generate_stream():
     # The reader can stop this generation (POST /generate/cancel with this
     # id, or by closing the stream).
     token = cancellation.CancelToken()
-    job_id = cancellation.register(token)
+    try:
+        job_id = register_job(token)
+    except cancellation.TooManyJobs as e:
+        return error_response(str(e), 429)
     events.put(("started", {"job_id": job_id}))
 
     def elapsed():
