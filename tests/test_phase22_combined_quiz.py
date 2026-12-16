@@ -200,9 +200,11 @@ def test_an_answer_with_enough_facts_is_quizzed_alone():
 
 
 def test_a_solo_quiz_that_falls_short_is_widened():
-    # the blind check disagrees with every question on a fact about loops;
-    # Loops (Methods' missing prerequisite) is the connected topic
-    llm = ConnectLLM(disagree=("while loop", "for loop", "break", "do-while"),
+    # the blind check disagrees with every question on a fact about loops
+    # (and on the return statement and return type: facts, since prose
+    # naming a keyword is no longer taken for code); Loops (Methods'
+    # missing prerequisite) is the connected topic
+    llm = ConnectLLM(disagree=("while loop", "for loop", "break", "do-while", "return statement", "return type"),
                      lessons={"Loops": TOPIC_LESSONS["Arrays"]})
     lesson = TOPIC_LESSONS["Methods"] + " " + LESSONS["Loops"]
     saved, _ = on_path("Explain Java methods.", "Methods", lesson, llm)

@@ -142,7 +142,12 @@ META = re.compile(
     r"|\b(?:misconception|myth|thinking that|it is wrong to)\b",
     re.IGNORECASE)
 
-CODE_LIKE = re.compile(r"[{};=]|\w\(\)|\bSystem\.|\bdef |\breturn\b")
+# Code, not prose that names a keyword: "def area(r):", "return n * f(n - 1)"
+# are code; "defined with the def keyword" and "The return statement sends a
+# value back" are facts (real Python-functions answer: 2 of its 3 facts were
+# skipped, so it never had enough for a quiz).
+CODE_LIKE = re.compile(r"[{};=]|\w\(\)|\bSystem\.|\bdef \w+\s*\(|(?:^|\n)\s*return\b"
+                       r"|\breturn\s+[\w.]+\s*[-+*/%(\[]")
 
 SAME_FACT_AT = 0.5      # word overlap at which two sentences state the same fact
 
@@ -180,6 +185,59 @@ def knowledge_targets(lesson):
             continue
         targets.append(sentence)
     return targets
+
+
+# A fact that opens with a pronoun ("They allow for the creation of complex
+# data structures.") does not say what it is about. Real combined quiz: the
+# model asked "What does a function allow in Python?" with that key, where
+# "They" were Python classes; every check passed, since the lesson does say
+# the key. The model is shown the sentence the pronoun refers to, and for
+# it/they the question or key must name that sentence's subject.
+REFERS_BACK = re.compile(r"^(?:it|its|they|their|them|this|these|those|such)\b", re.IGNORECASE)
+NAMES_A_THING = re.compile(r"^(?:it|its|they|their|them)\b", re.IGNORECASE)
+LEADING_PHRASE = re.compile(r"^(?:in|at|on|for|during|when|after|before)\b[^,]{0,60},\s*", re.IGNORECASE)
+# the subject ends at the first auxiliary verb; without a part-of-speech
+# tagger other verbs cannot be told from nouns ("takes place", "calls")
+SUBJECT_ENDS = re.compile(r"\s(?:is|are|was|were|has|have|had|can|could|will|would|may|might|"
+                          r"must|should|does|do|did)\b", re.IGNORECASE)
+SUBJECT_MAX_WORDS = 6
+
+
+def referent(target, lesson):
+    """
+    The sentence a fact opening with a pronoun refers to: the nearest
+    earlier sentence of the same section that does not open with one
+    itself, or None.
+    """
+
+    if not REFERS_BACK.match(target):
+        return None
+    text = re.sub(r"```.*?```", " ", lesson, flags=re.DOTALL)
+    previous = None
+    for line in text.split("\n"):
+        if line.lstrip().startswith("#"):
+            previous = None         # a new section: nothing to refer back to
+            continue
+        for sentence in lesson_sentences(line):
+            if sentence == target:
+                return previous
+            if not REFERS_BACK.match(sentence):
+                previous = sentence
+    return None
+
+
+def other_subject(sentence, topic):
+    """
+    The content words of a sentence's subject that are not the quiz topic's
+    ("Python classes are ..." in a Python-functions quiz -> {"classe"}),
+    as a sorted tuple; () when the subject cannot be told or is the topic.
+    """
+
+    phrase = LEADING_PHRASE.sub("", sentence)
+    end = SUBJECT_ENDS.search(" " + phrase)
+    if not end or end.start() == 0 or len(phrase[:end.start()].split()) > SUBJECT_MAX_WORDS:
+        return ()
+    return tuple(sorted(_words(phrase[:end.start()]) - _words(topic)))
 
 
 def quiz_size(target_count):
@@ -300,6 +358,7 @@ SYSTEM = """You write multiple-choice questions that test whether a learner unde
 
 Rules:
 - One question per numbered FACT, in the same order. Each question tests its own FACT, in the way its kind says. The correct answer must follow from the EXPLANATION.
+- A FACT that starts with "It", "They" or "This" is about what its "follows" sentence names: the question names that, never only the pronoun and never another subject.
 - Exactly 4 options A-D, exactly one correct. Wrong options are plausible but wrong according to the explanation. No "all of the above" or "none of the above".
 - correct_answer: the letter of the correct option.
 - explanation: one short sentence (at most 25 words) saying why the correct answer is right, from the explanation.
@@ -313,6 +372,8 @@ def _prompt(topic, lesson, level, slots, asked=()):
     for number, slot in enumerate(slots, 1):
         lines.append(f"FACT {number} ({slot['difficulty']} difficulty; ask about "
                      f"{KIND_TEXT[slot['kind']]}): {slot['target']}")
+        if slot.get("refers_to"):
+            lines.append(f"   (follows: {slot['refers_to']})")
     if asked:
         # replacements: the model cannot see the questions it wrote before
         lines += ["", "ALREADY IN THE QUIZ (ask about something different):"]
@@ -529,6 +590,26 @@ SAME_WORDING_AT = 0.7       # overlap of the question texts alone
 REASKED_AT = 0.6            # overlap of two questions from different quizzes
 
 
+# A wrong option that says all the correct answer says and more, or only
+# part of it, is arguably right too. Real quiz: key "The method calls
+# itself repeatedly until the base case is reached.", wrong option "... until
+# the base case is reached, then the stack is cleared." Short options are
+# exempt ("A function" vs "A function's parameters" is a fair choice), and
+# so is an extra word that turns the statement around ("X is not sorted").
+CONTAINED_MIN_WORDS = 3
+TURNS_AROUND = frozenset(_words("not no never without cannot only always all none except"))
+
+
+def contains_the_other(key, option):
+    """True when one option's content words include all of the other's."""
+
+    a, b = _words(key), _words(option)
+    small, large = (a, b) if len(a) <= len(b) else (b, a)
+    if len(small) < CONTAINED_MIN_WORDS or not small <= large:
+        return False
+    return not (large - small) & TURNS_AROUND
+
+
 def check_question(raw, slot, lesson_words=None):
     """
     A normalized, valid question for its slot, or (None, the rule that
@@ -551,6 +632,9 @@ def check_question(raw, slot, lesson_words=None):
         return None, "two options are the same"
     if any(GIVEAWAY.search(o) for o in options):
         return None, "an option is true/false or all/none of the above"
+    if any(contains_the_other(options[question["answer_index"]], o)
+           for i, o in enumerate(options) if i != question["answer_index"]):
+        return None, "a wrong option contains the correct answer, or is part of it"
 
     # related to the answer the learner read
     tested = _words(question["question"] + " " + options[question["answer_index"]] + " "
@@ -558,6 +642,13 @@ def check_question(raw, slot, lesson_words=None):
     related = tested & (lesson_words if lesson_words is not None else _words(slot["target"]))
     if len(related) < 2:
         return None, "not about the answer"
+
+    # "They allow ..." about classes, asked as "What does a function allow?"
+    subject = slot.get("subject") or ()
+    if subject:
+        named = _words(question["question"] + " " + options[question["answer_index"]])
+        if not any(word[:5] == part[:5] for word in named for part in subject):
+            return None, f"the question does not name what its fact is about ({' '.join(subject)})"
 
     # A label longer than a few words is not a concept name (models copy
     # one long description into every question): it is not used.
@@ -784,6 +875,8 @@ def _windows(lesson, size=3):
 
 SUPPORTED_AT = 0.5
 ALSO_SUPPORTED_AT = 0.9     # a wrong option the answer supports this much is a second right one
+NEAR_KEY_OVERLAP = 0.5      # a wrong option sharing this much wording with the key is checked as a second key
+PARAPHRASE_AT = 0.8         # ...and is the same statement when each entails the other this much
 
 
 # Options such as "To override a method" or "The number of neurons" are
@@ -844,14 +937,28 @@ def nli_check(questions, lesson, nli):
             for window in windows:
                 pairs.append((window, statement))
                 owners.append(("key", index))
-        # "Which of these is true?": a wrong option the answer states too
-        # is a second right answer. (For other questions a true statement
-        # can still be a wrong answer: "What does extends indicate? - A
-        # subclass overrides a method" is true, and not what extends means.)
-        if not ASKS_WHICH_IS_TRUE.search(question["question"]):
-            continue
+        correct = question["options"][question["answer_index"]]
+        which_is_true = ASKS_WHICH_IS_TRUE.search(question["question"])
         for option_index, option in enumerate(question["options"]):
-            if option_index != question["answer_index"] and is_statement(option):
+            if option_index == question["answer_index"]:
+                continue
+            # A wrong option worded almost like the key is a second right
+            # answer when the two say the same thing, whatever the question
+            # (real quiz: "a method calls itself to solve a smaller version
+            # of a problem" against "a function calls itself to ...").
+            near = _overlap(option, correct) >= NEAR_KEY_OVERLAP and len(option.split()) >= 4
+            if near:
+                pairs.extend([(correct, option), (option, correct)])
+                owners.extend([("same", index), ("same_back", index)])
+            # "Which of these is true?": a wrong option the answer states too
+            # is a second right answer. (For other questions a true statement
+            # can still be a wrong answer: "What does extends indicate? - A
+            # subclass overrides a method" is true, and not what extends
+            # means.) A near-copy is NOT checked against the lesson: the NLI
+            # model finds "calls itself to solve a larger version of a
+            # problem" supported by "...a smaller version..." (real Java
+            # recursion quiz), so good opposite distractors were dropped.
+            if which_is_true and is_statement(option):
                 for window in windows:
                     pairs.append((window, option))
                     owners.append(("other", index))
@@ -864,15 +971,26 @@ def nli_check(questions, lesson, nli):
 
     best = [0.0] * len(questions)
     other = [0.0] * len(questions)
+    same = [0.0] * len(questions)
+    forward = None
     for (kind, owner), row in zip(owners, scores):
+        entailment = row.get("entailment", 0)
         if kind == "key":
-            best[owner] = max(best[owner], row.get("entailment", 0))
+            best[owner] = max(best[owner], entailment)
+        elif kind == "same":
+            forward = entailment
+        elif kind == "same_back":
+            # the option and the key entail each other: the same statement
+            same[owner] = max(same[owner], min(forward, entailment))
         else:
-            other[owner] = max(other[owner], row.get("entailment", 0))
+            other[owner] = max(other[owner], entailment)
 
     verdicts = []
-    for question, entailment, wrong in zip(questions, best, other):
-        if wrong >= ALSO_SUPPORTED_AT:
+    for question, entailment, wrong, paraphrase in zip(questions, best, other, same):
+        if paraphrase >= PARAPHRASE_AT:
+            question["key_check"] = "ambiguous"
+            verdicts.append("another option says the same as the key")
+        elif wrong >= ALSO_SUPPORTED_AT:
             # traced: "TCP is connection-oriented, UDP connectionless" as a
             # "wrong" option of a TCP vs UDP question
             question["key_check"] = "ambiguous"
@@ -919,6 +1037,11 @@ class _Run:
         own. Valid questions are kept; returns the slots that failed.
         """
 
+        for slot in slots:
+            if "refers_to" not in slot:
+                slot["refers_to"] = referent(slot["target"], self.lesson)
+                slot["subject"] = (other_subject(slot["refers_to"], self.topic)
+                                   if slot["refers_to"] and NAMES_A_THING.match(slot["target"]) else ())
         self.calls += 1
         try:
             raw, topics, result = write(self.llm, self.topic, self.lesson, self.level, slots,

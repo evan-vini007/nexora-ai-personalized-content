@@ -135,14 +135,39 @@ def verify_lesson(lesson, subject):
     report = trust.verify_text(lesson, use_knowledge_base=True, subject=subject)
     claims = report.get("claims") or []
     bad = [c["text"] for c in claims if c.get("status") == "CONTRADICTED" and c.get("text")]
-    kept = [s for s in _sentences(lesson) if not any(quiz_engine._overlap(s, b) >= 0.6 for b in bad)]
+    sentences = _sentences(lesson)
+    kept, dropped_previous = [], False
+    for sentence in sentences:
+        # A sentence that refers back ("They are defined with ...") goes with
+        # the sentence it refers to: on a real lambda-functions lesson, the
+        # removed first sentence left "They are an extension of Python
+        # functions", and a quiz key "Classes extend functions" passed as
+        # supported by it.
+        dropped = (any(quiz_engine._overlap(sentence, b) >= 0.6 for b in bad)
+                   or (dropped_previous and REFERS_BACK.match(sentence)))
+        if not dropped:
+            kept.append(sentence)
+        dropped_previous = dropped
     summary = {
         "claims": len(claims),
         "supported": sum(1 for c in claims if c.get("status") in trust.POSITIVE),
-        "removed": len(_sentences(lesson)) - len(kept),
+        "removed": len(sentences) - len(kept),
         "verdict": report.get("verdict"),
     }
+    # Most of what the evidence could decide is false: the model does not
+    # know this topic, so none of its lesson is used for questions. One
+    # contradiction is not enough, however few claims were decided: its
+    # sentences are removed above (a correct lambda-functions lesson was
+    # "fabricated" on one debatable contradiction of 2 decided claims).
+    if report.get("verdict") == "fabricated" and len(bad) >= REJECT_AT_CONTRADICTED:
+        summary["rejected"] = True
+        return "", summary
     return " ".join(kept), summary
+
+
+REJECT_AT_CONTRADICTED = 2
+
+REFERS_BACK = re.compile(r"^(it|its|they|their|them|this|these|those|such|he|she)\b", re.IGNORECASE)
 
 
 # sentences about the learner or the course, not about the topic: nothing

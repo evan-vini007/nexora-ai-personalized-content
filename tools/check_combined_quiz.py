@@ -22,7 +22,16 @@ os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(TMP, "learners.db")
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
 import app as nexora  # noqa: E402
+import config  # noqa: E402
+import identity  # noqa: E402
 import learning  # noqa: E402
+
+# The answers are saved outside a request (as the local learner); since
+# accounts, a request without a session is a new guest, who may not read
+# them (HTTP 404). This tool checks quizzes, not identity, so requests act
+# as the local learner too, as in tools/ui_test/server.py.
+_set_current = identity.set_current
+identity.set_current = lambda learner_id: _set_current(config.LOCAL_STUDENT_ID)
 
 CASES = [
     ("Explain photosynthesis.", "Photosynthesis", True,
