@@ -88,6 +88,10 @@ def _plain(text):
 
 def _stem(word):
     word = word.lower()
+    # "runs" is "run" ("runs on IP" against "both run on top of IP" was
+    # removed as unsupported); "process", "class" keep their "ss"
+    if len(word) > 3 and word.endswith("s") and not word.endswith("ss") and word.isalpha():
+        word = word[:-1]
     return word[:5] if len(word) > 5 else word
 
 
@@ -98,7 +102,13 @@ def _content_words(text):
 
 
 def _answer_stems(answer):
-    return {_stem(w) for w in _content_words(_plain(answer))}
+    plain = _plain(answer)
+    stems = {_stem(w) for w in _content_words(plain)}
+    # two words written as one in a label: "sets up a connection" supports
+    # "connection setup", "log in" supports "login"
+    words = re.findall(r"[a-z]+", plain.lower())
+    stems.update(_stem(_stem(a) + b) for a, b in zip(words, words[1:]))
+    return stems
 
 
 def _shorten(label):

@@ -43,7 +43,8 @@ from collections import OrderedDict
 
 import config
 import diagram
-from diagram import GROUNDING_THRESHOLD, MAX_REMOVED_SHARE, _answer_stems, _plain, _shorten, _supported
+from diagram import (GROUNDING_THRESHOLD, MAX_REMOVED_SHARE, _answer_stems, _content_words, _plain, _shorten,
+                     _stem, _supported)
 from llm import LLMUnavailable
 
 DIAGRAM_KINDS = ("flowchart", "concept")
@@ -328,6 +329,27 @@ def _named_group(g, item, field, limit):
     return {"name": name, field: g.labels(item.get(field), limit)} if name else None
 
 
+NEGATION = re.compile(r"\b(?:no|not|without|never|cannot|non)\b|n't\b", re.IGNORECASE)
+
+
+def _point_key(label):
+    """
+    A comparison point's words, "both" aside, and whether it is negated
+    ("no connection setup" is the opposite of "connection setup", not the
+    same point).
+    """
+
+    return (frozenset(_stem(w) for w in _content_words(label) if w != "both"),
+            bool(NEGATION.search(label)))
+
+
+def _same_point(point, shared):
+    """A side's point says what a shared point says ("runs on IP", "both run on top of IP")."""
+
+    (a, negated_a), (b, negated_b) = _point_key(point), _point_key(shared)
+    return negated_a == negated_b and bool(a) and (a <= b or b <= a)
+
+
 def ground(kind, data, answer):
     """(visual, notes) or (None, notes) when too little survives (see the header)."""
 
@@ -384,8 +406,18 @@ def ground(kind, data, answer):
     elif kind == "comparison":
         left = _named_group(g, data.get("left"), "points", 5)
         right = _named_group(g, data.get("right"), "points", 5)
-        if left and right and (left["points"] or right["points"]):
-            visual = {"left": left, "right": right, "shared": g.labels(data.get("shared"), 4)}
+        if left and right:
+            shared = g.labels(data.get("shared"), 4)
+            # a point on both sides is shared, and drawn once ("uses port
+            # numbers" stood under TCP, under UDP and, as "both use port
+            # numbers", in the middle)
+            right_keys = [_point_key(p) for p in right["points"]]
+            shared += [p for p in left["points"] if _point_key(p) in right_keys
+                       and not any(_same_point(p, x) for x in shared)]
+            left["points"] = [p for p in left["points"] if not any(_same_point(p, x) for x in shared)]
+            right["points"] = [p for p in right["points"] if not any(_same_point(p, x) for x in shared)]
+            if left["points"] or right["points"]:
+                visual = {"left": left, "right": right, "shared": shared[:4]}
     elif kind == "cycle":
         steps = g.labels(data.get("steps"), 8)
         if len(steps) >= 3:

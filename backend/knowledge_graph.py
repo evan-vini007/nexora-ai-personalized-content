@@ -355,18 +355,32 @@ def recommend(learner=None, limit=6, log=False):
                 f"You mastered “{source['title']}” ({_pct(lesson_mastery[nid])}); this {target['course_title']} "
                 f"lesson takes {shared} further.", href, 50 + round(20 * edge["score"]), target["course_title"])
 
-    # 5. nothing started yet: courses that need nothing before them, for the learner's level
-    if not views:
-        for nid, node in nodes.items():
-            if node["type"] != "course":
+    # 5. courses to start: first those whose earlier courses the learner has
+    # completed, then those that need nothing before them, for the
+    # learner's level, while no course is in progress. (Offered only before
+    # the first enrollment, a learner who had completed a course was
+    # recommended nothing at all.)
+    completed = {v["course_id"] for v in views if v.get("completed")}
+    studying = any(not v.get("completed") for v in views)
+    for nid, node in nodes.items():
+        if node["type"] != "course" or nid.split(":", 1)[1] in enrolled:
+            continue
+        needs = [e["from"].split(":", 1)[1] for e in neighbours(graph, nid, "prerequisite", "in")]
+        if needs:
+            if not all(c in completed for c in needs):
                 continue
-            if neighbours(graph, nid, "prerequisite", "in"):
-                continue
-            fits = COURSE_LEVEL.get(node["level"], 0) <= (0 if level == "beginner" else 1)
+            names = " and ".join(nodes[f"course:{c}"]["title"] for c in needs)
             add(f"start:{nid}", "start_course", node["title"],
-                f"No earlier course is needed, and it starts at a {node['level']} level"
-                + (" that suits you." if fits else "."),
-                f"#/course?c={nid.split(':', 1)[1]}", 40 if fits else 30, node["title"])
+                f"It builds on {names}, which you have completed.",
+                f"#/course?c={nid.split(':', 1)[1]}", 75, node["title"])
+            continue
+        if studying:
+            continue
+        fits = COURSE_LEVEL.get(node["level"], 0) <= (0 if level == "beginner" else 1)
+        add(f"start:{nid}", "start_course", node["title"],
+            f"No earlier course is needed, and it starts at a {node['level']} level"
+            + (" that suits you." if fits else "."),
+            f"#/course?c={nid.split(':', 1)[1]}", 40 if fits else 30, node["title"])
 
     # recommended many times without being acted on: lower
     shown = _shown(learner)
