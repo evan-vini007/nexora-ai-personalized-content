@@ -58,6 +58,10 @@ NOT_RUN_PATTERNS = {
         (r"\bScanner\s*\(\s*System\.in\b|\bSystem\.in\b", "waits for keyboard input"),
         (r"\bwhile\s*\(\s*true\s*\)", "has an unbounded loop"),
         (r"\bSystem\.exit\b", "exits the JVM"),
+        (r"\b(Class\.forName|getRuntime|ProcessHandle|ClassLoader|MethodHandles?|VarHandle|Unsafe|ScriptEngine)\b"
+         r"|\bjava\.lang\.(reflect|invoke)\b|\.(getMethod|getDeclaredMethod|getField|getDeclaredField|"
+         r"getConstructor|getDeclaredConstructor|setAccessible|invoke|newInstance)\s*\(|\bSystem\.(load|loadLibrary|"
+         r"getenv|getProperties|setProperty)\b|\bnative\b", "uses reflection, native code or the environment"),
     ],
     "javascript": [
         (r"\brequire\s*\(|\bimport\s+.*\bfrom\b|\bprocess\.|\bfetch\s*\(", "uses modules, the process or the network"),
@@ -76,14 +80,20 @@ def _clip(text):
     return text if len(text) <= MAX_OUTPUT_CHARS else text[:MAX_OUTPUT_CHARS] + " …"
 
 
-def _environment():
+GUARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "code_guard.py")
+
+
+def _environment(folder=None):
     """Minimal environment: enough for the interpreter, nothing else."""
 
-    keep = ("PATH", "SYSTEMROOT", "TEMP", "TMP", "JAVA_HOME", "LANG")
+    keep = ("PATH", "SYSTEMROOT", "WINDIR", "TEMP", "TMP", "JAVA_HOME", "LANG")
     env = {k: v for k, v in os.environ.items() if k.upper() in keep}
     # Plots are drawn off-screen: plt.show() must not open a window on
     # the machine running Nexora (it would also block until closed).
     env["MPLBACKEND"] = "Agg"
+    if folder:
+        # temporary files and caches stay in the run's own folder
+        env.update(TEMP=folder, TMP=folder, TMPDIR=folder, MPLCONFIGDIR=folder)
     return env
 
 
@@ -92,7 +102,7 @@ def _run(command, folder, timeout):
     try:
         done = subprocess.run(
             command, cwd=folder, capture_output=True, text=True,
-            timeout=timeout, stdin=subprocess.DEVNULL, env=_environment(),
+            timeout=timeout, stdin=subprocess.DEVNULL, env=_environment(folder),
         )
         return done.returncode, done.stdout, done.stderr, round(time.perf_counter() - started, 2)
     except subprocess.TimeoutExpired as error:
@@ -135,8 +145,9 @@ def _check_python(code, folder, execute):
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(code)
 
-    # -I: isolated mode (no user site-packages, no environment hooks)
-    code_, out, err, seconds = _run([sys.executable, "-I", path], folder, RUN_TIMEOUT_SECONDS)
+    # -I: isolated mode (no user site-packages, no environment hooks);
+    # code_guard.py: files, processes and the network (see there)
+    code_, out, err, seconds = _run([sys.executable, "-I", GUARD, folder, path], folder, RUN_TIMEOUT_SECONDS)
     result["executed"] = {
         "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
         "output": _clip(out), "error": _clip(err.splitlines()[-1] if err.strip() else ""),
@@ -292,12 +303,34 @@ def _check_javascript(code, folder, execute):
     if code_ != 0 or not execute:
         return result
 
-    code_, out, err, seconds = _run([node, path], folder, RUN_TIMEOUT_SECONDS)
+    if not _node_confines(node):
+        result["executed"] = {"ok": None, "detail": "not run: Node 22 or newer is needed to run it confined"}
+        return result
+
+    # Node's permission model: read only its own folder, no writes, no
+    # child processes, workers or native add-ons
+    code_, out, err, seconds = _run([node, "--permission", f"--allow-fs-read={folder}", path], folder,
+                                    RUN_TIMEOUT_SECONDS)
+    lines = [l for l in err.splitlines() if l.strip()]
+    error = next((l for l in lines if re.match(r"\s*\w*Error\b", l)), lines[0] if lines else "")
     result["executed"] = {
         "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
-        "output": _clip(out), "error": _clip(err.splitlines()[0] if err.strip() else ""),
+        "output": _clip(out), "error": _clip(error),
     }
     return result
+
+
+_node_versions = {}
+
+
+def _node_confines(node):
+    """True when this node has the permission model (--permission, Node 22+)."""
+
+    if node not in _node_versions:
+        code_, out, _, _ = _run([node, "--version"], tempfile.gettempdir(), COMPILE_TIMEOUT_SECONDS)
+        match = re.match(r"v(\d+)", (out or "").strip())
+        _node_versions[node] = code_ == 0 and bool(match) and int(match.group(1)) >= 22
+    return _node_versions[node]
 
 
 def _js_error(lines):

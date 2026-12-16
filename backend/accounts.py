@@ -554,17 +554,19 @@ def recover():
         raise AuthError("Too many attempts. Wait 15 minutes and try again.", 429)
     with connect() as db:
         user = db.execute("SELECT * FROM users WHERE username = ?", (username,)).fetchone()
-        used = None
-        if user:
-            used = db.execute("SELECT 1 FROM recovery_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL",
-                              (user["user_id"], _hash_token(code))).fetchone()
-    if not (user and used):
+        valid = user is not None and db.execute(
+            "SELECT 1 FROM recovery_codes WHERE user_id = ? AND code_hash = ? AND used_at IS NULL",
+            (user["user_id"], _hash_token(code))).fetchone() is not None
+    if not valid:
         _failed(username)
         raise AuthError("That username and recovery code do not match.", 401)
     _check_password(data.get("new_password"), username)
     with connect() as db:
-        db.execute("UPDATE recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ?",
-                   (now(), user["user_id"], _hash_token(code)))
+        # checked and spent in one statement: two requests with the same code cannot both succeed
+        spent = db.execute("UPDATE recovery_codes SET used_at = ? WHERE user_id = ? AND code_hash = ? "
+                           "AND used_at IS NULL", (now(), user["user_id"], _hash_token(code))).rowcount
+        if spent != 1:
+            raise AuthError("That username and recovery code do not match.", 401)
         db.execute("UPDATE users SET password_hash = ?, updated_at = ? WHERE user_id = ?",
                    (generate_password_hash(data["new_password"]), now(), user["user_id"]))
         db.execute("DELETE FROM auth_sessions WHERE user_id = ?", (user["user_id"],))

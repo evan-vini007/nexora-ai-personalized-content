@@ -259,10 +259,21 @@ the ones you make (model downloads).
   DENY`, `Referrer-Policy: same-origin` and a Content-Security-Policy that
   forbids framing, plugins and foreign form targets. Failures show the
   learner a plain sentence; details go to the server log only.
+* Code in answers runs in a temporary folder with a time limit and a
+  minimal environment. Python runs under an audit hook
+  (`backend/code_guard.py`): it can read and write only its own folder
+  (plus reading the Python installation and the system fonts), and
+  cannot start processes, open sockets, or call ctypes or the registry
+  itself. JavaScript runs under Node's permission model (`--permission`:
+  reads only its folder, no writes, no child processes). Java has no
+  sandbox: reflection, native code, files, the network, processes and
+  threads are screened out by pattern, which a determined example could
+  still get around. None of this limits memory. Escape attempts are
+  tested in `tests/test_phase37_security_audit.py`.
 * For more than one computer, run NEXORA behind HTTPS (a reverse proxy)
-  with `NEXORA_HTTPS=1`. Code in answers runs in a temporary folder with
-  a time limit, not a container: on a shared server set
-  `NEXORA_CODE_EXECUTION=0`.
+  with `NEXORA_HTTPS=1`, and on a server other people can reach set
+  `NEXORA_CODE_EXECUTION=0` (syntax checks only) unless you trust everyone
+  who can ask questions.
 
 ## Demo script (about 5 minutes)
 
@@ -787,10 +798,10 @@ placed on the stored path by their words, with no model call.
   alarms remain.
 * Running code shows it works on one input, not that it is correct.
   Methods without a `main` are compiled but not run, and code that uses
-  files, the network, processes or keyboard input is not run. The run is
-  isolated by a temporary folder, a minimal environment and a time limit,
-  not by a container: set `NEXORA_CODE_EXECUTION=0` to keep syntax checks
-  only.
+  files, the network, processes or keyboard input is not run. Python and
+  JavaScript are also confined at run time (see Security); Java is
+  screened by pattern only, and no run is limited in memory. Set
+  `NEXORA_CODE_EXECUTION=0` to keep syntax checks only.
 * Maths is read from plain text and LaTeX; unusual notation is reported
   as "not found" rather than guessed.
 * Visuals show the answer's structure, not new facts: a label not worded
