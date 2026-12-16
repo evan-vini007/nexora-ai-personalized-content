@@ -77,13 +77,13 @@
       "id": "contra-1", "category": "self_contradictory",
       "response_text": "A Java class can extend only one superclass. A Java class can extend many superclasses at once.",
       "source_context": [],
-      "hallucinated": true, "false_sentences": ["extend many superclasses"], "acceptable_verdicts": ["misleading", "fabricated"]
+      "hallucinated": true, "false_sentences": ["extend many superclasses"], "conflicting_sentences": ["extend only one superclass"], "acceptable_verdicts": ["misleading", "fabricated"]
     },
     {
       "id": "contra-2", "category": "self_contradictory",
       "response_text": "Water boils at 100 degrees Celsius at sea level. At sea level, water boils at 50 degrees Celsius.",
       "source_context": [],
-      "hallucinated": true, "false_sentences": ["boils at 50 degrees"], "acceptable_verdicts": ["misleading", "fabricated"]
+      "hallucinated": true, "false_sentences": ["boils at 50 degrees"], "conflicting_sentences": ["boils at 100 degrees"], "acceptable_verdicts": ["misleading", "fabricated"]
     },
     {
       "id": "unsup-1", "category": "unsupported",

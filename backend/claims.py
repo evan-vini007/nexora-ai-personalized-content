@@ -70,7 +70,17 @@ OPINION = re.compile(
 STATED_UNCERTAINTY = re.compile(
     r"^(perhaps|maybe|possibly)\b|\b(it is (still )?(unclear|unknown|uncertain|not known)|"
     r"no one (yet )?knows|(scientists|researchers|experts) (are|remain) (unsure|uncertain|divided)|"
-    r"is (still )?(debated|disputed|an open question))\b",
+    r"is (still )?(debated|disputed|an open question)|(may|might) never)\b",
+    re.IGNORECASE
+)
+# A belief reported, not asserted: "Some people believe sound cannot
+# travel through water" is true as a report and says nothing about sound.
+REPORTED_BELIEF = re.compile(
+    r"^(some|many|most|a few|few|other)\s+(people|students|learners|beginners|programmers|"
+    r"developers|users|experts|scientists|researchers|historians)\s+(still\s+)?"
+    r"(believe|think|assume|claim|say|feel|argue)\b|"
+    r"^it is (often|commonly|sometimes|widely) (said|believed|thought|claimed)\b|"
+    r"^a common (myth|misconception|belief) is\b",
     re.IGNORECASE
 )
 PREDICTION = re.compile(
@@ -329,6 +339,9 @@ def skip_reason(sentence, section):
 
     if STATED_UNCERTAINTY.search(sentence):
         return "stated uncertainty"
+
+    if REPORTED_BELIEF.search(sentence):
+        return "reported belief"
 
     if PREDICTION.search(sentence):
         return "prediction"

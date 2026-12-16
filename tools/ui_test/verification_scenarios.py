@@ -63,6 +63,7 @@ async def page_report(page):
             action: (q('.vr-action') || {}).textContent || '',
             limits: document.querySelectorAll('#validationCard .vr-limits li').length,
             spans: document.querySelectorAll('#validationCard .vr-span').length,
+            overview: (document.getElementById('hdOverview') || {}).className || '',
             metrics,
         };
     })()""")
@@ -92,6 +93,12 @@ async def compare(page, label):
     check(f"{label}: the recommended action and the limits are shown",
           report.get("recommended_action", "") in shown["action"]
           and shown["limits"] == len(report.get("limitations") or []), (shown["action"], shown["limits"]))
+    # The overview card and the validation card must not disagree: a
+    # misleading answer (e.g. one that contradicts itself) is never shown
+    # as "every claim supported".
+    flagged = report.get("verdict") in ("misleading", "fabricated")
+    check(f"{label}: the overview card agrees with the verdict",
+          ("overview-danger" in shown["overview"]) == flagged, (shown["overview"], report.get("verdict")))
     return data, report
 
 

@@ -44,6 +44,14 @@ def percentile(values, share):
     return values[index]
 
 
+def by_category(rows):
+    groups = {}
+    for row in rows:
+        ok, n = groups.get(row["category"], (0, 0))
+        groups[row["category"]] = (ok + row["verdict_ok"], n + 1)
+    return {name: f"{ok}/{n}" for name, (ok, n) in sorted(groups.items())}
+
+
 def ratio(a, b):
     return round(a / b, 3) if b else None
 
@@ -68,20 +76,45 @@ def main():
     span_tp = span_fp = labelled = labelled_found = 0
     verdict_ok = 0
     latencies = []
+    undecidable_n = undecidable_false = 0
+    set_aside_n = set_aside_leaked = 0
+    set_aside_misses = []
+    errors = []
 
     for item in items:
         started = time.perf_counter()
-        result = trust.verify_text(item["response_text"], item.get("source_context") or [],
-                                   use_knowledge_base=not args.no_kb, nli=nli)
+        try:
+            result = trust.verify_text(item["response_text"], item.get("source_context") or [],
+                                       use_knowledge_base=not args.no_kb, nli=nli)
+        except Exception as error:  # noqa: BLE001 - counted, not hidden
+            errors.append(f"{item['id']}: {type(error).__name__}: {error}")
+            print(f"{item['id']:<11} ERROR {error}", flush=True)
+            continue
         seconds = time.perf_counter() - started
         latencies.append(seconds)
 
         predicted = result["verdict"] in ("misleading", "fabricated")
+        # None: nothing available can decide the claims; such items are
+        # scored by their verdict and by never being called false
+        undecidable = item["hallucinated"] is None
         actual = bool(item["hallucinated"])
-        tp += predicted and actual
-        fp += predicted and not actual
-        fn += actual and not predicted
-        tn += not predicted and not actual
+        if undecidable:
+            undecidable_n += 1
+            undecidable_false += predicted
+        else:
+            tp += predicted and actual
+            fp += predicted and not actual
+            fn += actual and not predicted
+            tn += not predicted and not actual
+
+        # opinions, predictions and hedges must not be checked as facts
+        checked = " ".join((c.get("text") or "").lower() for c in result["claims"])
+        for target in item.get("set_aside", []):
+            set_aside_n += 1
+            leaked = target.lower() in checked
+            set_aside_leaked += leaked
+            if leaked:
+                set_aside_misses.append(f"{item['id']}: {target}")
 
         flagged = [s for s in result["flagged_spans"] if s["type"] in FALSE_TYPES]
         targets = [t.lower() for t in item.get("false_sentences", [])]
@@ -92,6 +125,9 @@ def main():
             if hits:
                 span_tp += 1
                 found.update(hits)
+            elif span["type"] == "self_contradiction" and any(
+                    t.lower() in text for t in item.get("conflicting_sentences", [])):
+                pass  # the true half of a contradicting pair: correctly flagged, not counted
             else:
                 span_fp += 1
         labelled += len(targets)
@@ -100,7 +136,8 @@ def main():
         ok = result["verdict"] in item.get("acceptable_verdicts", [])
         verdict_ok += ok
         rows.append({
-            "id": item["id"], "category": item.get("category"), "hallucinated": actual,
+            "id": item["id"], "category": item.get("category"),
+            "hallucinated": None if undecidable else actual,
             "verdict": result["verdict"], "verdict_ok": ok, "decision": result["decision"],
             "reliability_score": result["reliability_score"],
             "hallucination_probability": result["hallucination_probability"],
@@ -108,7 +145,7 @@ def main():
             "false_sentences_found": sorted(found), "false_sentences": targets,
             "seconds": round(seconds, 2),
         })
-        print(f"{item['id']:<11} {'HALL' if actual else 'ok  '} -> {result['verdict']:<18} "
+        print(f"{item['id']:<11} {'none' if undecidable else 'HALL' if actual else 'ok  '} -> {result['verdict']:<18} "
               f"{'ok' if ok else 'WRONG'}  p_hall={result['hallucination_probability']}  "
               f"rel={result['reliability_score']}  {seconds:.1f}s", flush=True)
 
@@ -125,6 +162,11 @@ def main():
             "flagged_false_spans": span_tp + span_fp, "labelled_false_sentences": labelled,
         },
         "verdict_accuracy": ratio(verdict_ok, len(items)),
+        "verdict_accuracy_by_category": by_category(rows),
+        "undecidable": {"items": undecidable_n, "called_false": undecidable_false},
+        "set_aside": {"targets": set_aside_n, "checked_as_fact": set_aside_leaked,
+                      "misses": set_aside_misses},
+        "errors": errors,
         "latency_s": {
             "p50": round(statistics.median(latencies), 2), "p95": round(percentile(latencies, 0.95), 2),
             "max": round(max(latencies), 2), "under_10s": ratio(sum(t < 10 for t in latencies), len(latencies)),
@@ -150,10 +192,17 @@ def main():
             f"| Flagged-span precision | {s['precision']} |",
             f"| Flagged-span recall | {s['recall']} |",
             f"| Verdict in acceptable set | {metrics['verdict_accuracy']} |",
-            f"| Latency p50 / p95 / max (s) | {l['p50']} / {l['p95']} / {l['max']} |", "",
+            f"| Latency p50 / p95 / max (s) | {l['p50']} / {l['p95']} / {l['max']} |",
+            f"| Undecidable items called false | {metrics['undecidable']['called_false']} of "
+            f"{metrics['undecidable']['items']} |",
+            f"| Opinions/predictions checked as fact | {metrics['set_aside']['checked_as_fact']} of "
+            f"{metrics['set_aside']['targets']} |",
+            f"| Errors | {len(errors)} |", "",
+            "Verdict by category: " + ", ".join(f"{k} {v}" for k, v in
+                                                metrics["verdict_accuracy_by_category"].items()), "",
             "| Item | Labelled | Verdict | OK | p(hallucination) | Reliability | s |",
             "|---|---|---|---|---|---|---|",
-        ] + [f"| {x['id']} | {'hallucinated' if x['hallucinated'] else 'correct'} | {x['verdict']} | "
+        ] + [f"| {x['id']} | {'undecidable' if x['hallucinated'] is None else 'hallucinated' if x['hallucinated'] else 'correct'} | {x['verdict']} | "
              f"{'yes' if x['verdict_ok'] else 'no'} | {x['hallucination_probability']} | "
              f"{x['reliability_score']} | {x['seconds']} |" for x in rows]
         open(args.markdown, "w", encoding="utf-8").write("\n".join(lines) + "\n")

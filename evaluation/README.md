@@ -59,6 +59,67 @@ example another Nexora server holding its own copy of the NLI model).
 The measurements here were made on a laptop with an RTX 3050 (4 GB),
 an i5-13420H and 16 GB of RAM.
 
+## Stabilisation audit (2026-10-20): hallucination detection
+
+Data: `tests/data/ps2_responses_v2.json` (`tools/make_ps2_v2.py`), 54
+responses in nine groups: supported paraphrases, single contradictions
+(numbers, negation, swapped person, antonym, date), mixed true/false,
+claims nothing available can decide, knowledge-base only, opinions /
+predictions / hedges / reported beliefs, self-contradictions, and malformed
+input. Written before the verifier was run on it. Items labelled
+`hallucinated: null` can be decided by nothing available: they must not be
+called trustworthy and must never be called false; they are left out of
+precision and recall. Command:
+
+```
+python tools/eval_ps2.py --data tests/data/ps2_responses_v2.json --json evaluation/ps2_responses_v2.json --markdown evaluation/ps2_responses_v2.md
+```
+
+| Measure | First run (independent) | After the fixes (tuned on this set) |
+|---|---|---|
+| Precision / recall / F1 | 1.00 / 0.875 / 0.93 | 1.00 / 0.958 / 0.98 |
+| False-positive rate | 0.00 | 0.00 |
+| Flagged-span precision / recall | 0.96 / 0.875 | 1.00 / 0.958 |
+| Verdict in the acceptable set | 51 / 54 | 53 / 54 |
+| Undecidable items called false | 0 of 10 | 0 of 10 |
+| Opinions/hedges checked as facts | 2 of 6 | 0 of 6 |
+| Latency p50 / p95 (NLI on GPU) | 0.74 / 2.1 s | 0.63 / 1.0 s |
+
+`ps2_responses_v2_baseline.*` is the first run, `ps2_responses_v2.*` the
+latest. Faults found and fixed (`backend/verification.py`, `backend/claims.py`,
+tests in `tests/test_phase33_verification_audit.py`):
+
+- The swapped-subject rule let a sentence that only shares a claim's other
+  words outweigh a sentence naming the subject: Troyes "is the capital
+  city of the Aube department in France" made "Paris is the capital city of
+  France" uncertain; a sentence about a film director's "first
+  opportunity" did the same to "Python was first released in 1991".
+- "At sea level, water freezes at 50 °C": the subject was read as "sea",
+  so the self-consistency check never compared it with "Water freezes at
+  0 °C".
+- "Historians may never agree ..." and "Some people believe ..." were
+  checked as facts.
+- "IPv6 addresses are 64 bits long" stayed a conflict: contradicted (1.00
+  both ways) by two sources, "supported" (0.74) by a sentence about the
+  first 64 bits of an address. Two different sources contradicting at
+  ≥ 0.95 both ways now beat support below 0.80.
+- Uncertain claims showed whichever premise had the highest entailment
+  as evidence, often an off-topic one; now the most relevant one.
+- The Reliability page's overview card ignored self-contradictions and
+  could say "Every claim is supported" next to a "Misleading" report.
+
+Still missed: "A deadlock can occur even when there is no circular wait"
+against "the four necessary conditions are ... circular wait" (NLI
+contradiction 0.19). The model does not draw the inference from
+"necessary"; the claim stays uncertain, not supported.
+
+Regression check on the older sets after the fixes: `ps2_responses_v1`
+recall 0.86 → 0.93, verdicts 22 → 23 of 24, false-positive rate 0, span
+precision 1.00 (two true halves of self-contradictions are now labelled
+`conflicting_sentences`); verification dev 36/38 (unchanged); holdout v2
+30 → 31 of 40; no false claim marked supported and no true claim marked
+contradicted on any set.
+
 ## PS2 and PS4 results (2026-10-07)
 
 ### PS2: hallucination detection on whole responses (`tools/eval_ps2.py`)

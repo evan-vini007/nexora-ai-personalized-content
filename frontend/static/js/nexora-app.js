@@ -1099,6 +1099,17 @@ const NexoraApp = (() => {
                       "or failed an exact code or maths check. Each is listed below with its evidence." };
         }
 
+        // The answer contradicting itself is a possible hallucination even
+        // when the evidence contradicts no single claim (the validation
+        // report calls this "misleading"; this card must not say "supported").
+        const conflicts = (data.consistency || []).length;
+        if (conflicts) {
+            return { kind: "danger", counts, n,
+                title: `The answer contradicts itself in ${plural(conflicts, "place")}`,
+                text: "Two of its statements cannot both be true, so at least one of them is wrong. " +
+                      "Both statements of each pair are listed under Flagged statements." };
+        }
+
         if (unconfirmed > 0) {
             return { kind: "warning", counts, n,
                 title: `No contradictions found; ${unconfirmed} of ${n} claims unconfirmed`,

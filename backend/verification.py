@@ -55,6 +55,11 @@ CONFLICT_SUPPORT_MIN = LIKELY_MIN
 # claim's words than the opposing premise to decide it.
 CONFLICT_OVERLAP_MARGIN = 0.15
 
+# ...or this many different sources contradict it at this level in both
+# directions while support stays below SUPPORTED_MIN (see decide).
+DECISIVE_CONTRADICTION = 0.95
+DECISIVE_SOURCES = 2
+
 # Kept at 3: with Wikipedia, 5 passages per claim brought in more
 # loosely related sentences and more spurious contradictions than it
 # recovered support (measured on tests/data/verification_dev.json).
@@ -153,8 +158,25 @@ def _topic(passage):
 # name is the subject.
 LEADING_LABEL = re.compile(r"^[^:()]{1,40}:\s+")
 
+# "At sea level, water freezes at 0 °C" -> the subject is water, not sea.
+LEADING_PHRASE = re.compile(
+    r"^(at|in|on|during|for|under|after|before|when|with|without|by|from)\b[^,]{1,40},\s+",
+    re.IGNORECASE
+)
+
 
 SWAPPED_SUBJECT_MIN_WORDS = 3   # other content words a swapped-subject premise must all share
+
+# A claim opening with a pronoun the claim splitter did not resolve does not
+# say what it is about: in "They are used for creating small, one-time
+# functions without a name." (lambda functions) the first content word was
+# "creat", and a Wikipedia sentence about Kansas ("The Legislature created
+# Scott County ... named in honor of ...") contradicted it. Such a claim may
+# be contradicted only by a passage that mentions what the pronoun refers
+# to: the subject of the nearest earlier claim without one. A window that
+# names the referent is about the claim, as one naming its subject is.
+UNRESOLVED_REFERENCE = re.compile(r"^(?:it|its|they|their|them|this|these|those|he|she|his|her)\b",
+                                  re.IGNORECASE)
 
 
 def claim_subject(claim_text):
@@ -167,6 +189,9 @@ def claim_subject(claim_text):
     label = LEADING_LABEL.match(text)
     if label and len(label.group(0).split()) <= 4:
         text = text[label.end():]
+    phrase = LEADING_PHRASE.match(text)
+    if phrase and len(text[phrase.end():].split()) >= 3:
+        text = text[phrase.end():]
 
     for token in tokenize(text):
         if token not in STOPWORDS and (len(token) > 2 or token.isdigit()):
@@ -175,16 +200,18 @@ def claim_subject(claim_text):
     return None
 
 
-def select_premises(claim_text, passages):
+def select_premises(claim_text, passages, referent=None):
     """
     Returns [(premise, passage, overlap, names_subject)] for the windows
     that share the most content words with the claim, best first.
     names_subject says whether the window itself (not an added topic)
-    mentions the claim's subject.
+    mentions the claim's subject. referent: for a claim opening with a
+    pronoun, the subject the pronoun refers to (a stem), if known.
     """
 
     claim_stems = _stems(claim_text)
     subject = claim_subject(claim_text)
+    pronoun = referent is not None and UNRESOLVED_REFERENCE.match(claim_text.strip())
 
     if not claim_stems:
         return []
@@ -194,6 +221,9 @@ def select_premises(claim_text, passages):
 
     for passage in passages:
         from_passage = []
+        # a passage about something else entirely says nothing about "it"
+        off_topic = pronoun and referent not in _stems(
+            f"{passage.get('heading') or passage.get('title') or ''} {passage['text']}")
 
         for premise, original in passage_windows(passage["text"], _topic(passage)):
             if premise in seen:
@@ -209,9 +239,16 @@ def select_premises(claim_text, passages):
                 # contradicts "Nitrogen is released as a by-product of
                 # photosynthesis" (a swapped-subject error), although it
                 # does not name nitrogen.
+                # "direct" when the window names the subject, "swapped" when
+                # only the rule above makes it about the claim.
                 rest = claim_stems - {subject}
                 swapped = len(rest) >= SWAPPED_SUBJECT_MIN_WORDS and rest <= original_stems
-                names_subject = subject is not None and (subject in original_stems or swapped)
+                # for "Its running time is O(n squared)" a window naming
+                # binary search, what "its" refers to, names the subject too
+                named = subject in original_stems or (pronoun and referent in original_stems)
+                names_subject = (subject is not None and not off_topic and
+                                 ("direct" if named else
+                                  "swapped" if swapped else False))
                 # Prefer single sentences over pairs when equally good.
                 from_passage.append((overlap, -len(original), premise, passage, names_subject))
 
@@ -247,6 +284,7 @@ def decide(scored):
     """
 
     best_support = max(scored, key=lambda s: s[3]["entailment"])
+    support = best_support[3]["entailment"]
 
     # Only a sentence about the claim's own subject may contradict it.
     # With Wikipedia, "It comes from the air into the water" (about
@@ -255,14 +293,21 @@ def decide(scored):
     # protocol" conflicted with "UDP is a connectionless protocol".
     about_subject = [s for s in scored if s[3].get("names_subject", True)]
 
+    # A premise that names the subject and supports the claim outranks
+    # one that is only about it by the swapped-subject rule. Wikipedia's
+    # "Troyes ... is the capital city of the Aube department in France"
+    # had "contradicted" "Paris is the capital city of France", which a
+    # sentence about Paris supported (1.00).
+    if (support >= LIKELY_MIN and best_support[3].get("names_subject", True) != "swapped"
+            and any(s[3].get("names_subject") == "swapped" for s in about_subject)):
+        about_subject = [s for s in about_subject if s[3].get("names_subject") != "swapped"]
+
     if about_subject:
         best_contra = max(about_subject, key=lambda s: s[3]["contradiction"])
         contradiction = best_contra[3]["contradiction"]
     else:
         best_contra = best_support
         contradiction = 0.0
-
-    support = best_support[3]["entailment"]
 
     def verdict(status, confidence, driver, reason):
         premise, passage, overlap, probabilities = driver
@@ -305,6 +350,26 @@ def decide(scored):
                 "supporting sentence was about a related but different point."
             )
 
+        # Two independent sources that name the subject and contradict the
+        # claim decisively both ways outweigh support that is only likely.
+        # On the 2026-10-20 set, "IPv6 addresses are 64 bits long" was
+        # contradicted (1.00) by the source context and by Wikipedia, and
+        # "supported" (0.74) by a sentence about the first 64 bits of an
+        # address. Windows of one passage count once: one article's
+        # sentence read as contradicting a true claim must not decide.
+        decisive = {
+            s[1].get("doc_id") or s[1].get("chunk_id") for s in about_subject
+            if s[3].get("names_subject", True) == "direct"
+            and min(s[3].get("contradiction_forward", s[3]["contradiction"]),
+                    s[3]["contradiction"]) >= DECISIVE_CONTRADICTION
+        }
+        if support < SUPPORTED_MIN and len(decisive) >= DECISIVE_SOURCES:
+            return verdict(
+                "CONTRADICTED", contradiction, best_contra,
+                f"{len(decisive)} sources contradict this claim (contradiction probability "
+                f"{contradiction:.2f}); the only support ({support:.2f}) was weaker and indirect."
+            )
+
         return verdict(
             "UNCERTAIN", 1 - abs(support - contradiction), best_contra,
             "The evidence disagrees with itself: one passage supports this "
@@ -333,9 +398,12 @@ def decide(scored):
             f"(entailment probability {support:.2f}), but not conclusively."
         )
 
+    # Shown as evidence: the most relevant premise, not whichever one an
+    # unrelated sentence happened to "support" most.
+    most_relevant = max(about_subject or scored, key=lambda s: (s[2], s[3]["entailment"]))
     return verdict(
         # Confidence that the evidence neither supports nor refutes it.
-        "UNCERTAIN", 1 - max(support, contradiction), best_support,
+        "UNCERTAIN", 1 - max(support, contradiction), most_relevant,
         "Related evidence was found, but it neither confirms nor "
         f"contradicts this claim (best support {support:.2f}, best "
         f"contradiction {contradiction:.2f})."
@@ -412,10 +480,13 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
     plans = []
     pairs = []
 
+    referent = None
     for claim in claims:
         premises = select_premises(
-            claim["text"], _claim_passages(claim, question_evidence, search)
+            claim["text"], _claim_passages(claim, question_evidence, search), referent
         )
+        if not UNRESOLVED_REFERENCE.match(claim["text"].strip()):
+            referent = claim_subject(claim["text"])
         plans.append((claim, premises, len(pairs)))
         pairs.extend((premise, claim["text"]) for premise, _, _, _ in premises)
 
