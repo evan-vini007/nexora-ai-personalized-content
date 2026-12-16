@@ -25,7 +25,7 @@ def complete(course_id):
         for lesson in module["lessons"]:
             text = lesson_text(lesson)
             iid = app_module.save_interaction({
-                "status": "success", "topic": lesson["title"], "preferences": {"level": "intermediate"},
+                "status": "success", "topic": lesson["question"], "preferences": {"level": "intermediate"},
                 "understanding": {"subject": lesson["title"]}, "content": {"content": text},
                 "levels": ["intermediate"], "selected_level": "intermediate",
                 "variants": {"intermediate": {"status": "ready", "content": {"content": text}}}})["interaction_id"]

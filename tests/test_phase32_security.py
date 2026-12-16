@@ -67,7 +67,7 @@ def two():
     b, bob = account("bob")
     with identity.acting_as(alice):
         text = "A class is a blueprint; an object is an instance of a class with its own state. " * 4
-        iid = app_module.save_interaction({"status": "success", "topic": "What is a class?",
+        iid = app_module.save_interaction({"status": "success", "topic": courses.get_course(COURSE)["modules_detail"][0]["lessons"][0]["question"],
                                            "preferences": {"level": "beginner"},
                                            "understanding": {"subject": "oop"},
                                            "content": {"content": text}})["interaction_id"]

@@ -67,14 +67,19 @@ def record_question(body, student_id=None):
     return topic_id
 
 
-def record_quiz(quiz, result, student_id=None):
-    """A submitted quiz: an assessment on its topic, then fresh mastery."""
+def record_quiz(quiz, result, student_id=None, recorded_on=None):
+    """
+    A submitted quiz: an assessment on its topic, then fresh mastery.
+    recorded_on: a topic this quiz is already evidence on (a lesson's own
+    quiz: course_assessments.record_lesson_quiz), not counted twice.
+    """
 
     student = student_id or _student()
     store.upsert_student(student)
     topic_id, matched = topic_for(quiz.get("topic", ""), quiz.get("question_text") or "", quiz.get("domain"))
-    store.add_assessment(student, topic_id, result["correct"], result["total"], kind="quiz",
-                         taken_at=result.get("submitted_at"), source="app", ref=f"quiz:{quiz['id']}")
+    if topic_id != recorded_on:
+        store.add_assessment(student, topic_id, result["correct"], result["total"], kind="quiz",
+                             taken_at=result.get("submitted_at"), source="app", ref=f"quiz:{quiz['id']}")
     values = mastery.refresh(student)
     info = values.get(topic_id, {})
     return {"topic_id": topic_id, "catalog_topic": matched,

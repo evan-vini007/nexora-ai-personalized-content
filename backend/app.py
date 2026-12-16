@@ -1051,7 +1051,7 @@ def learning_quiz_submit(quiz_id):
             result.update(course_assessments.record_result(found, result))
             return jsonify({"status": "success", "result": result})
         # a lesson's own quiz is also evidence on that lesson
-        course_assessments.record_lesson_quiz(found, result)
+        lesson_topic = course_assessments.record_lesson_quiz(found, result)
         if found.get("path_id"):
             # a path assessment: a score per path topic, then the path again
             paths.record_assessment(found["path_id"], identity.current(),
@@ -1059,7 +1059,7 @@ def learning_quiz_submit(quiz_id):
             result["path"] = paths.view(paths.get_path(found["path_id"]), identity.current())
             result["mastery_update"] = None
         else:
-            result["mastery_update"] = learner_events.record_quiz(found, result)
+            result["mastery_update"] = learner_events.record_quiz(found, result, recorded_on=lesson_topic)
             combined = found.get("combined") or {}
             if combined.get("path_id"):
                 # a combined quiz: a score for each of its two path topics; the

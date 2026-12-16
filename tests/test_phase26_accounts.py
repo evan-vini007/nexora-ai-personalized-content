@@ -59,8 +59,8 @@ def learner_of(client):
 
 
 def lesson_answer(text="Objects bundle state and behaviour; a class is the blueprint objects are made from. " * 5):
-    body = {"status": "success", "topic": "A lesson", "preferences": {"level": "beginner"},
-            "understanding": {"subject": "oop"}, "content": {"content": text}}
+    body = {"status": "success", "topic": progress._question(COURSE, *first_lesson()),
+            "preferences": {"level": "beginner"}, "understanding": {"subject": "oop"}, "content": {"content": text}}
     return app_module.save_interaction(body)["interaction_id"]
 
 

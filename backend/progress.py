@@ -357,6 +357,11 @@ def _studied(interaction_id):
     return None
 
 
+def _same_question(asked, question):
+    """True when an answer was asked the lesson's question (spacing and case aside)."""
+    return " ".join(str(asked or "").split()).casefold() == " ".join(str(question or "").split()).casefold()
+
+
 def start_lesson(learner, course_id, module_id, lesson_id, interaction_id):
     """
     Links a generated AI lesson to a lesson the learner may open. Raises
@@ -371,9 +376,13 @@ def start_lesson(learner, course_id, module_id, lesson_id, interaction_id):
     _, lesson = _lesson_in(view, module_id, lesson_id)
     if lesson["status"] == "locked":
         raise ProgressError("This lesson is locked: complete the lessons and modules before it first.", 409)
-    if _studied(interaction_id) is None:
+    item = _studied(interaction_id)
+    if item is None:
         raise ProgressError("The lesson has not been generated yet.", 422, "no_lesson_content")
-    remember_lesson(_question(course_id, module_id, lesson_id), history.get(interaction_id))
+    question = _question(course_id, module_id, lesson_id)
+    if not _same_question(item.get("topic"), question):
+        raise ProgressError("This answer is not the lesson: open the lesson to generate it.", 422, "other_question")
+    remember_lesson(question, item)
     with store.connect() as db:
         if lesson["status"] == "completed":
             db.execute("UPDATE lesson_progress SET interaction_id = ? WHERE learner_id = ? AND course_id = ? "

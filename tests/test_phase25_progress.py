@@ -41,8 +41,9 @@ def client():
     return app_module.app.test_client()
 
 
-def lesson_answer(text="Encapsulation hides an object's fields behind methods so its state stays valid. " * 5):
-    body = {"status": "success", "topic": "A lesson", "preferences": {"level": "beginner"},
+def lesson_answer(module_id, lesson_id,
+                  text="Encapsulation hides an object's fields behind methods so its state stays valid. " * 5):
+    body = {"status": "success", "topic": progress._question(COURSE, module_id, lesson_id), "preferences": {"level": "beginner"},
             "understanding": {"subject": "oop"}, "content": {"content": text}, "levels": ["beginner"],
             "variants": {"beginner": {"status": "ready", "content": {"content": text}}}}
     return app_module.save_interaction(body)["interaction_id"]
@@ -54,7 +55,7 @@ def structure():
 
 
 def study(module_id, lesson_id):
-    progress.start_lesson(ME, COURSE, module_id, lesson_id, lesson_answer())
+    progress.start_lesson(ME, COURSE, module_id, lesson_id, lesson_answer(module_id, lesson_id))
     view, _ = progress.complete_lesson(ME, COURSE, module_id, lesson_id)
     return view
 
@@ -108,7 +109,7 @@ def test_a_lesson_starts_only_with_a_generated_lesson():
     with pytest.raises(progress.ProgressError) as error:
         progress.start_lesson(ME, COURSE, m1, lessons[0], "no-such-answer")
     assert error.value.reason == "no_lesson_content"
-    view = progress.start_lesson(ME, COURSE, m1, lessons[0], lesson_answer())
+    view = progress.start_lesson(ME, COURSE, m1, lessons[0], lesson_answer(m1, lessons[0]))
     assert module(view, m1)["lessons"][0]["status"] == "in_progress"
     assert view["next"]["action"] == "continue"
 
@@ -118,7 +119,7 @@ def test_a_locked_lesson_cannot_be_started():
     (m1, lessons), (m2, later), *_ = structure()
     for target in [(m1, lessons[1]), (m2, later[0])]:
         with pytest.raises(progress.ProgressError) as error:
-            progress.start_lesson(ME, COURSE, *target, lesson_answer())
+            progress.start_lesson(ME, COURSE, *target, lesson_answer(*target))
         assert error.value.status == 409
 
 
@@ -279,14 +280,15 @@ def test_the_api_follows_the_same_rules(client):
     assert client.post(f"{base}/enroll").status_code == 201
     assert client.post(f"{base}/enroll").status_code == 200
 
-    locked = client.post(f"{base}/lessons/{m2}/{later[0]}/start", json={"interaction_id": lesson_answer()})
+    locked = client.post(f"{base}/lessons/{m2}/{later[0]}/start", json={"interaction_id": lesson_answer(m2, later[0])})
     assert locked.status_code == 409 and locked.get_json()["reason"] == "locked"
     unstudied = client.post(f"{base}/lessons/{m1}/{lessons[0]}/complete")
     assert unstudied.status_code == 409 and unstudied.get_json()["reason"] == "not_studied"
     missing = client.post(f"{base}/lessons/{m1}/{lessons[0]}/start", json={"interaction_id": "nope"})
     assert missing.status_code == 422
 
-    started = client.post(f"{base}/lessons/{m1}/{lessons[0]}/start", json={"interaction_id": lesson_answer()})
+    started = client.post(f"{base}/lessons/{m1}/{lessons[0]}/start",
+                          json={"interaction_id": lesson_answer(m1, lessons[0])})
     assert started.status_code == 200
     done = client.post(f"{base}/lessons/{m1}/{lessons[0]}/complete").get_json()
     assert done["changed"] is True and done["progress"]["lessons_completed"] == 1

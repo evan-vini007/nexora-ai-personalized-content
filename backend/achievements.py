@@ -230,10 +230,13 @@ def runs(days):
 def streak(days, now_day):
     """{current, longest, active_today, at_risk, last_active}."""
 
-    found = runs(days)
-    longest = max((r[2] for r in found), default=0)
+    # a day after today (recorded in a time zone further east than the
+    # current one) counts as today: the activity has already happened
+    days = list(days)
+    found = runs(min(day, now_day) for day in days)
+    longest = max([r[2] for r in found] + [r[2] for r in runs(days)], default=0)
     current = 0
-    if found and found[-1][1] >= now_day - timedelta(days=1) and found[-1][1] <= now_day:
+    if found and found[-1][1] >= now_day - timedelta(days=1):
         current = found[-1][2]
     active_today = bool(found) and found[-1][1] == now_day
     return {"current": current, "longest": longest, "active_today": active_today,

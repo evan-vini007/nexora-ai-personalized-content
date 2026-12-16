@@ -90,7 +90,7 @@ def course():
 
 def study(module_id, lesson, salt=0):
     text = lesson_text(lesson, salt)
-    body = {"status": "success", "topic": lesson["title"], "preferences": {"level": "intermediate"},
+    body = {"status": "success", "topic": lesson["question"], "preferences": {"level": "intermediate"},
             "understanding": {"subject": lesson["title"]}, "content": {"content": text},
             "levels": ["intermediate"], "selected_level": "intermediate",
             "variants": {"intermediate": {"status": "ready", "content": {"content": text}}}}
