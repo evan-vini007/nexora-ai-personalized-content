@@ -25,6 +25,8 @@ import sys
 import tempfile
 import time
 
+import code_limits
+
 RUN_TIMEOUT_SECONDS = 10
 TIMED_OUT = "did not finish within"
 COMPILE_TIMEOUT_SECONDS = 60
@@ -81,6 +83,7 @@ def _clip(text):
 
 
 GUARD = os.path.join(os.path.dirname(os.path.abspath(__file__)), "code_guard.py")
+PLOT_CACHE = os.path.join(tempfile.gettempdir(), "nexora-plot-cache")     # code_guard.py may write here too
 
 
 def _environment(folder=None):
@@ -92,14 +95,23 @@ def _environment(folder=None):
     # the machine running Nexora (it would also block until closed).
     env["MPLBACKEND"] = "Agg"
     if folder:
-        # temporary files and caches stay in the run's own folder
-        env.update(TEMP=folder, TMP=folder, TMPDIR=folder, MPLCONFIGDIR=folder)
+        # temporary files stay in the run's own folder; matplotlib's font
+        # cache is shared between runs (building it takes seconds)
+        env.update(TEMP=folder, TMP=folder, TMPDIR=folder, MPLCONFIGDIR=PLOT_CACHE)
     return env
 
 
-def _run(command, folder, timeout):
+def _run(command, folder, timeout, confined=False, address_limit=True):
+    """
+    confined: generated code itself runs (not a compiler): one process,
+    limited memory (code_limits.py).
+    """
     started = time.perf_counter()
     try:
+        if confined:
+            code_, out, err = code_limits.run(command, folder, _environment(folder), timeout,
+                                              address_limit=address_limit)
+            return code_, out, err, round(time.perf_counter() - started, 2)
         done = subprocess.run(
             command, cwd=folder, capture_output=True, text=True,
             timeout=timeout, stdin=subprocess.DEVNULL, env=_environment(folder),
@@ -107,6 +119,42 @@ def _run(command, folder, timeout):
         return done.returncode, done.stdout, done.stderr, round(time.perf_counter() - started, 2)
     except subprocess.TimeoutExpired as error:
         return None, error.stdout or "", f"{TIMED_OUT} {timeout} s", timeout
+
+
+_real = {}
+
+
+def _real_java(java):
+    """
+    The JVM itself. On Windows `java` on PATH is often a launcher
+    (Oracle's javapath) that starts the real one as a second process,
+    which a confined run may not do.
+    """
+    if java not in _real:
+        _real[java] = java
+        code_, _, err, _ = _run([java, "-XshowSettings:properties", "-version"], tempfile.gettempdir(),
+                                COMPILE_TIMEOUT_SECONDS)
+        home = re.search(r"java\.home = (.+)", err or "")
+        if code_ == 0 and home:
+            for name in ("java.exe", "java"):
+                path = os.path.join(home.group(1).strip(), "bin", name)
+                if os.path.isfile(path):
+                    _real[java] = path
+                    break
+    return _real[java]
+
+
+def _python_command(folder, path):
+    """
+    The interpreter itself (a venv's python.exe on Windows is a launcher
+    that starts it as a second process) with the venv's libraries passed
+    to the guard, which adds them to the import path.
+    """
+    base = getattr(sys, "_base_executable", None) or sys.executable
+    if not os.path.isfile(base):
+        base = sys.executable
+    libraries = [p for p in sys.path if p and os.path.isdir(p) and "site-packages" in p]
+    return [base, "-I", GUARD, folder, path, *libraries]
 
 
 def _strip_path(line, offset=0):
@@ -147,7 +195,8 @@ def _check_python(code, folder, execute):
 
     # -I: isolated mode (no user site-packages, no environment hooks);
     # code_guard.py: files, processes and the network (see there)
-    code_, out, err, seconds = _run([sys.executable, "-I", GUARD, folder, path], folder, RUN_TIMEOUT_SECONDS)
+    code_, out, err, seconds = _run(_python_command(folder, path), folder, RUN_TIMEOUT_SECONDS,
+                                    confined=True)
     result["executed"] = {
         "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
         "output": _clip(out), "error": _clip(err.splitlines()[-1] if err.strip() else ""),
@@ -263,13 +312,125 @@ def _check_java(code, folder, execute):
         result["executed"] = {"ok": None, "detail": "no main method to run"}
         return result
 
+    denied = java_denied_use(folder)
+    if denied:
+        result["not_run_reason"] = denied
+        return result
+
     main_class = _java_main_class(source, _java_class_name(source))
-    code_, out, err, seconds = _run([java, "-cp", folder, main_class], folder, RUN_TIMEOUT_SECONDS)
+    # -Xmx: the heap within the run's memory limit (code_limits.py)
+    code_, out, err, seconds = _run([_real_java(java), "-Xmx256m", "-XX:+DisableAttachMechanism", "-cp", folder,
+                                     main_class],
+                                    folder, RUN_TIMEOUT_SECONDS, confined=True, address_limit=False)
     result["executed"] = {
         "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
         "output": _clip(out), "error": _clip(err.splitlines()[0] if err.strip() else ""),
     }
     return result
+
+
+# ------------------------------------------------------------
+# JAVA: WHAT THE COMPILED CLASSES USE
+# ------------------------------------------------------------
+# Java has no sandbox since the Security Manager was removed, and text
+# patterns can be dodged ("Run" + "time"). The compiled class files name
+# every class, method and field the code uses (the constant pool), however
+# the source spelled it, so they are checked before a run.
+
+DENIED_CLASSES = re.compile(
+    r"^(java/io/(File|RandomAccessFile|FileDescriptor|ObjectInputStream|ObjectOutputStream|Console)"
+    r"|java/nio/(file|channels)/|java/net/|java/lang/reflect/|java/lang/(ClassLoader|Runtime|Process"
+    r"|ProcessBuilder|ProcessHandle|Module|ModuleLayer|Thread|ThreadGroup|ScopedValue)\b|java/lang/foreign/"
+    r"|java/lang/instrument/|java/lang/management/|java/util/(ServiceLoader|prefs/|zip/|jar/|logging/FileHandler)"
+    r"|java/util/concurrent/(Executor|ForkJoin|ThreadPool|ScheduledThreadPool|CompletableFuture)"
+    r"|java/sql/|java/rmi/|java/awt/|javax/|sun/|com/sun/|jdk/)")
+# lambdas, string concatenation, records and pattern switches need these
+ALLOWED_INVOKE = {"java/lang/invoke/LambdaMetafactory", "java/lang/invoke/StringConcatFactory",
+                  "java/lang/invoke/ObjectMethods", "java/lang/runtime/ObjectMethods",
+                  "java/lang/runtime/SwitchBootstraps", "java/lang/invoke/MethodHandles$Lookup"}
+DENIED_MEMBERS = {
+    "java/lang/System": {"load", "loadLibrary", "getenv", "exit", "setProperty", "setProperties", "getProperties",
+                         "clearProperty", "mapLibraryName", "setIn", "setOut", "setErr", "console", "inheritedChannel"},
+    "java/lang/Class": {"forName", "getMethod", "getMethods", "getDeclaredMethod", "getDeclaredMethods", "getField",
+                        "getFields", "getDeclaredField", "getDeclaredFields", "getConstructor", "getConstructors",
+                        "getDeclaredConstructor", "getDeclaredConstructors", "newInstance", "getClassLoader",
+                        "getResource", "getResourceAsStream", "getModule", "getProtectionDomain"},
+}
+# constructors that open a file by its name
+FILE_BY_NAME = re.compile(r"^(java/io/(PrintStream|PrintWriter)|java/util/Formatter)$")
+
+
+def _constant_pool(data):
+    """The class file's constant pool as {index: (tag, value)}."""
+
+    import struct
+    count = struct.unpack_from(">H", data, 8)[0]
+    pool, offset, index = {}, 10, 1
+    sizes = {3: 4, 4: 4, 5: 8, 6: 8, 7: 2, 8: 2, 9: 4, 10: 4, 11: 4, 12: 4, 15: 3, 16: 2, 17: 4, 18: 4, 19: 2, 20: 2}
+    while index < count:
+        tag = data[offset]
+        if tag == 1:
+            length = struct.unpack_from(">H", data, offset + 1)[0]
+            pool[index] = (1, data[offset + 3: offset + 3 + length].decode("utf-8", "replace"))
+            offset += 3 + length
+        else:
+            size = sizes[tag]
+            raw = data[offset + 1: offset + 1 + size]
+            pool[index] = (tag, struct.unpack(">HH", raw) if size == 4 and tag not in (3, 4) else
+                           struct.unpack(">H", raw) if size == 2 else raw)
+            offset += 1 + size
+        index += 2 if tag in (5, 6) else 1
+    return pool
+
+
+def _java_uses(folder):
+    """(classes, members) the compiled classes refer to: {"a/B"}, {("a/B", "name", "descriptor")}."""
+
+    classes, members = set(), set()
+    for name in os.listdir(folder):
+        if not name.endswith(".class"):
+            continue
+        with open(os.path.join(folder, name), "rb") as handle:
+            pool = _constant_pool(handle.read())
+
+        def utf8(i):
+            return pool[i][1]
+
+        def class_name(i):
+            return utf8(pool[i][1][0])
+
+        for tag, value in pool.values():
+            if tag == 7:
+                classes.add(utf8(value[0]))
+            elif tag in (9, 10, 11):
+                owner, (name_index, type_index) = class_name(value[0]), pool[value[1]][1]
+                members.add((owner, utf8(name_index), utf8(type_index)))
+    return classes, members
+
+
+def java_denied_use(folder):
+    """Why the compiled classes may not run (files, network, reflection, ...), or None."""
+
+    try:
+        classes, members = _java_uses(folder)
+    except (OSError, KeyError, IndexError, ValueError, TypeError):
+        return "its compiled classes could not be read"
+    for name in sorted(classes | {m[0] for m in members}):
+        bare = name.lstrip("[").removeprefix("L").removesuffix(";")
+        if DENIED_CLASSES.match(bare):
+            return f"uses {bare.replace('/', '.')}"
+        if bare.startswith("java/lang/invoke/") and bare not in ALLOWED_INVOKE and \
+                any(m[0] == bare for m in members):
+            return f"uses {bare.replace('/', '.')}"
+    for owner, name, descriptor in sorted(members):
+        if name in DENIED_MEMBERS.get(owner, ()):
+            return f"uses {owner.replace('/', '.')}.{name}"
+        if owner == "java/lang/invoke/MethodHandles$Lookup" and not name.startswith("lookupClass"):
+            return "uses method handles"
+        if name == "<init>" and FILE_BY_NAME.match(owner) and descriptor.startswith(("(Ljava/lang/String;",
+                                                                                      "(Ljava/io/File;")):
+            return f"writes a file ({owner.replace('/', '.')})"
+    return None
 
 
 def _java_main_class(code, default):
@@ -309,10 +470,11 @@ def _check_javascript(code, folder, execute):
 
     # Node's permission model: read only its own folder, no writes, no
     # child processes, workers or native add-ons
-    code_, out, err, seconds = _run([node, "--permission", f"--allow-fs-read={folder}", path], folder,
-                                    RUN_TIMEOUT_SECONDS)
+    code_, out, err, seconds = _run([node, "--permission", f"--allow-fs-read={folder}", "--max-old-space-size=256", path],
+                                    folder,
+                                    RUN_TIMEOUT_SECONDS, confined=True)
     lines = [l for l in err.splitlines() if l.strip()]
-    error = next((l for l in lines if re.match(r"\s*\w*Error\b", l)), lines[0] if lines else "")
+    error = next((l for l in lines if re.match(r"\s*(\w*Error\b|FATAL ERROR)", l)), lines[0] if lines else "")
     result["executed"] = {
         "ok": code_ == 0, "exit_code": code_, "seconds": seconds,
         "output": _clip(out), "error": _clip(error),

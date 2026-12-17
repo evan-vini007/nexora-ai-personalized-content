@@ -219,6 +219,7 @@ Environment variables, all optional:
 | `NEXORA_LLM_BACKEND` | `ollama` | `rules`: no model at all (curated notes and evidence only) |
 | `NEXORA_NLI_ENABLED` / `NEXORA_NLI_DEVICE` | `1` / `auto` | the claim verifier, and `cpu` or `cuda` |
 | `NEXORA_CODE_EXECUTION` | `1` | `0`: syntax checks only, code in answers is never run |
+| `NEXORA_CODE_MEMORY_MB` | `512` | memory one run of code from an answer may use |
 | `NEXORA_VISUAL_DEADLINE` | `90` | seconds a visual may take before the simpler fallback |
 | `NEXORA_MAX_JOBS_PER_LEARNER` / `NEXORA_MAX_JOBS_PER_ADDRESS` | `2` / `4` | answers one learner / one network address may have waiting or being written at once (they are written one at a time); more get "wait". Behind a reverse proxy every request has the proxy's address: raise the second, or `0` for no limit |
 | `NEXORA_HISTORY_PATH`, `NEXORA_LEARNERS_PATH`, `NEXORA_COURSES_PATH` | `data/*.db` | where the databases live |
@@ -267,10 +268,15 @@ the ones you make (model downloads).
   cannot start processes, open sockets, or call ctypes or the registry
   itself. JavaScript runs under Node's permission model (`--permission`:
   reads only its folder, no writes, no child processes). Java has no
-  sandbox: reflection, native code, files, the network, processes and
-  threads are screened out by pattern, which a determined example could
-  still get around. None of this limits memory. Escape attempts are
-  tested in `tests/test_phase37_security_audit.py`.
+  sandbox of its own, so its compiled class files are read before a run
+  and it is not run if they use files, the network, reflection, method
+  handles, native code, threads, class loaders or the environment (the
+  class file names every class and method used, however the source spelt
+  it). Every run is one process with a memory limit
+  (`backend/code_limits.py`: a Windows job object of 512 MB,
+  `NEXORA_CODE_MEMORY_MB`, that may not start other processes; on Linux an
+  address-space limit, untested there). Escape attempts and memory bombs
+  are tested in `tests/test_phase37_security_audit.py`.
 * For more than one computer, run NEXORA behind HTTPS (a reverse proxy)
   with `NEXORA_HTTPS=1`, and on a server other people can reach set
   `NEXORA_CODE_EXECUTION=0` (syntax checks only) unless you trust everyone
@@ -800,9 +806,10 @@ placed on the stored path by their words, with no model call.
 * Running code shows it works on one input, not that it is correct.
   Methods without a `main` are compiled but not run, and code that uses
   files, the network, processes or keyboard input is not run. Python and
-  JavaScript are also confined at run time (see Security); Java is
-  screened by pattern only, and no run is limited in memory. Set
-  `NEXORA_CODE_EXECUTION=0` to keep syntax checks only.
+  JavaScript are also confined at run time, Java is checked on its
+  compiled classes, and every run has a memory limit (see Security). This
+  is a strong screen, not a virtual machine: set `NEXORA_CODE_EXECUTION=0`
+  to keep syntax checks only.
 * Maths is read from plain text and LaTeX; unusual notation is reported
   as "not found" rather than guessed.
 * Visuals show the answer's structure, not new facts: a label not worded

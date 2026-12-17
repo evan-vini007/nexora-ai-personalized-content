@@ -2,7 +2,7 @@
 # NEXORA - GUARD FOR GENERATED PYTHON
 # ============================================================
 #
-#   python -I code_guard.py <folder> <script>
+#   python -I code_guard.py <folder> <script> [library folder ...]
 #
 # Runs a generated script after installing an audit hook (PEP 578) that
 # the script cannot remove. The pattern screen in code_check.py decides
@@ -46,6 +46,10 @@ WRITE_FLAGS = os.O_WRONLY | os.O_RDWR | os.O_CREAT | os.O_APPEND | os.O_TRUNC
 
 def install(folder):
     work = [_norm(folder)]
+    cache = os.environ.get("MPLCONFIGDIR")              # matplotlib's font cache, shared between runs
+    if cache and _norm(cache) != work[0]:
+        os.makedirs(cache, exist_ok=True)
+        work.append(_norm(cache))
     readable = set(work)
     for root in [sys.prefix, sys.base_prefix, sys.exec_prefix, *sys.path]:
         if root and os.path.isdir(root):
@@ -110,9 +114,11 @@ def install(folder):
 
 
 if __name__ == "__main__":
-    folder, script = sys.argv[1], sys.argv[2]
-    # the script's own folder takes the place of this one (the app's code)
+    folder, script, libraries = sys.argv[1], sys.argv[2], sys.argv[3:]
+    # the script's own folder takes the place of this one (the app's code);
+    # the app's installed libraries (its venv) can be imported, and read
     sys.path[0] = os.path.abspath(folder)
+    sys.path.extend(p for p in libraries if p not in sys.path)
     install(folder)
     sys.argv = [script]
     runpy.run_path(script, run_name="__main__")

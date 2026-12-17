@@ -88,3 +88,64 @@ def test_java_reflection_is_not_run():
             'Object r = Class.forName("java.lang." + "Run" + "time").getMethod("getRun" + "time").invoke(null);\n'
             '} }')
     assert code_check._not_run_reason("java", code)
+
+
+# ------------------------------------------------------------
+# JAVA: THE COMPILED CLASSES, NOT THE SPELLING
+# ------------------------------------------------------------
+
+def java_main(body):
+    return "public class Main { public static void main(String[] a) throws Exception {\n" + body + "\n} }"
+
+
+needs_java = pytest.mark.skipif(not (shutil.which("javac") and shutil.which("java")), reason="no JDK")
+
+
+@needs_java
+@pytest.mark.parametrize("body, used", [
+    # \u escapes hide the names from the source screen, not from the class file
+    (f'var r = new java.\\u0069o.BufferedReader(new java.\\u0069o.FileReader("{SECRET.replace(chr(92), "/")}"));\n'
+     'System.out.println(r.readLine());', "java.io.FileReader"),
+    ('var f = new java.util.Formatter("written.txt"); f.format("x"); f.close();', "java.util.Formatter"),
+    ('\\u0052untime.get\\u0052untime().exec(new String[]{"cmd"});', "java.lang.Runtime"),
+    ('Object o = Class.for\\u004eame("java.lang." + "Run" + "time");', "java.lang.Class.forName"),
+    ('System.get\\u0065nv().forEach((k, v) -> System.out.println(k));', "java.lang.System.getenv"),
+    ('new java.n\\u0065t.Socket("127.0.0.1", 9);', "java.net.Socket"),
+])
+def test_java_that_dodges_the_text_screen_is_still_not_run(body, used):
+    block = code_check.check_code(f"```java\n{java_main(body)}\n```")[0]
+    assert block["compiled"]["ok"] is True
+    assert block["executed"] is None and used in block["not_run_reason"]
+
+
+@needs_java
+def test_ordinary_java_still_runs():
+    body = ('record P(int x, String s) {}\n'
+            'var l = new java.util.ArrayList<P>(); l.add(new P(2, "b")); l.add(new P(1, "a"));\n'
+            'l.sort(java.util.Comparator.comparingInt(P::x));\n'
+            'String out = ""; for (P p : l) out += p.s() + p.x();\n'
+            'System.out.println(out + " " + java.util.stream.IntStream.range(0, 5).sum());')
+    block = code_check.check_code(f"```java\n{java_main(body)}\n```")[0]
+    assert block["executed"]["ok"] is True and block["executed"]["output"] == "a1b2 10"
+
+
+# ------------------------------------------------------------
+# MEMORY
+# ------------------------------------------------------------
+
+def test_python_memory_is_limited():
+    result = run("python", "x = bytearray(2 * 1024 ** 3)\nprint(len(x))")
+    assert result["ok"] is False and "MemoryError" in result["error"] and result["seconds"] < 5
+
+
+@needs_java
+def test_java_memory_is_limited():
+    body = "var l = new java.util.ArrayList<long[]>(); for (;;) l.add(new long[1 << 20]);"
+    result = code_check.check_code(f"```java\n{java_main(body)}\n```")[0]["executed"]
+    assert result["ok"] is False and "OutOfMemoryError" in result["error"]
+
+
+@pytest.mark.skipif(not shutil.which("node"), reason="node is not installed")
+def test_javascript_memory_is_limited():
+    result = run("javascript", "const a = [];\nfor (let i = 0; i < 1e9; i++) a.push('x'.repeat(1000) + i);")
+    assert result["ok"] is False and "heap" in result["error"] and result["seconds"] < 9
