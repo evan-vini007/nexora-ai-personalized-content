@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # quiz text may hold arrows etc.
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser  # noqa: E402
 from harness import BASE, SHOTS, start_server  # noqa: E402
@@ -33,7 +34,7 @@ async def main():
         await page.eval("localStorage.clear()")
 
         started = time.time()
-        await ask(page, question)
+        await ask(page, question, timeout=900)          # every level with the real model: minutes
         print(f"answer and all levels: {time.time() - started:.0f} s")
         summary = await page.text("#askSummaryBody")
         check("real: the answer has its reliability analysis", "%" in summary or "claims" in summary.lower(),

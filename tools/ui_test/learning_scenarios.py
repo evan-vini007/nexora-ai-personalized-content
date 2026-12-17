@@ -40,13 +40,13 @@ def keys(db, quiz_id):
     return {q["id"]: q["answer_index"] for q in json.loads(row[0])["questions"]}
 
 
-async def ask(page, question):
+async def ask(page, question, timeout=120):
     await nav(page, "ask")
     await page.eval(f"""(() => {{ const t = document.getElementById('topic');
         t.value = {question!r}; t.dispatchEvent(new Event('input')); }})()""")
     await page.click("#generateBtn")
     await page.wait_for("!document.getElementById('quizCard').hidden && "
-                        "document.getElementById('stopBtn').hidden", timeout=120)
+                        "document.getElementById('stopBtn').hidden", timeout=timeout)
     await asyncio.sleep(0.5)
 
 

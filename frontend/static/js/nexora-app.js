@@ -900,14 +900,17 @@ const NexoraApp = (() => {
             app.pending.activeLevel = nextPendingLevel(data);
             app.pending.stage = null;
 
-            if (!app.pending.rendered) {
-                app.pending.rendered = true;
+            if (!app.pending.listed) {
+                app.pending.listed = true;
                 refreshRecent();
-                if (app.live) {
-                    hideLoading();
-                    display(data, data.selected_level);
-                    return;
-                }
+            }
+            // rendered: the reader has seen the answer (decides the toast's
+            // wording when every level is ready), not merely that a level exists
+            if (!app.pending.rendered && app.live) {
+                app.pending.rendered = true;
+                hideLoading();
+                display(data, data.selected_level);
+                return;
             }
         }
 

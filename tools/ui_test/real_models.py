@@ -5,8 +5,10 @@ import json
 import os
 import sys
 import tempfile
+import time
 import urllib.request
 
+sys.stdout.reconfigure(encoding="utf-8", errors="replace")      # quiz text may hold arrows etc.
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser  # noqa: E402
 from harness import BASE, SHOTS, start_server  # noqa: E402
@@ -90,8 +92,11 @@ async def main():
         await asyncio.sleep(1)
         check("real: old answer opens during a generation",
               "tcp" in (await page.text("#resultTopic")).lower())
+        started = time.time()
+        # the toast comes when every level is written: minutes with the real model
         await page.wait_for("!document.getElementById('toast').hidden && "
-                            "document.getElementById('toast').innerText.includes('is ready')", timeout=400)
+                            "document.getElementById('toast').innerText.includes('is ready')", timeout=900)
+        print(f"   background answer, all levels: {time.time() - started:.0f} s", flush=True)
         check("real: the old answer was not overwritten",
               "tcp" in (await page.text("#resultTopic")).lower() and await current_id(page) == first)
         check("real: background answer saved", api("/history")["total"] == 2)
