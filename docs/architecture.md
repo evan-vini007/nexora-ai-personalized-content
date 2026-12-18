@@ -12,8 +12,23 @@ NEXORA joins two HackWithAMYPO 2026 problem statements into one loop:
 | Assessment | Did they understand it? | `quiz.py` |
 | Learner model | What do they know now? | `learner_store.py`, `learner_events.py`, `learning.py` |
 
-Everything runs on one machine: Flask (`app.py`, `api_v1.py`), SQLite files in
-`data/`, Ollama for the language model, a local NLI model in `models/`.
+Everything runs on one machine: one server, `fastapi_app.py` (uvicorn), with
+typed, documented endpoints (`/generate`, `/adapt`, `/analyze/input`,
+`/analyze/content`, `/health`, docs at `/docs`) and the Flask web app
+(`app.py`, `api_v1.py`) mounted under it; SQLite files in `data/`, Ollama for
+the language model, a local NLI model in `models/`. `app.py` still runs on its
+own (port 5000) as a fallback.
+
+```
+Browser ──► uvicorn: fastapi_app.py
+              ├─ typed endpoints (Pydantic) ── call the web app's views in-process
+              └─ everything else ──► Flask app.py (pages, streamed answers, accounts, courses, ...)
+                                        │
+   question ─► understanding ─► input claim analysis (wording rules + evidence check)
+            ─► evidence (BM25 + the subject's article) ─► local model (Ollama)
+            ─► claims ─► NLI verification ─► self-correction ─► code/maths checks
+            ─► reliability (the answer's own claims) ─► three levels, streamed
+```
 
 ## The combined loop
 

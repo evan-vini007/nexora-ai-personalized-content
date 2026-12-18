@@ -20,7 +20,11 @@ never counted as false.
 `backend/verification.py` checks every claim:
 
 1. It retrieves passages from the local knowledge base (curated notes,
-   Simple English Wikipedia, documents you upload).
+   Simple English Wikipedia, documents you upload): those that share most
+   of the claim's words, and the opening of the article about the claim's
+   subject ("Python" for "Python was created by ..."). The opening is
+   needed because a passage that contradicts a false claim lacks the
+   claim's false details, so a word match alone never finds it.
 2. It picks the sentences in those passages that share the most words with
    the claim.
 3. A local natural-language-inference model
@@ -200,6 +204,19 @@ that true?", "Is it true that bats are blind?", "True or false: ..."), the
 statement itself is checked against the evidence with the same method, and
 the page shows the statement and its verdict next to the wording analysis
 of your input.
+
+Three things are reported, and kept apart:
+
+| | What it is about | How it is decided | Where |
+|---|---|---|---|
+| Input claim risk | your own words | wording rules: strong certainty ("100% guaranteed", "can never"), absolute performance claims, numbers, appeals to authority; a screening, not a fact check | `input_claim_analysis` (risk LOW/MEDIUM/HIGH, issues) |
+| Your statement's evidence check | your statement | the same NLI check as the answer's claims | `input_claim_analysis.evidence_check` |
+| The answer's reliability | the generated answer | sections 1-5: its own claims only | `reliability_score`, `risk_level` |
+
+A misleading input never lowers the answer's score: an answer that
+correctly corrects "Java recursion is 100% guaranteed to be faster than
+loops" is scored on what it says (tested in `tests/test_phase39_fastapi.py`
+and with the real model in `tools/check_fastapi.py`).
 
 ## Measured accuracy
 

@@ -331,7 +331,8 @@ def verify_text(response_text, source_context=None, use_knowledge_base=True, nli
             return []
         return evidence_layer.search(query, k=k, min_coverage=min_coverage)
 
-    verification = verify_claims(claim_data, context, nli, search=search)
+    verification = verify_claims(claim_data, context, nli, search=search,
+                                 title_search=evidence_layer.title_passages if use_knowledge_base else None)
     claims = claim_data["claims"]
     conflicts = check_consistency(claims, nli)
     reliability = calculate_reliability(claims, verification=verification, conflicts=conflicts)

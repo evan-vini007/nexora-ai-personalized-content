@@ -1,0 +1,216 @@
+[
+  {
+    "group": "level",
+    "case": "beginner",
+    "seconds": 175,
+    "words": 310,
+    "avg_sentence_words": 15.5,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 1,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 2
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. It's like solving a puzzle where you break it into smaller pieces and solve each pi"
+  },
+  {
+    "group": "level",
+    "case": "intermediate",
+    "seconds": 175,
+    "words": 472,
+    "avg_sentence_words": 20.5,
+    "code_blocks": 2,
+    "diagram": false,
+    "story_cues": 0,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is a technique where a function solves a problem by solving smaller instances of the same problem. It involves a function calling itsel"
+  },
+  {
+    "group": "level",
+    "case": "advanced",
+    "seconds": 175,
+    "words": 599,
+    "avg_sentence_words": 20.0,
+    "code_blocks": 2,
+    "diagram": false,
+    "story_cues": 0,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 1,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion is a fundamental concept in programming where a function solves a problem by breaking it down into smaller instances of the same problem. The core mec"
+  },
+  {
+    "group": "style",
+    "case": "simple",
+    "seconds": 0,
+    "words": 310,
+    "avg_sentence_words": 15.5,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 1,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 2
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. It's like solving a puzzle where you break it into smaller pieces and solve each pi"
+  },
+  {
+    "group": "style",
+    "case": "story-based",
+    "seconds": 31,
+    "words": 236,
+    "avg_sentence_words": 13.9,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 4,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. It's like solving a puzzle where you break it down into smaller pieces until you ca"
+  },
+  {
+    "group": "style",
+    "case": "practical",
+    "seconds": 34,
+    "words": 268,
+    "avg_sentence_words": 19.1,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 2,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 1
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. It's like solving a puzzle where you break it down into smaller pieces until you ca"
+  },
+  {
+    "group": "style",
+    "case": "visual",
+    "seconds": 49,
+    "words": 192,
+    "avg_sentence_words": 17.5,
+    "code_blocks": 1,
+    "diagram": true,
+    "story_cues": 1,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. It's like solving a puzzle where you break it into smaller pieces, solve each piece"
+  },
+  {
+    "group": "interest",
+    "case": "Artificial Intelligence",
+    "seconds": 26,
+    "words": 194,
+    "avg_sentence_words": 17.6,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 2,
+    "vocabulary": {
+      "Artificial Intelligence": 10,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is a technique where a function calls itself repeatedly until a certain condition is met. Think of it like a loop, but instead of the l",
+    "vocabulary_vs_no_interest": [
+      10,
+      0
+    ]
+  },
+  {
+    "group": "interest",
+    "case": "Cybersecurity",
+    "seconds": 44,
+    "words": 164,
+    "avg_sentence_words": 16.4,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 1,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 3,
+      "Software Development": 0,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem by breaking it down into smaller sub-problems. In cybersecurity, this concept can be",
+    "vocabulary_vs_no_interest": [
+      3,
+      0
+    ]
+  },
+  {
+    "group": "interest",
+    "case": "Software Development",
+    "seconds": 56,
+    "words": 261,
+    "avg_sentence_words": 15.4,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 2,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 1,
+      "Sports & Fitness": 0
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is when a function calls itself to solve a problem. Imagine you have a recipe for a cake, and in the middle of the recipe, you need to ",
+    "vocabulary_vs_no_interest": [
+      1,
+      0
+    ]
+  },
+  {
+    "group": "interest",
+    "case": "Sports & Fitness",
+    "seconds": 32,
+    "words": 266,
+    "avg_sentence_words": 17.7,
+    "code_blocks": 1,
+    "diagram": false,
+    "story_cues": 2,
+    "vocabulary": {
+      "Artificial Intelligence": 0,
+      "Cybersecurity": 0,
+      "Software Development": 0,
+      "Sports & Fitness": 7
+    },
+    "generator": "ollama",
+    "start": "Recursion in programming is a technique where a function calls itself to solve a problem by breaking it down into smaller sub-problems. This process continues u",
+    "vocabulary_vs_no_interest": [
+      7,
+      2
+    ]
+  }
+]

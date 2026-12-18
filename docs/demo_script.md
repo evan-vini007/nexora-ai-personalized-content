@@ -1,9 +1,12 @@
 # NEXORA demo for judges (about 5 minutes)
 
-Before the demo: `python backend/app.py` running, `ollama list` shows qwen2.5:3b,
-and the demo learners loaded once with
+Before the demo: `.\.venv\Scripts\python.exe backend\fastapi_app.py` running
+(the FastAPI server; `backend\app.py` on port 5000 is the fallback), `ollama list`
+shows qwen2.5:3b, and the demo learners loaded once with
 `python tools/make_demo_learners.py --load` (synthetic data, labelled as such).
-Open http://127.0.0.1:5000.
+Open http://127.0.0.1:8000 and wait for **Ready · qwen2.5:3b** in the sidebar.
+The final-round walk-through (misleading input, personalization, the API) is in
+[final_round.md](final_round.md).
 
 ## 0. The learning platform (2 min)
 
@@ -48,10 +51,11 @@ Open http://127.0.0.1:5000.
 
 ## 3. "Why should I trust this content?" via the API (1 min)
 
-8. In a terminal (or Postman with `docs/openapi.yaml`):
+8. Open http://127.0.0.1:8000/docs (Swagger) and try `POST /analyze/content`, or in a
+   terminal (or Postman with `docs/openapi.yaml`):
 
 ```
-curl -s -X POST http://127.0.0.1:5000/api/v1/verify -H "Content-Type: application/json" -d "{\"response_text\": \"Photosynthesis takes place in the mitochondria of plant cells. Oxygen is released as a by-product.\", \"source_context\": [\"Photosynthesis takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product.\"]}"
+curl -s -X POST http://127.0.0.1:8000/api/v1/verify -H "Content-Type: application/json" -d "{\"response_text\": \"Photosynthesis takes place in the mitochondria of plant cells. Oxygen is released as a by-product.\", \"source_context\": [\"Photosynthesis takes place in the chloroplasts, which contain chlorophyll. Oxygen is released as a by-product.\"]}"
 ```
 
    Verdict *misleading* / *fabricated*, decision *reject*, the mitochondria sentence

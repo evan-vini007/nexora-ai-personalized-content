@@ -292,6 +292,8 @@ def _short_problem(problem):
         return "adding the code"
     if "framed around" in problem:
         return "answering the question directly"
+    if "no story" in problem:
+        return "adding the story"
     return problem[:60]
 
 

@@ -64,6 +64,7 @@ DECISIVE_SOURCES = 2
 # loosely related sentences and more spurious contradictions than it
 # recovered support (measured on tests/data/verification_dev.json).
 PASSAGES_PER_CLAIM = 3
+TITLE_PASSAGES_PER_CLAIM = 3      # the subject's article: openings + best match (subject_names)
 # Raised from 6 after Wikipedia was added: with many more passages,
 # curated sentences were crowded out of the budget.
 PREMISES_PER_CLAIM = 10
@@ -449,7 +450,33 @@ def not_verified(reason):
 # PUBLIC API
 # ------------------------------------------------------------
 
-def _claim_passages(claim, question_evidence, search):
+def subject_names(claim_text):
+    """
+    Article titles the claim's subject may have, most specific first:
+    "The Pacific Ocean is ..." -> ["Pacific Ocean", "Pacific"].
+    """
+
+    text = claim_text.strip()
+    label = LEADING_LABEL.match(text)
+    if label and len(label.group(0).split()) <= 4:
+        text = text[label.end():]
+    phrase = LEADING_PHRASE.match(text)
+    if phrase and len(text[phrase.end():].split()) >= 3:
+        text = text[phrase.end():]
+    words = re.findall(r"[A-Za-z][A-Za-z0-9+#.-]*", text)
+    while words and words[0].lower() in ("the", "a", "an"):
+        words.pop(0)
+    # a pronoun or other function word first: the subject is not named
+    # ("Its running time is ..." is not about running)
+    if not words or len(words[0]) < 3 or words[0].lower() in STOPWORDS or UNRESOLVED_REFERENCE.match(words[0]):
+        return []
+    names = [words[0]]
+    if len(words) > 1 and words[1][:1].isupper() and words[1].lower() not in STOPWORDS:
+        names.insert(0, f"{words[0]} {words[1]}")
+    return names
+
+
+def _claim_passages(claim, question_evidence, search, title_search=None):
 
     passages = {}
 
@@ -463,10 +490,25 @@ def _claim_passages(claim, question_evidence, search):
     except Exception:  # noqa: BLE001 - a failed search leaves the question evidence
         pass
 
+    # The article about the claim's subject, whatever its other words: a
+    # passage contradicting a false claim lacks the false details, and the
+    # coverage rule of search() drops it ("Python was created by James
+    # Gosling in 1975" found only passages about Gosling, never Python's).
+    if title_search is not None:
+        for name in subject_names(claim["text"]):
+            try:
+                found = title_search(name, claim["text"], k=TITLE_PASSAGES_PER_CLAIM)
+            except Exception:  # noqa: BLE001
+                found = []
+            for passage in found:
+                passages.setdefault(passage.get("chunk_id"), passage)
+            if found:
+                break
+
     return list(passages.values())
 
 
-def verify_claims(claim_data, question_evidence, nli, search=None):
+def verify_claims(claim_data, question_evidence, nli, search=None, title_search="default"):
     """
     Adds a verdict to every claim in claim_data["claims"] (in place) and
     returns a summary:
@@ -478,6 +520,10 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
     }
     """
 
+    # the subject's article (subject_names): by default with the real index, and not when
+    # a caller passes its own search without one (tests with their own passages)
+    if title_search == "default":
+        title_search = evidence_layer.title_passages if search is None else None
     search = search or evidence_layer.search
     claims = (claim_data or {}).get("claims", [])
     counts = {status: 0 for status in STATUSES}
@@ -507,7 +553,7 @@ def verify_claims(claim_data, question_evidence, nli, search=None):
     referent = None
     for claim in claims:
         premises = select_premises(
-            claim["text"], _claim_passages(claim, question_evidence, search), referent
+            claim["text"], _claim_passages(claim, question_evidence, search, title_search), referent
         )
         if not UNRESOLVED_REFERENCE.match(claim["text"].strip()):
             referent = claim_subject(claim["text"])

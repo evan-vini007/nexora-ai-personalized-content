@@ -81,10 +81,15 @@ def search(query, k=5, min_coverage=None):
     return get_store().search(query, k=k, min_coverage=min_coverage)
 
 
+def title_passages(name, query, k=3):
+    return get_store().title_passages(name, query, k=k)
+
+
 __all__ = [
     "Document",
     "EvidenceStore",
     "get_store",
     "search",
     "sync_knowledge",
+    "title_passages",
 ]

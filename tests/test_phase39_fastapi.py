@@ -368,6 +368,63 @@ def test_a_real_runtime_error_still_fails():
     assert deterministic.code_claims(blocks)[0]["status"] == "CONTRADICTED"
 
 
+@pytest.mark.parametrize("claim, names", [
+    ("Python was created by James Gosling and first released in 1975.", ["Python"]),
+    ("The Pacific Ocean is the smallest ocean on Earth.", ["Pacific Ocean", "Pacific"]),
+    ("In 1991, Python was released.", ["Python"]),
+    # found by the PS2 regression: a pronoun first names no subject
+    # ("Its running time is O(n squared)" fetched the article "Running")
+    ("Its running time is O(n squared).", []),
+    ("It compares the target with the middle element.", []),
+])
+def test_the_subject_whose_article_is_looked_up(claim, names):
+    import verification
+    assert verification.subject_names(claim) == names
+
+
+def test_the_subjects_article_reaches_the_verifier():
+    import verification
+
+    class LeadOnlyNLI:
+        """Entails the claim only from the article's opening."""
+        model_name, device, loaded = "fake-nli", "cpu", True
+
+        def is_installed(self):
+            return True
+
+        def predict(self, pairs):
+            return [{"entailment": 0.95, "neutral": 0.04, "contradiction": 0.01} if "Guido" in p
+                    else {"entailment": 0.02, "neutral": 0.96, "contradiction": 0.02} for p, _ in pairs]
+
+    lead = {"chunk_id": "lead", "doc_id": "py", "title": "Python (programming language)", "heading": "",
+            "text": "Python is a programming language. It was made by Guido van Rossum in 1991.",
+            "source_label": "Simple English Wikipedia", "origin": "wikipedia", "url": "", "license": ""}
+    asked = []
+
+    def title_search(name, query, k=3):
+        asked.append(name)
+        return [lead] if name == "Python" else []
+
+    data = {"claims": [{"id": "c1", "text": "Python was created by Guido van Rossum in 1991.", "signals": {}}]}
+    verification.verify_claims(data, [], LeadOnlyNLI(), search=lambda q, k=5, min_coverage=None: [],
+                               title_search=title_search)
+    assert asked == ["Python"] and data["claims"][0]["status"] == "SUPPORTED"
+
+
+def test_a_story_based_answer_without_a_story_is_revised():
+    import prompts
+    understanding = {"intent": "definition"}
+    plain = "Recursion is when a function calls itself. " * 30
+    problems = prompts.unmet_requirements(plain, understanding, {"level": "beginner", "style": "story-based"})
+    assert any("no story" in p for p in problems)
+    told = "### A Quick Story\nMaya stacked boxes...\n\n" + plain
+    assert not any("no story" in p for p in prompts.unmet_requirements(
+        told, understanding, {"level": "beginner", "style": "story-based"}))
+    # other styles are not asked for a story
+    assert not any("no story" in p for p in prompts.unmet_requirements(
+        plain, understanding, {"level": "beginner", "style": "simple"}))
+
+
 # ------------------------------------------------------------
 # THE WEB APP UNDER FASTAPI
 # ------------------------------------------------------------

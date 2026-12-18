@@ -458,11 +458,23 @@ def unmet_requirements(text, understanding, preferences, floor=0):
             "code block with the language name."
         )
 
+    # Measured with qwen2.5:3b (tools/check_personalization.py): a story-based
+    # answer opened with the same definition as the simple one, no story.
+    if preferences.get("style") == "story-based" and not STORY_SECTION.search(text):
+        problems.append(
+            "The answer has no story. Start it with the heading \"### A Quick Story\" "
+            "and a short scenario of 2-4 sentences that sets up the problem the concept "
+            "solves, then keep the explanation."
+        )
+
     framing = framing_problem(text, preferences)
     if framing:
         problems.append(framing)
 
     return problems
+
+
+STORY_SECTION = re.compile(r"^#{2,4}\s*(a\s+)?(quick\s+)?story\b", re.IGNORECASE | re.MULTILINE)
 
 
 # Measured with qwen2.5:3b and a Sports & Fitness interest: "Core Concepts
