@@ -100,20 +100,36 @@ def _looks_like_claim(sentence):
 # SUSPICIOUS CLAIM DETECTION
 # ============================================================
 
+QUESTION_START = re.compile(
+    r"^(is|are|was|were|do|does|did|can|could|will|would|should|shall|may|might|has|have|had|"
+    r"what|why|how|when|where|which|who|whom|whose)\b", re.IGNORECASE)
+
+
+def _is_question(sentence):
+    """A question asks rather than asserts ("Is recursion always faster?").
+    A statement with a tag ("Recursion is always faster, right?") still asserts."""
+    sentence = sentence.strip()
+    return sentence.endswith("?") and bool(QUESTION_START.match(sentence))
+
+
 def _contains_strong_certainty(sentence):
 
+    # (bare "completely"/"perfectly" were dropped: "completely different"
+    # is not a claim of certainty; their certain uses are listed)
     certainty_patterns = [
         r"\balways\b",
         r"\bnever\b",
         r"\bdefinitely\b",
         r"\bcertainly\b",
         r"\bguaranteed\b",
-        r"\b100\s*%\b",
+        r"\b100\s*%",
         r"\bproven\b",
-        r"\bcompletely\b",
-        r"\bperfectly\b",
+        r"\b(completely|perfectly|totally|absolutely) (safe|accurate|reliable|correct|true|secure)\b",
+        r"\bwithout (a|any) doubt\b",
+        r"\bno doubt\b",
         r"\bimpossible to fail\b",
         r"\bwithout any risk\b",
+        r"\bzero risk\b",
         r"\bwithout exception\b"
     ]
 
@@ -128,13 +144,13 @@ def _contains_strong_certainty(sentence):
 def _contains_authority_claim(sentence):
 
     authority_patterns = [
-        r"studies show",
-        r"research proves",
-        r"experts say",
-        r"scientists agree",
-        r"according to research",
-        r"according to experts",
-        r"research shows"
+        r"\b(studies|research|experts?|scientists?|researchers|doctors|professors|specialists)"
+        r"\s+(have\s+|has\s+)?(show|shows|showed|shown|prove|proves|proved|proven|say|says|said|agree|agrees|"
+        r"agreed|confirm|confirms|confirmed|found|recommend|recommends|believe|believes)\b",
+        r"\baccording to (research|experts?|scientists?|studies|researchers)\b",
+        r"\beveryone knows\b",
+        r"\bit is (a )?(well[- ]known|proven|scientific) fact\b",
+        r"\bscience (says|proves|has proven)\b"
     ]
 
     sentence_lower = sentence.lower()
@@ -197,16 +213,16 @@ def analyze_input_claim(question, topic=None):
     if not sentences:
         sentences = [question]
 
+    # questions ask rather than claim: only statements are screened
     claims = [
         sentence
         for sentence in sentences
-        if _looks_like_claim(sentence)
-        or _contains_strong_certainty(sentence)
-        or _contains_absolute_performance_claim(sentence)
+        if not _is_question(sentence)
+        and (_looks_like_claim(sentence)
+             or _contains_strong_certainty(sentence)
+             or _contains_absolute_performance_claim(sentence)
+             or _contains_authority_claim(sentence))
     ]
-
-    if not claims:
-        claims = [question]
 
     issues = []
 
@@ -226,7 +242,7 @@ def analyze_input_claim(question, topic=None):
         claim
         for claim in claims
         if re.search(
-            r"\b\d+(?:\.\d+)?\s*%\b",
+            r"\b\d+(?:\.\d+)?\s*%",       # no \b after "%": "100% sure" has none
             claim
         )
     ]

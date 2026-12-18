@@ -120,5 +120,12 @@ if real:
     nexora.warm_up_models()
 
 # NEXORA_TEST_PORT lets two test runs use different ports (default 5001).
-nexora.app.run(host="127.0.0.1", port=int(os.environ.get("NEXORA_TEST_PORT", "5001")),
-               debug=False, threaded=True)
+# NEXORA_TEST_SERVER=fastapi serves the same (faked) app through the FastAPI
+# server (backend/fastapi_app.py, uvicorn) instead of Flask's own.
+port = int(os.environ.get("NEXORA_TEST_PORT", "5001"))
+if os.environ.get("NEXORA_TEST_SERVER") == "fastapi":
+    import uvicorn  # noqa: E402
+    import fastapi_app  # noqa: E402
+    uvicorn.run(fastapi_app.api, host="127.0.0.1", port=port, log_level="warning")
+else:
+    nexora.app.run(host="127.0.0.1", port=port, debug=False, threaded=True)

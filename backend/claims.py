@@ -89,6 +89,15 @@ PREDICTION = re.compile(
     re.IGNORECASE
 )
 
+# A short exclamation that points at what was just shown ("That's recursion
+# in action!") remarks on it and states nothing to check; a factual
+# sentence that merely ends in "!" is still a claim.
+EXCLAMATION = re.compile(
+    r"^(and\s+)?(that's|that is|this is|there you (go|have it)|here it is|voila|ta-da)\b[^.?]*!\s*$",
+    re.IGNORECASE
+)
+EXCLAMATION_MAX_WORDS = 8
+
 EVALUATIVE = re.compile(
     r"\b(amazing|fascinating|beautiful|exciting|cool|awesome|fun|wonderful)\b",
     re.IGNORECASE
@@ -336,6 +345,9 @@ def skip_reason(sentence, section):
 
     if EVALUATIVE.search(sentence) or OPINION.search(sentence):
         return "opinion"
+
+    if len(words) <= EXCLAMATION_MAX_WORDS and EXCLAMATION.search(sentence.strip()):
+        return "exclamation"
 
     if STATED_UNCERTAINTY.search(sentence):
         return "stated uncertainty"

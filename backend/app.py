@@ -537,6 +537,11 @@ class RequestError(ValueError):
     pass
 
 
+# the longest course lesson question is ~230 characters; a question goes into
+# the model's prompt, so a megabyte of "question" is refused
+MAX_TOPIC_CHARS = 2000
+
+
 def read_request():
     """
     Returns (topic, raw_preferences, data) from the JSON body.
@@ -558,6 +563,9 @@ def read_request():
         raise RequestError(
             "Please enter a question or topic."
         )
+
+    if len(topic) > MAX_TOPIC_CHARS:
+        raise RequestError(f"The question is limited to {MAX_TOPIC_CHARS} characters.")
 
     preferences = data.get("preferences")
 

@@ -200,6 +200,30 @@ def claim_subject(claim_text):
     return None
 
 
+def consistency_subject(claim_text):
+    """
+    What a claim is about, for comparing two claims of one answer, or None
+    when that is unknown. A leading label names it ("Underfitting: The model
+    is too simple ..." is about underfitting): with claim_subject alone, the
+    label is dropped and "Overfitting: The model ..." and "Underfitting: The
+    model ..." were both about "model" and judged to contradict each other.
+    A claim opening with an unresolved pronoun ("This happens when ...")
+    does not say what it is about.
+    """
+
+    text = claim_text.strip()
+    if UNRESOLVED_REFERENCE.match(text):
+        return None
+    label = LEADING_LABEL.match(text)
+    if label and len(label.group(0).split()) <= 4:
+        stems = tuple(simple_stem(t) for t in tokenize(label.group(0))
+                      if t not in STOPWORDS and (len(t) > 2 or t.isdigit()))
+        if stems:
+            return stems
+    subject = claim_subject(text)
+    return (subject,) if subject else None
+
+
 def select_premises(claim_text, passages, referent=None):
     """
     Returns [(premise, passage, overlap, names_subject)] for the windows
@@ -654,7 +678,7 @@ def check_consistency(claims, nli):
         return []
 
     stems = [_stems(c["text"]) for c in claims]
-    subjects = [claim_subject(c["text"]) for c in claims]
+    subjects = [consistency_subject(c["text"]) for c in claims]
     candidates = []
 
     for i in range(len(claims)):

@@ -140,8 +140,13 @@ python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-artic
 
 ## Run
 
-```bash
-python backend/app.py
+Either server serves the whole app. The FastAPI one adds the typed,
+documented API (see [FastAPI server](#fastapi-server)):
+
+```powershell
+# PowerShell, in D:\AI-Personalized-Content (the venv activated or not)
+.\.venv\Scripts\python.exe backend\fastapi_app.py     # FastAPI:  http://127.0.0.1:8000  (API docs: /docs)
+.\.venv\Scripts\python.exe backend\app.py             # Flask:    http://127.0.0.1:5000
 ```
 
 Optional, for the PS4 demo: synthetic learners and four personas
@@ -212,6 +217,8 @@ Environment variables, all optional:
 | Variable | Default | |
 |---|---|---|
 | `NEXORA_HOST` | `127.0.0.1` | address to listen on (`0.0.0.0` to serve a network; port 5000) |
+| `NEXORA_FASTAPI_PORT` | `8000` | port of the FastAPI server (`backend/fastapi_app.py`) |
+| `NEXORA_CORS_ORIGINS` | the local addresses | browser origins allowed to call the FastAPI endpoints cross-origin (comma-separated) |
 | `NEXORA_PUBLIC_URL` | the address the page was opened on | the address other people use, printed on certificates for verification |
 | `NEXORA_HTTPS` | `0` | `1` behind HTTPS: session cookies are sent over HTTPS only |
 | `NEXORA_SECRET_KEY` | a random key in `data/secret.key`, created once | signs the session cookie; set the same value on every server of one installation |
@@ -312,6 +319,84 @@ sidebar; every page shows the same answer.
 
 Answers take about 30-60 s end to end on a laptop GPU; the answer starts
 appearing after a few seconds and the checks finish while it is read.
+
+## FastAPI server
+
+`backend/fastapi_app.py` is one server for everything: typed endpoints with
+request/response models, validation, consistent errors and OpenAPI
+documentation, and the web app (`backend/app.py`) mounted under it, so the
+pages, streamed answers, accounts and courses work exactly as with Flask.
+The typed endpoints run the same code as the web app (its views, called
+in-process with the request's session cookie and address), so the pipeline
+exists once.
+
+| Method | Path | What it does |
+|---|---|---|
+| GET | `/health` | the model, verifier and knowledge base: ready or not |
+| POST | `/generate` | a personalised answer at three levels, verified, with its reliability |
+| POST | `/adapt` | the same with a one-click change (`simpler`, `practical`, `story`, `visual`) |
+| POST | `/analyze/input` | a learner's statement on its own: wording signals + evidence check |
+| POST | `/analyze/content` | any answer text: claims checked, verdict, flagged spans |
+| GET | `/docs`, `/redoc`, `/openapi.json` | the API, documented and testable in the browser |
+| | everything else | the web app (`/`, `/generate/stream`, `/api/v1/...`, accounts, ...) |
+
+Example (PowerShell):
+
+```powershell
+$body = @{ topic = "Java recursion is 100% guaranteed to be faster than loops and can never cause memory problems."
+           preferences = @{ level = "beginner"; style = "simple"; interests = @() } } | ConvertTo-Json
+Invoke-RestMethod -Uri http://127.0.0.1:8000/generate -Method Post -ContentType "application/json" -Body $body
+```
+
+The answer keeps the **learner's input** apart from the **answer's own
+reliability**:
+
+```jsonc
+{
+  "status": "success",
+  "topic": "Java recursion is 100% guaranteed ...",
+  "preferences": {"level": "beginner", "style": "simple", "interests": []},
+  "input_claim_analysis": {                 // the learner's statement
+    "claim_detected": true, "risk": "MEDIUM",
+    "issues": ["1 input claim(s) use unusually strong certainty.",
+               "1 input claim(s) make absolute performance claims.",
+               "1 input claim(s) contain numerical information requiring verification."],
+    "evidence_check": {"status": "CONTRADICTED", "evidence": {"text": "Recursion is not always faster than iteration. ..."}}
+  },
+  "reliability_score": 90, "risk_level": "LOW",   // the answer, from its own verified claims
+  "selected_level": "beginner",
+  "variants": {"beginner": {"content": {"content": "Verdict: Inaccurate. ..."}, "claims": {...}, "reliability": {...}},
+               "intermediate": {...}, "advanced": {...}},
+  "interaction_id": "..."
+}
+```
+
+Invalid requests get **422** with the same shape as every other error:
+
+```json
+{"status": "error", "message": "topic: enter a question or topic",
+ "errors": [{"field": "topic", "message": "Value error, enter a question or topic"}]}
+```
+
+Status codes: 200 success · 422 invalid request · 429 too many answers being
+written for this learner/address · 503 local model or verifier unavailable ·
+500 unexpected (the message never shows internal details).
+
+Wording signals in `input_claim_analysis` and `/analyze/input` are a
+**screening** ("strong certainty detected"), not a fact check. Whether a
+claim is true is decided by the evidence check: the NLI verifier against the
+knowledge base, which reports supported, contradicted, uncertain or not
+verifiable.
+
+CORS: the app is served by the same server, so it needs none. Browsers on
+`http://127.0.0.1:8000`, `localhost:8000` and the Flask ports may call the
+API cross-origin with credentials; in production set `NEXORA_CORS_ORIGINS`
+to the site's own `https://` address (comma-separated).
+
+Tests: `tests/test_phase39_fastapi.py` (unit, no model server needed) and
+`python tools/check_fastapi.py` (the final-round Tests 1-7 with the real
+models, results in `evaluation/fastapi_checks.md`). The browser tests run
+through it with `NEXORA_TEST_SERVER=fastapi`.
 
 ## API v1
 

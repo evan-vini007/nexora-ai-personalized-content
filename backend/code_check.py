@@ -266,19 +266,28 @@ def _java_sources(code):
     return [as_members, as_statements] if JAVA_METHOD.search(body) else [as_statements, as_members]
 
 
-def _javac(javac, folder, source, offset):
+def _javac(javac, folder, source, offset, earlier=()):
+    """earlier: sources of the answer's earlier Java blocks, compiled with this one."""
     name = _java_class_name(source)
     path = os.path.join(folder, f"{name}.java")
     with open(path, "w", encoding="utf-8") as handle:
         handle.write(source)
+    paths = [path]
+    for other in earlier:
+        other_path = os.path.join(folder, f"{_java_class_name(other)}.java")
+        if other_path not in paths:
+            with open(other_path, "w", encoding="utf-8") as handle:
+                handle.write(other)
+            paths.append(other_path)
 
-    code_, out, err, seconds = _run([javac, "-d", folder, path], folder, COMPILE_TIMEOUT_SECONDS)
+    code_, out, err, seconds = _run([javac, "-d", folder, *paths], folder, COMPILE_TIMEOUT_SECONDS)
     lines = (err or out).strip().splitlines()
     detail = _strip_path(lines[0], offset)[:200] if lines else "javac failed"
     return code_ == 0, detail, seconds, err
 
 
-def _check_java(code, folder, execute):
+def _check_java(code, folder, execute, earlier=()):
+    """earlier: the answer's earlier Java blocks that compiled as programs."""
 
     result = {"syntax": None, "compiled": None, "executed": None}
     javac = shutil.which("javac")
@@ -297,15 +306,26 @@ def _check_java(code, folder, execute):
             break
         first_error = first_error or (detail, err)
 
+    # A block using a class from an earlier block of the same answer ("class
+    # Football extends Sport" after the block defining Sport) compiles with it.
+    with_earlier = False
+    if not ok and earlier and "cannot find symbol" in (first_error[1] or ""):
+        label, source, offset = attempts[0]
+        ok, detail, seconds, err = _javac(javac, folder, source, offset, earlier)
+        with_earlier = ok
+
     if not ok:
         detail, err = first_error
 
     wrapped = label != "program"
     result["compiled"] = {
         "ok": ok, "seconds": seconds,
-        "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")) if ok else detail,
+        "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")
+                   + (", together with the classes of the earlier code blocks" if with_earlier else "")
+                   ) if ok else detail,
         "wrapped": wrapped if ok else None,
     }
+    result["program"] = source if ok and not wrapped else None
     result["syntax"] = {"ok": ok or "error:" not in (err or ""), "detail": result["compiled"]["detail"]}
 
     if not ok or not execute:
@@ -523,6 +543,7 @@ def check_code(markdown, execute=True):
     """
 
     results = []
+    java_programs = []          # earlier Java blocks that compiled as programs
 
     for index, (tag, code) in enumerate(CODE_FENCE.findall(markdown or "")):
         language = LANGUAGES.get(tag.lower())
@@ -535,7 +556,13 @@ def check_code(markdown, execute=True):
         folder = tempfile.mkdtemp(prefix="nexora-code-")
 
         try:
-            checked = CHECKERS[language](code, folder, execute and reason is None)
+            if language == "java":
+                checked = _check_java(code, folder, execute and reason is None, earlier=tuple(java_programs))
+                program = checked.pop("program", None)
+                if program:
+                    java_programs.append(program)
+            else:
+                checked = CHECKERS[language](code, folder, execute and reason is None)
         finally:
             shutil.rmtree(folder, ignore_errors=True)
 
@@ -550,6 +577,8 @@ def check_code(markdown, execute=True):
 
 
 MISSING_MODULE = re.compile(r"ModuleNotFoundError: No module named '([\w.]+)'")
+MISSING_FILE = re.compile(r"(?:FileNotFoundError|NoSuchFileException|ENOENT)\b.*?['\"]([^'\"]+)['\"]")
+GUARD_REFUSED = "not allowed in a checked example"            # code_guard.py's PermissionError
 
 
 def _summarise(block):
@@ -575,6 +604,17 @@ def _summarise(block):
         block.update(status="not_run",
                      summary=f"{label} code parses; it could not be run here because it needs "
                              f"'{module}', which is not installed.")
+    elif executed and executed.get("ok") is False and MISSING_FILE.search(executed.get("error") or ""):
+        # an example that loads its data ("customer_reviews.csv") is not wrong
+        # because the file is not in the empty folder it runs in
+        name = MISSING_FILE.search(executed["error"]).group(1)
+        block.update(status="not_run",
+                     summary=f"{label} code {'compiles' if compiled else 'parses'}; it could not be run here "
+                             f"because it reads '{name}', a file the example does not include.")
+    elif executed and executed.get("ok") is False and GUARD_REFUSED in (executed.get("error") or ""):
+        block.update(status="not_run",
+                     summary=f"{label} code parses; it was stopped because it uses something a checked "
+                             f"example may not ({executed['error'].split(GUARD_REFUSED)[-1].strip(': ')}).")
     elif executed and executed.get("ok") is False:
         why = executed.get("error") or f"exit code {executed.get('exit_code')}"
         started = "compiled" if block["language"] == "java" else "parsed"
