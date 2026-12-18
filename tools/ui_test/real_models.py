@@ -60,7 +60,11 @@ async def main():
         await nav(page, "ask")
         await page.wait_for("document.getElementById('answerBody').innerText.length > 40", timeout=180)
         check("real: answer streams in on the answer page", True)
-        await page.wait_for("!document.getElementById('generateBtn').disabled", timeout=400)
+        # every level with the real model: 241 s for this question on a 4 GB GPU
+        # (measured over HTTP), more with a browser and the server competing for memory
+        started = time.time()
+        await page.wait_for("!document.getElementById('generateBtn').disabled", timeout=900)
+        print(f"   first answer, all levels: {time.time() - started:.0f} s after it began streaming", flush=True)
         first = await current_id(page)
         check("real: answer complete, saved and selected", bool(first) and api("/history")["total"] == 1)
         await page.screenshot(os.path.join(SHOTS, "21-real-ask.png"))

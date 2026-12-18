@@ -160,6 +160,7 @@ dates; more curated notes for course topics.
 | FastAPI integration | ✅ | `tests/test_phase39_fastapi.py`; all 22 browser test files pass through FastAPI (`NEXORA_TEST_SERVER=fastapi`) |
 | Frontend operational | ✅ | `tools/ui_test/final_round_scenarios.py` 25/25 through FastAPI: normal question, misleading claim and its separate warning, unsupported topic, empty input, levels, styles, interests, backend down, invalid request, double-click, reliability display |
 | Real-model API checks | ✅ 25/26 | `tools/check_fastapi.py` (`evaluation/fastapi_checks.md`); the failure is the Python/Gosling claim above |
+| Real-model interface through FastAPI | ✅ 13/13 | `NEXORA_TEST_SERVER=fastapi python tools/ui_test/real_models.py`: streaming, claims, score on the page = saved score, an old answer opened while a new one is written, its "ready" notice, maths checks, no JavaScript errors (first answer at three levels: 466 s with the test browser running; 241 s alone over HTTP) |
 | Hallucination detection accuracy | ✅ | PS2 v1 recall 0.93, v2 0.958, false-positive rate 0; verification dev 36/38, holdout 32/40 acceptable |
 | Personalization measured | ✅ (with limits) | `evaluation/personalization_checks.md` |
 | API documentation | ✅ | http://127.0.0.1:8000/docs |
