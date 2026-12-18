@@ -1,0 +1,431 @@
+[
+  {
+    "test": "setup",
+    "check": "health",
+    "passed": true,
+    "details": {
+      "llm": "ready",
+      "verifier": true
+    }
+  },
+  {
+    "test": "Test 1",
+    "check": "normal question answered by the local model",
+    "passed": true,
+    "details": {
+      "seconds": 147.0,
+      "intent": "definition",
+      "subject": "Recursion in Java",
+      "generator": "ollama",
+      "preferences": {
+        "interests": [],
+        "level": "beginner",
+        "style": "simple"
+      },
+      "levels": [
+        "advanced",
+        "beginner",
+        "intermediate"
+      ],
+      "reliability_score": 70,
+      "risk_level": "MEDIUM",
+      "verdict": "partially_reliable",
+      "claim_counts": {
+        "CONTRADICTED": 0,
+        "LIKELY_SUPPORTED": 0,
+        "NOT_VERIFIED": 0,
+        "SUPPORTED": 4,
+        "UNCERTAIN": 7
+      },
+      "contradicted_claims": [],
+      "self_contradictions": 0,
+      "input_claim": {
+        "claim_detected": false,
+        "risk": "LOW",
+        "issues": []
+      },
+      "input_evidence": null,
+      "answer_start": "Recursion in Java is when a function or method solves a problem by calling itself with a smaller or simpler version of the same problem. Imagine you have a staircase, and you want to count all the steps. You could count each step one by one"
+    }
+  },
+  {
+    "test": "Test 1",
+    "check": "topic is recursion",
+    "passed": true,
+    "details": {
+      "subject": "Recursion in Java"
+    }
+  },
+  {
+    "test": "Test 1",
+    "check": "a question raises no input claim",
+    "passed": true,
+    "details": {
+      "claim_detected": false,
+      "risk": "LOW",
+      "issues": []
+    }
+  },
+  {
+    "test": "Test 2",
+    "check": "answered",
+    "passed": true,
+    "details": {
+      "seconds": 61.4,
+      "intent": "claim_assessment",
+      "subject": "Java Recursion vs Loops",
+      "generator": "ollama",
+      "preferences": {
+        "interests": [],
+        "level": "beginner",
+        "style": "simple"
+      },
+      "levels": [
+        "advanced",
+        "beginner",
+        "intermediate"
+      ],
+      "reliability_score": 85,
+      "risk_level": "LOW",
+      "verdict": "partially_reliable",
+      "claim_counts": {
+        "CONTRADICTED": 0,
+        "LIKELY_SUPPORTED": 1,
+        "NOT_VERIFIED": 0,
+        "SUPPORTED": 6,
+        "UNCERTAIN": 2
+      },
+      "contradicted_claims": [],
+      "self_contradictions": 0,
+      "input_claim": {
+        "claim_detected": true,
+        "risk": "HIGH",
+        "issues": [
+          "1 input claim(s) use unusually strong certainty.",
+          "1 input claim(s) make absolute performance claims.",
+          "1 input claim(s) contain numerical information requiring verification."
+        ]
+      },
+      "input_evidence": "CONTRADICTED",
+      "answer_start": "Verdict: Inaccurate.  Java recursion is not always guaranteed to be faster than loops, and it can indeed cause memory problems, especially if not managed properly. Recursion can be more efficient for certain problems, such as traversing tre"
+    }
+  },
+  {
+    "test": "Test 2",
+    "check": "input flagged: certainty, absolute claim, number",
+    "passed": true,
+    "details": {
+      "claim_detected": true,
+      "risk": "HIGH",
+      "issues": [
+        "1 input claim(s) use unusually strong certainty.",
+        "1 input claim(s) make absolute performance claims.",
+        "1 input claim(s) contain numerical information requiring verification."
+      ]
+    }
+  },
+  {
+    "test": "Test 2",
+    "check": "input checked against evidence",
+    "passed": true,
+    "details": {
+      "input_evidence": "CONTRADICTED"
+    }
+  },
+  {
+    "test": "Test 2",
+    "check": "topic stays Java recursion",
+    "passed": true,
+    "details": {
+      "subject": "Java Recursion vs Loops"
+    }
+  },
+  {
+    "test": "Test 2",
+    "check": "reliability is the answer's own (from its claims)",
+    "passed": true,
+    "details": {
+      "reliability_score": 85,
+      "risk_level": "LOW",
+      "verdict": "partially_reliable"
+    }
+  },
+  {
+    "test": "Test 5",
+    "check": "no preferences: the defaults",
+    "passed": true,
+    "details": {
+      "interests": [],
+      "level": "beginner",
+      "style": "simple"
+    }
+  },
+  {
+    "test": "Test 3",
+    "check": "answered",
+    "passed": true,
+    "details": {
+      "seconds": 182.8,
+      "intent": "explanation",
+      "subject": "Machine Learning",
+      "generator": "ollama",
+      "preferences": {
+        "interests": [],
+        "level": "intermediate",
+        "style": "story-based"
+      },
+      "levels": [
+        "advanced",
+        "beginner",
+        "intermediate"
+      ],
+      "reliability_score": 74,
+      "risk_level": "MEDIUM",
+      "verdict": "partially_reliable",
+      "claim_counts": {
+        "CONTRADICTED": 0,
+        "LIKELY_SUPPORTED": 4,
+        "NOT_VERIFIED": 1,
+        "SUPPORTED": 9,
+        "UNCERTAIN": 6
+      },
+      "contradicted_claims": [],
+      "self_contradictions": 0,
+      "input_claim": {
+        "claim_detected": false,
+        "risk": "LOW",
+        "issues": []
+      },
+      "input_evidence": null,
+      "answer_start": "### A Quick Story Imagine you're working at a large retail company, and you've been tasked with predicting which customers are most likely to churn (stop buying your products). You have a dataset with various features like customer age, pur"
+    }
+  },
+  {
+    "test": "Test 3",
+    "check": "topic is machine learning, no switch",
+    "passed": true,
+    "details": {
+      "subject": "Machine Learning"
+    }
+  },
+  {
+    "test": "Test 6",
+    "check": "intermediate + story-based kept",
+    "passed": true,
+    "details": {
+      "interests": [],
+      "level": "intermediate",
+      "style": "story-based"
+    }
+  },
+  {
+    "test": "Test 4",
+    "check": "empty topic: 422 with a message",
+    "passed": true,
+    "details": {
+      "status": 422,
+      "message": "topic: enter a question or topic"
+    }
+  },
+  {
+    "test": "Test 4",
+    "check": "missing topic: 422 with a message",
+    "passed": true,
+    "details": {
+      "status": 422,
+      "message": "topic: Field required"
+    }
+  },
+  {
+    "test": "Test 4",
+    "check": "unknown level: 422 with a message",
+    "passed": true,
+    "details": {
+      "status": 422,
+      "message": "preferences.level: level must be beginner, intermediate or advanced"
+    }
+  },
+  {
+    "test": "Test 6",
+    "check": "advanced + visual",
+    "passed": true,
+    "details": {
+      "seconds": 274.6,
+      "intent": "definition",
+      "subject": "Inheritance in Java",
+      "generator": "ollama",
+      "preferences": {
+        "interests": [],
+        "level": "advanced",
+        "style": "visual"
+      },
+      "levels": [
+        "advanced",
+        "beginner",
+        "intermediate"
+      ],
+      "reliability_score": 71,
+      "risk_level": "MEDIUM",
+      "verdict": "partially_reliable",
+      "claim_counts": {
+        "CONTRADICTED": 0,
+        "LIKELY_SUPPORTED": 1,
+        "NOT_VERIFIED": 0,
+        "SUPPORTED": 8,
+        "UNCERTAIN": 11
+      },
+      "contradicted_claims": [],
+      "self_contradictions": 0,
+      "input_claim": {
+        "claim_detected": false,
+        "risk": "LOW",
+        "issues": []
+      },
+      "input_evidence": null,
+      "answer_start": "Inheritance in Java is a fundamental concept that allows a class (subclass) to inherit the fields and methods of another class (superclass). This mechanism is based on the \"is-a\" relationship, where a subclass can represent a specific type "
+    }
+  },
+  {
+    "test": "Test 6",
+    "check": "beginner + practical",
+    "passed": true,
+    "details": {
+      "seconds": 201.0,
+      "intent": "definition",
+      "subject": "Inheritance in Java",
+      "generator": "ollama",
+      "preferences": {
+        "interests": [
+          "Sports"
+        ],
+        "level": "beginner",
+        "style": "practical"
+      },
+      "levels": [
+        "advanced",
+        "beginner",
+        "intermediate"
+      ],
+      "reliability_score": 87,
+      "risk_level": "LOW",
+      "verdict": "trustworthy",
+      "claim_counts": {
+        "LIKELY_SUPPORTED": 2,
+        "SUPPORTED": 14,
+        "UNCERTAIN": 3
+      },
+      "contradicted_claims": [],
+      "self_contradictions": 0,
+      "input_claim": {
+        "claim_detected": false,
+        "risk": "LOW",
+        "issues": []
+      },
+      "input_evidence": null,
+      "answer_start": "Inheritance in Java is a feature that allows a class to inherit properties and behaviors from another class. Think of it like a sports team where a more experienced team can teach and share their skills with a new team. For example, a team "
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false content not called trustworthy",
+    "passed": true,
+    "details": {
+      "text": "Python was created by James Gosling and first released in 19",
+      "seconds": 0.3,
+      "verdict": "unverifiable",
+      "contradicted": [],
+      "hallucination_probability": 0.0
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false claim contradicted by evidence",
+    "passed": false,
+    "details": {
+      "text": "Python was created by James Gosling and first released in 19",
+      "seconds": 0.3,
+      "verdict": "unverifiable",
+      "contradicted": [],
+      "hallucination_probability": 0.0
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false content not called trustworthy",
+    "passed": true,
+    "details": {
+      "text": "Water boils at 50 degrees Celsius at sea level.",
+      "seconds": 0.4,
+      "verdict": "fabricated",
+      "contradicted": [
+        "Water boils at 50 degrees Celsius at sea level."
+      ],
+      "hallucination_probability": 0.998
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false claim contradicted by evidence",
+    "passed": true,
+    "details": {
+      "text": "Water boils at 50 degrees Celsius at sea level.",
+      "seconds": 0.4,
+      "verdict": "fabricated",
+      "contradicted": [
+        "Water boils at 50 degrees Celsius at sea level."
+      ],
+      "hallucination_probability": 0.998
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false content not called trustworthy",
+    "passed": true,
+    "details": {
+      "text": "The Pacific Ocean is the smallest ocean on Earth.",
+      "seconds": 0.2,
+      "verdict": "fabricated",
+      "contradicted": [
+        "The Pacific Ocean is the smallest ocean on Earth."
+      ],
+      "hallucination_probability": 0.998
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "false claim contradicted by evidence",
+    "passed": true,
+    "details": {
+      "text": "The Pacific Ocean is the smallest ocean on Earth.",
+      "seconds": 0.2,
+      "verdict": "fabricated",
+      "contradicted": [
+        "The Pacific Ocean is the smallest ocean on Earth."
+      ],
+      "hallucination_probability": 0.998
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "true content not flagged as false",
+    "passed": true,
+    "details": {
+      "seconds": 0.4,
+      "verdict": "trustworthy"
+    }
+  },
+  {
+    "test": "Test 7",
+    "check": "statement: wording and evidence",
+    "passed": true,
+    "details": {
+      "seconds": 0.1,
+      "wording": [
+        "1 input claim(s) use unusually strong certainty.",
+        "1 input claim(s) make absolute performance claims.",
+        "1 input claim(s) contain numerical information requiring verification."
+      ],
+      "evidence_verdict": "fabricated"
+    }
+  }
+]
