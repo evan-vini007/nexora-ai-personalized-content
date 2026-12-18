@@ -1,0 +1,99 @@
+{
+  "id": "ui-ux-design",
+  "order": 6,
+  "title": "UI/UX Design",
+  "category": "Design",
+  "level": "beginner",
+  "summary": "Learn how to research users, structure information, wireframe, design visually, prototype, test usability and design for accessibility.",
+  "description": "User experience design starts with the people who will use a product. This course moves through the design process: design fundamentals, user research, personas and journeys, information architecture, wireframes, visual design, prototyping, usability testing and accessibility, ending with a portfolio case study.",
+  "objectives": [
+    "Apply core visual and interaction design principles",
+    "Plan and run basic user research",
+    "Turn research into personas and user journeys",
+    "Structure content and navigation",
+    "Create wireframes, visual designs and prototypes",
+    "Test designs with users and make them accessible"
+  ],
+  "prerequisites": {"courses": [], "knowledge": []},
+  "tags": ["design", "ux", "ui"],
+  "modules": [
+    {"id": "fundamentals", "title": "Design Fundamentals", "summary": "What UI and UX are.", "requires": [],
+     "lessons": [
+       {"id": "ui-vs-ux", "title": "UI, UX and the design process", "minutes": 20, "topics": ["ux", "ui"],
+        "objectives": ["Distinguish UI and UX", "Describe a human-centred design process"]},
+       {"id": "principles", "title": "Hierarchy, contrast, alignment and consistency", "minutes": 25, "topics": ["design principles"],
+        "objectives": ["Apply visual hierarchy", "Recognise inconsistent design"]},
+       {"id": "usability-heuristics", "title": "Usability heuristics", "minutes": 25, "topics": ["usability heuristics"],
+        "objectives": ["Name common usability heuristics", "Evaluate an interface against them"]}
+     ]},
+    {"id": "research", "title": "User Research", "summary": "Learning about users.", "requires": ["fundamentals"],
+     "lessons": [
+       {"id": "research-methods", "title": "Qualitative and quantitative research", "minutes": 25, "topics": ["user research"],
+        "objectives": ["Compare interviews, surveys and analytics", "Choose a method for a question"]},
+       {"id": "interviews", "title": "Planning and running user interviews", "minutes": 25, "topics": ["user interviews"],
+        "objectives": ["Write unbiased interview questions", "Synthesise findings into themes"]}
+     ]},
+    {"id": "personas", "title": "Personas and User Journeys", "summary": "Representing users and their experience.", "requires": ["research"],
+     "lessons": [
+       {"id": "personas", "title": "Building personas from research", "minutes": 25, "topics": ["personas"],
+        "objectives": ["Create a persona grounded in research", "Avoid assumption-based personas"]},
+       {"id": "journey-maps", "title": "User journey maps", "minutes": 25, "topics": ["journey mapping"],
+        "objectives": ["Map stages, actions and emotions", "Find pain points and opportunities"]}
+     ]},
+    {"id": "information-architecture", "title": "Information Architecture", "summary": "Organising content.", "requires": ["personas"],
+     "lessons": [
+       {"id": "ia-basics", "title": "Organising content and navigation", "minutes": 25, "topics": ["information architecture"],
+        "objectives": ["Group and label content", "Design a navigation structure"]},
+       {"id": "card-sorting", "title": "Card sorting and sitemaps", "minutes": 25, "topics": ["card sorting", "sitemaps"],
+        "objectives": ["Run an open or closed card sort", "Draw a sitemap"]}
+     ]},
+    {"id": "wireframing", "title": "Wireframing", "summary": "Low-fidelity layouts.", "requires": ["information-architecture"],
+     "lessons": [
+       {"id": "wireframes", "title": "Low- and mid-fidelity wireframes", "minutes": 25, "topics": ["wireframing"],
+        "objectives": ["Sketch layouts quickly", "Decide what a wireframe should and should not show"]},
+       {"id": "layout-patterns", "title": "Layout grids and common UI patterns", "minutes": 25, "topics": ["layout", "ui patterns"],
+        "objectives": ["Use a layout grid", "Reuse familiar interface patterns"]}
+     ]},
+    {"id": "visual-design", "title": "Visual Design", "summary": "Type, colour and components.", "requires": ["wireframing"],
+     "lessons": [
+       {"id": "typography-colour", "title": "Typography and colour", "minutes": 30, "topics": ["typography", "colour"],
+        "objectives": ["Choose readable type scales", "Build a colour palette with enough contrast"]},
+       {"id": "design-systems", "title": "Components and design systems", "minutes": 25, "topics": ["design systems"],
+        "objectives": ["Explain what a design system contains", "Design reusable components"]}
+     ]},
+    {"id": "prototyping", "title": "Prototyping", "summary": "Interactive designs.", "requires": ["visual-design"],
+     "lessons": [
+       {"id": "prototypes", "title": "Interactive prototypes", "minutes": 25, "topics": ["prototyping"],
+        "objectives": ["Link screens into a clickable flow", "Choose a prototype's fidelity"]},
+       {"id": "interaction-design", "title": "Interaction design and feedback", "minutes": 25, "topics": ["interaction design"],
+        "objectives": ["Design clear states and feedback", "Use motion purposefully"]}
+     ]},
+    {"id": "usability-testing", "title": "Usability Testing", "summary": "Testing with users.", "requires": ["prototyping"],
+     "lessons": [
+       {"id": "test-planning", "title": "Planning a usability test", "minutes": 25, "topics": ["usability testing"],
+        "objectives": ["Write tasks and success criteria", "Recruit suitable participants"]},
+       {"id": "analysing-results", "title": "Running tests and acting on results", "minutes": 25, "topics": ["usability testing"],
+        "objectives": ["Observe without leading", "Prioritise usability issues"]}
+     ]},
+    {"id": "accessibility", "title": "Accessibility", "summary": "Designing for everyone.", "requires": ["usability-testing"],
+     "lessons": [
+       {"id": "accessibility-basics", "title": "Accessibility and WCAG", "minutes": 25, "topics": ["accessibility", "wcag"],
+        "objectives": ["Explain the POUR principles", "Check colour contrast"]},
+       {"id": "inclusive-design", "title": "Keyboard, screen readers and inclusive design", "minutes": 25, "topics": ["accessibility"],
+        "objectives": ["Design for keyboard and screen-reader users", "Write useful alternative text"]}
+     ]},
+    {"id": "portfolio", "title": "Portfolio Project", "summary": "A case study from research to test.", "requires": ["accessibility"],
+     "lessons": [
+       {"id": "case-study", "title": "Writing a design case study", "minutes": 30, "topics": ["portfolio"],
+        "objectives": ["Structure a case study around a problem", "Show process and outcomes, not only screens"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Design fundamentals and user research.", "modules": ["fundamentals", "research", "personas"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Information architecture, wireframes and visual design.", "modules": ["information-architecture", "wireframing", "visual-design"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Prototyping, testing, accessibility and the portfolio project.", "modules": ["prototyping", "usability-testing", "accessibility", "portfolio"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

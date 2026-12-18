@@ -1,0 +1,106 @@
+/* =========================================================
+   NEXORA ACHIEVEMENTS: streak chip, Achievements page, profile badges
+   (tokens from nexora.css)
+   ========================================================= */
+
+/* ---------- the streak chip in the top bar ---------- */
+
+.streak-chip {
+    display: inline-flex; align-items: center; gap: 6px; margin-left: auto;
+    padding: 6px 12px; border-radius: 999px; text-decoration: none;
+    background: var(--white); color: var(--muted); border: 1px solid var(--border);
+    font-weight: 700; font-size: 13px; white-space: nowrap;
+}
+.streak-chip + .account-area { margin-left: 0; }
+.streak-chip .icon { width: 16px; height: 16px; }
+.streak-chip.is-active { color: var(--green-deep); background: var(--green-tint); border-color: var(--green-tint-strong); }
+.streak-chip.is-risk { color: var(--ink); border-color: var(--warning); }
+.streak-chip.is-risk .icon { color: var(--warning); }
+.streak-chip:hover { border-color: var(--green-rich); }
+.streak-chip:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.streak-count { color: var(--ink); font-variant-numeric: tabular-nums; }
+.streak-chip.is-active .streak-count { color: var(--green-deep); }
+
+/* ---------- the page ---------- */
+
+.ach-guest { margin: 0 0 14px; }
+.ach-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 14px; }
+.ach-stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
+.ach-num { font-size: 32px; font-weight: 800; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+.ach-label { color: var(--muted); font-size: 13px; }
+.ach-label strong { color: var(--ink); display: block; margin-bottom: 2px; }
+.ach-streak .icon { width: 22px; height: 22px; color: var(--muted); }
+.ach-streak.is-active .icon { color: var(--green); }
+.ach-goal { flex-direction: row; align-items: center; gap: 14px; }
+.ach-goal-mark { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
+                 font-weight: 800; color: var(--muted); background: var(--bg); box-shadow: inset 0 0 0 2px var(--border-strong); }
+.ach-goal.met .ach-goal-mark { color: var(--ink); background: var(--gradient-primary); box-shadow: none; }
+.ach-feedback { margin: 14px 0 18px; color: var(--ink-soft); font-weight: 600; }
+
+.ach-layout { display: grid; grid-template-columns: minmax(0, 1fr) 260px; gap: 14px; align-items: start; }
+.ach-section { padding: 18px 20px; margin-bottom: 14px; min-width: 0; }
+section.ach-section:not(.card) { padding: 0; }
+
+.ach-calendar { display: flex; gap: 3px; overflow-x: auto; padding-bottom: 4px; }
+.ach-week { display: grid; grid-template-rows: repeat(7, 12px); gap: 3px; }
+.ach-day { display: inline-block; width: 12px; height: 12px; border-radius: 3px; background: var(--bg);
+           box-shadow: inset 0 0 0 1px var(--border); }
+.ach-day.l1 { background: var(--green-tint-strong); box-shadow: none; }
+.ach-day.l2 { background: #8FD4AB; box-shadow: none; }
+.ach-day.l3 { background: var(--green); box-shadow: none; }
+.ach-day.l4 { background: var(--green-rich); box-shadow: none; }
+.ach-legend { display: flex; align-items: center; gap: 3px; justify-content: flex-end; margin-top: 6px;
+              font-size: 12px; color: var(--muted); }
+.ach-legend .ach-day { margin: 0 1px; }
+.ach-rule { font-size: 12px; margin: 10px 0 0; }
+
+.ach-milestones { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ach-milestones li { display: flex; align-items: center; gap: 10px; color: var(--muted); }
+.ach-milestones span { width: 40px; height: 28px; border-radius: 8px; display: grid; place-items: center;
+                       font-weight: 800; background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+.ach-milestones li.reached { color: var(--ink); font-weight: 600; }
+.ach-milestones li.reached span { background: var(--green-tint); color: var(--green-deep); box-shadow: none; }
+
+.ach-group { margin: 14px 0 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.ach-badges { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; }
+.ach-badge { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: var(--radius);
+             background: var(--white); border: 1px solid var(--border); }
+.ach-badge .ach-medal { flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center;
+                        background: var(--bg); color: var(--muted); }
+.ach-badge.earned { border-color: var(--green-tint-strong); box-shadow: var(--shadow-sm); }
+.ach-badge.earned .ach-medal { background: var(--gradient-primary); color: var(--white); }
+.ach-badge-text { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ach-badge-text strong { color: var(--ink); }
+.ach-badge-text > span { font-size: 13px; color: var(--ink-soft); }
+.ach-badge:not(.earned) .ach-badge-text strong { color: var(--ink-soft); }
+.ach-earned { color: var(--green-text) !important; font-weight: 600; }
+.ach-progress { display: grid !important; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center;
+                color: var(--muted) !important; font-variant-numeric: tabular-nums; }
+
+.ach-recent { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.ach-recent li { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; }
+.ach-kind { font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--green-tint); color: var(--green-deep); }
+.ach-k-assessment { background: var(--ink); color: var(--white); }
+.ach-recent-title { color: var(--ink); flex: 1 1 200px; }
+
+/* ---------- the profile ---------- */
+
+.acc-streak { margin: 0 0 10px; color: var(--ink-soft); }
+.acc-badges { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.acc-badges li { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px;
+                 background: var(--green-tint); color: var(--green-deep); font-weight: 600; font-size: 13px; }
+.acc-badges .icon { width: 14px; height: 14px; }
+.acc-badges small { color: var(--muted); font-weight: 400; }
+.acc-link-more { color: var(--green-text); font-weight: 600; font-size: 14px; }
+
+@media (max-width: 900px) {
+    .ach-top { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .ach-goal { grid-column: 1 / -1; }
+    .ach-layout { grid-template-columns: minmax(0, 1fr); }
+    .streak-unit { display: none; }
+}
+@media (max-width: 520px) {
+    .streak-chip { padding: 5px 8px; gap: 4px; flex: 0 0 auto; }
+    .ach-stat { padding: 14px; }
+    .ach-num { font-size: 26px; }
+}

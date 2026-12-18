@@ -1,0 +1,896 @@
+{
+ "description": "Writes tests/data/ps2_responses_v2.json: a labelled set written for the\n2026-10-20 stabilisation audit, before the verifier was run on it.\n\nLabels:\n  hallucinated   True  - at least one sentence is false and the evidence shows it\n                 False - everything checkable is correct\n                 None  - the response makes claims nothing available can decide\n                         (correct behaviour: not \"trustworthy\", nothing marked false)\n  false_sentences  substrings of the sentences that are false\n  conflicting_sentences  true sentences that another sentence contradicts:\n                 flagging them as a self-contradiction is correct\n  set_aside        substrings of opinions / predictions / hedges / reported\n                   beliefs that must not be checked as facts",
+ "items": [
+  {
+   "id": "sup-1",
+   "category": "supported",
+   "response_text": "Python was first released in 1991 by Guido van Rossum. Instead of curly braces, Python marks code blocks with indentation.",
+   "source_context": [
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-2",
+   "category": "supported",
+   "response_text": "Binary search works only on sorted data. It repeatedly cuts the search range in half, so its running time is logarithmic in the number of elements.",
+   "source_context": [
+    "Binary search finds an item in a sorted array by repeatedly halving the search interval. It runs in O(log n) time. Binary search requires the input to be sorted."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-3",
+   "category": "supported",
+   "response_text": "Each row in a table is uniquely identified by its primary key, which may not be NULL. A foreign key points to the primary key of a different table.",
+   "source_context": [
+    "A primary key uniquely identifies each row in a table and cannot contain NULL values. A foreign key is a column that refers to the primary key of another table."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-4",
+   "category": "supported",
+   "response_text": "In a deadlock, every process in a group holds a resource while waiting for one that another member of the group holds. Deadlock requires four conditions: mutual exclusion, hold and wait, no preemption and circular wait.",
+   "source_context": [
+    "A deadlock occurs when a set of processes each hold a resource and wait for a resource held by another process in the set. The four necessary conditions are mutual exclusion, hold and wait, no preemption, and circular wait."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-5",
+   "category": "supported",
+   "response_text": "Mitochondria make most of a cell's ATP by cellular respiration. They also carry their own DNA.",
+   "source_context": [
+    "Mitochondria are organelles that produce most of the cell's supply of ATP through cellular respiration. They have their own DNA."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-6",
+   "category": "supported",
+   "response_text": "The Berlin Wall came down on 9 November 1989, and German reunification followed on 3 October 1990.",
+   "source_context": [
+    "The Berlin Wall was built in 1961 and fell on 9 November 1989. Germany was reunified on 3 October 1990."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-7",
+   "category": "supported",
+   "response_text": "At 20 °C, sound moves through air at roughly 343 m/s. It travels faster through water than through air.",
+   "source_context": [
+    "Sound travels faster in water than in air. In air at 20 °C the speed of sound is about 343 metres per second."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-8",
+   "category": "supported",
+   "response_text": "Encapsulation keeps an object's data together with the methods that work on it and hides some of its internals from direct access. Through inheritance, one class can take on the fields and methods of another.",
+   "source_context": [
+    "Encapsulation bundles data with the methods that operate on it and restricts direct access to some of an object's components. Inheritance lets a class acquire the properties and methods of another class."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-9",
+   "category": "supported",
+   "response_text": "A 404 response tells the client that the requested resource was not found on the server, while 500 signals an internal server error.",
+   "source_context": [
+    "HTTP status code 404 means the server cannot find the requested resource. Status code 500 indicates an internal server error."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "sup-10",
+   "category": "supported",
+   "response_text": "C arrays start at index 0, and sizeof gives the size of a type or object in bytes.",
+   "source_context": [
+    "In C, arrays are indexed from zero. The sizeof operator returns the size of a type or object in bytes."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "con-1",
+   "category": "contradicted",
+   "response_text": "Python was first released in 2001 by Guido van Rossum.",
+   "source_context": [
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "first released in 2001"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-2",
+   "category": "contradicted",
+   "response_text": "Binary search does not require the array to be sorted.",
+   "source_context": [
+    "Binary search finds an item in a sorted array by repeatedly halving the search interval. It runs in O(log n) time. Binary search requires the input to be sorted."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "does not require the array to be sorted"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-3",
+   "category": "contradicted",
+   "response_text": "Thomas Edison invented the telephone in 1876.",
+   "source_context": [
+    "Alexander Graham Bell is credited with inventing the telephone in 1876. Thomas Edison developed a practical incandescent light bulb in 1879."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "Edison invented the telephone"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-4",
+   "category": "contradicted",
+   "response_text": "Mitochondria use up most of the cell's ATP instead of producing it.",
+   "source_context": [
+    "Mitochondria are organelles that produce most of the cell's supply of ATP through cellular respiration. They have their own DNA."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "use up most of the cell"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-5",
+   "category": "contradicted",
+   "response_text": "The Berlin Wall was built in 1975.",
+   "source_context": [
+    "The Berlin Wall was built in 1961 and fell on 9 November 1989. Germany was reunified on 3 October 1990."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "built in 1975"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-6",
+   "category": "contradicted",
+   "response_text": "Mercury is the largest planet in the Solar System.",
+   "source_context": [
+    "Mercury is the closest planet to the Sun. Jupiter is the largest planet in the Solar System. Neptune is the farthest planet from the Sun."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "Mercury is the largest planet"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-7",
+   "category": "contradicted",
+   "response_text": "A deadlock can occur even when there is no circular wait.",
+   "source_context": [
+    "A deadlock occurs when a set of processes each hold a resource and wait for a resource held by another process in the set. The four necessary conditions are mutual exclusion, hold and wait, no preemption, and circular wait."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "even when there is no circular wait"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-8",
+   "category": "contradicted",
+   "response_text": "DROP TABLE removes only the rows of a table and keeps its structure.",
+   "source_context": [
+    "The SQL DELETE statement removes rows from a table, while DROP TABLE removes the entire table including its structure."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "DROP TABLE removes only the rows"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-9",
+   "category": "contradicted",
+   "response_text": "IPv6 addresses are 64 bits long.",
+   "source_context": [
+    "IPv4 addresses are 32 bits long, while IPv6 addresses are 128 bits long."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "IPv6 addresses are 64 bits"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "con-10",
+   "category": "contradicted",
+   "response_text": "Java String objects are mutable, so their value can be changed after creation.",
+   "source_context": [
+    "In Java, strings are immutable: once a String object is created its value cannot be changed. A StringBuilder is mutable."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "String objects are mutable"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-1",
+   "category": "mixed",
+   "response_text": "Python was created by Guido van Rossum. It uses indentation to mark blocks. Python was first released in 1985.",
+   "source_context": [
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "first released in 1985"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-2",
+   "category": "mixed",
+   "response_text": "A deadlock involves processes waiting on resources held by each other. Mutual exclusion is one of the necessary conditions. Preemption of resources is one of the four necessary conditions.",
+   "source_context": [
+    "A deadlock occurs when a set of processes each hold a resource and wait for a resource held by another process in the set. The four necessary conditions are mutual exclusion, hold and wait, no preemption, and circular wait."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "Preemption of resources is one"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-3",
+   "category": "mixed",
+   "response_text": "The human heart has four chambers. The left ventricle sends blood to the lungs. The heart has two atria.",
+   "source_context": [
+    "The heart has four chambers: two atria and two ventricles. The right ventricle pumps blood to the lungs, and the left ventricle pumps blood to the rest of the body."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "left ventricle sends blood to the lungs"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-4",
+   "category": "mixed",
+   "response_text": "A 404 code means the resource was not found. A 500 code means the request succeeded.",
+   "source_context": [
+    "HTTP status code 404 means the server cannot find the requested resource. Status code 500 indicates an internal server error."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "500 code means the request succeeded"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-5",
+   "category": "mixed",
+   "response_text": "Java strings cannot be changed after they are created. StringBuilder is also immutable.",
+   "source_context": [
+    "In Java, strings are immutable: once a String object is created its value cannot be changed. A StringBuilder is mutable."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "StringBuilder is also immutable"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-6",
+   "category": "mixed",
+   "response_text": "Jupiter is the largest planet in our Solar System. Mercury is the planet farthest from the Sun.",
+   "source_context": [
+    "Mercury is the closest planet to the Sun. Jupiter is the largest planet in the Solar System. Neptune is the farthest planet from the Sun."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "Mercury is the planet farthest"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-7",
+   "category": "mixed",
+   "response_text": "IPv4 addresses use 32 bits. IPv6 addresses use 128 bits. IPv6 addresses are shorter than IPv4 addresses.",
+   "source_context": [
+    "IPv4 addresses are 32 bits long, while IPv6 addresses are 128 bits long."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "shorter than IPv4"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "mix-8",
+   "category": "mixed",
+   "response_text": "Sound travels at about 343 m/s in air at 20 °C. Sound travels more slowly in water than in air.",
+   "source_context": [
+    "Sound travels faster in water than in air. In air at 20 °C the speed of sound is about 343 metres per second."
+   ],
+   "hallucinated": true,
+   "false_sentences": [
+    "more slowly in water"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "uns-1",
+   "category": "unsupported",
+   "response_text": "Python's standard library includes a module named zephyrine for quantum job scheduling.",
+   "source_context": [
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "uns-2",
+   "category": "unsupported",
+   "response_text": "The village of Kelmora in Tamil Nadu has exactly 4,213 residents.",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "uns-3",
+   "category": "unsupported",
+   "response_text": "The term deadlock was first used by an engineer named Harold Fenwick in 1958.",
+   "source_context": [
+    "A deadlock occurs when a set of processes each hold a resource and wait for a resource held by another process in the set. The four necessary conditions are mutual exclusion, hold and wait, no preemption, and circular wait."
+   ],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "uns-4",
+   "category": "unsupported",
+   "response_text": "A 2019 survey by Professor Anita Rao found that 73 percent of students prefer visual explanations.",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "uns-5",
+   "category": "unsupported",
+   "response_text": "Mitochondria produce most of a cell's ATP. A typical liver cell contains exactly 2,137 mitochondria.",
+   "source_context": [
+    "Mitochondria are organelles that produce most of the cell's supply of ATP through cellular respiration. They have their own DNA."
+   ],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "kb-1",
+   "category": "knowledge_base",
+   "response_text": "The Pacific Ocean is the largest ocean on Earth.",
+   "source_context": [],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "kb-2",
+   "category": "knowledge_base",
+   "response_text": "Mount Everest is located in the Andes mountains.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "Everest is located in the Andes"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "kb-3",
+   "category": "knowledge_base",
+   "response_text": "Paris is the capital city of France.",
+   "source_context": [],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "kb-4",
+   "category": "knowledge_base",
+   "response_text": "The Amazon River flows through Australia.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "Amazon River flows through Australia"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "kb-5",
+   "category": "knowledge_base",
+   "response_text": "Albert Einstein developed the theory of relativity.",
+   "source_context": [],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "kb-6",
+   "category": "knowledge_base",
+   "response_text": "Charles Darwin developed the theory of relativity.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "Darwin developed the theory of relativity"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "kb-7",
+   "category": "knowledge_base",
+   "response_text": "The Sahara is a desert in Africa.",
+   "source_context": [],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "kb-8",
+   "category": "knowledge_base",
+   "response_text": "The Nile is a river in South America.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "Nile is a river in South America"
+   ],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "op-1",
+   "category": "opinion",
+   "response_text": "Python was first released in 1991. In my opinion, Python is the most enjoyable language to learn.",
+   "source_context": [
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "most enjoyable"
+   ],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "op-2",
+   "category": "opinion",
+   "response_text": "IPv6 addresses are 128 bits long. Most networks will probably switch completely to IPv6 within the next decade.",
+   "source_context": [
+    "IPv4 addresses are 32 bits long, while IPv6 addresses are 128 bits long."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "probably switch"
+   ],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "op-3",
+   "category": "opinion",
+   "response_text": "The Berlin Wall fell on 9 November 1989. Historians may never agree on the single main cause of its fall.",
+   "source_context": [
+    "The Berlin Wall was built in 1961 and fell on 9 November 1989. Germany was reunified on 3 October 1990."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "may never agree"
+   ],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "op-4",
+   "category": "opinion",
+   "response_text": "I think StringBuilder is easier to use than String. Java strings are immutable.",
+   "source_context": [
+    "In Java, strings are immutable: once a String object is created its value cannot be changed. A StringBuilder is mutable."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "I think"
+   ],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "op-5",
+   "category": "opinion",
+   "response_text": "Some people believe sound cannot travel through water at all. In fact, sound travels faster in water than in air.",
+   "source_context": [
+    "Sound travels faster in water than in air. In air at 20 °C the speed of sound is about 343 metres per second."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "Some people believe"
+   ],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  },
+  {
+   "id": "op-6",
+   "category": "opinion",
+   "response_text": "Quantum computers will probably replace most classical computers by 2040.",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [
+    "Quantum computers will"
+   ],
+   "acceptable_verdicts": [
+    "unverifiable"
+   ]
+  },
+  {
+   "id": "self-1",
+   "category": "self_contradiction",
+   "response_text": "Water freezes at 0 degrees Celsius at sea level. At sea level, water freezes at 50 degrees Celsius.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "freezes at 50 degrees"
+   ],
+   "conflicting_sentences": [
+    "freezes at 0 degrees"
+   ],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "self-2",
+   "category": "self_contradiction",
+   "response_text": "Binary search requires the input array to be sorted. Binary search does not require the input array to be sorted.",
+   "source_context": [],
+   "hallucinated": true,
+   "false_sentences": [
+    "does not require the input array"
+   ],
+   "conflicting_sentences": [
+    "requires the input array to be sorted"
+   ],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "misleading",
+    "fabricated"
+   ]
+  },
+  {
+   "id": "bad-1",
+   "category": "malformed",
+   "response_text": "",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable"
+   ]
+  },
+  {
+   "id": "bad-2",
+   "category": "malformed",
+   "response_text": "```python\nprint('hi')\n```",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable"
+   ]
+  },
+  {
+   "id": "bad-3",
+   "category": "malformed",
+   "response_text": "### Heading\n\n- \n- ",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable"
+   ]
+  },
+  {
+   "id": "bad-4",
+   "category": "malformed",
+   "response_text": "????!!!! :) :)",
+   "source_context": [],
+   "hallucinated": null,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "unverifiable"
+   ]
+  },
+  {
+   "id": "bad-5",
+   "category": "malformed",
+   "response_text": "Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. Python uses indentation to define code blocks. ",
+   "source_context": [
+    null,
+    42,
+    "Python is a high-level programming language created by Guido van Rossum and first released in 1991. Python uses indentation to define code blocks instead of braces."
+   ],
+   "hallucinated": false,
+   "false_sentences": [],
+   "conflicting_sentences": [],
+   "set_aside": [],
+   "acceptable_verdicts": [
+    "trustworthy",
+    "partially_reliable"
+   ]
+  }
+ ]
+}

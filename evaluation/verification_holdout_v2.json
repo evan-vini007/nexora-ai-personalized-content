@@ -1,0 +1,449 @@
+{
+  "set": "holdout_v2",
+  "claims": 40,
+  "exact": 28,
+  "acceptable": 31,
+  "false_marked_supported": 1,
+  "true_marked_contradicted": 0,
+  "metrics": {
+    "SUPPORTED": {
+      "predicted": 18,
+      "actual": 20,
+      "correct": 17,
+      "precision": 0.9444444444444444,
+      "recall": 0.85
+    },
+    "CONTRADICTED": {
+      "predicted": 11,
+      "actual": 17,
+      "correct": 11,
+      "precision": 1.0,
+      "recall": 0.6470588235294118
+    },
+    "NOT_VERIFIED": {
+      "predicted": 0,
+      "actual": 3,
+      "correct": 0,
+      "precision": null,
+      "recall": 0.0
+    }
+  },
+  "model": "nli-deberta-v3-base-mnli-fever-anli",
+  "seconds": 55.6,
+  "confusion": {
+    "SUPPORTED->SUPPORTED": 17,
+    "SUPPORTED->UNCERTAIN": 3,
+    "CONTRADICTED->CONTRADICTED": 11,
+    "CONTRADICTED->LIKELY_SUPPORTED": 1,
+    "CONTRADICTED->UNCERTAIN": 5,
+    "NOT_VERIFIED->UNCERTAIN": 3
+  },
+  "items": [
+    {
+      "claim": "A queue processes elements in first-in, first-out order.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.982,
+      "contradiction": 0.366,
+      "premise": "\"First In, First Out\" means that elements put in the queue first will come out first, and elements put in the queue last will come out last."
+    },
+    {
+      "claim": "Java programs are compiled to bytecode that runs on the Java Virtual Machine.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.904,
+      "contradiction": 0.027,
+      "premise": "A Java virtual machine (JVM) is a set of computer software programs and data structures which use a virtual machine model for the execution of other computer programs and scripts. The model used by a JVM accepts a form of computer intermediate language commonly referred to as Java bytecode."
+    },
+    {
+      "claim": "In supervised learning, the training examples are labelled.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.996,
+      "contradiction": 0.005,
+      "premise": "Supervised learning trains a model on labelled examples, where each input has a known correct output. Classification predicts a category (for example spam or not spam) and regression predicts a number (for example a house price)."
+    },
+    {
+      "claim": "K-means is an example of a clustering algorithm.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.013,
+      "contradiction": 0.256,
+      "premise": "Random forest is a statistical algorithm that is used to cluster points of data in functional groups."
+    },
+    {
+      "claim": "The light-dependent reactions of photosynthesis produce ATP and NADPH.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.993,
+      "contradiction": 0.042,
+      "premise": "The light-dependent reactions take place in the thylakoid membranes of the chloroplast. Light energy absorbed by chlorophyll drives the splitting of water (photolysis), releasing oxygen, and produces the energy carriers ATP and NADPH."
+    },
+    {
+      "claim": "Raising interest rates is a common way for central banks to reduce inflation.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.998,
+      "contradiction": 0.0,
+      "premise": "Central banks usually fight inflation with monetary policy, mainly by raising interest rates, which makes borrowing more expensive and slows demand. Governments can also use fiscal policy, such as reducing spending or raising taxes."
+    },
+    {
+      "claim": "UDP is often used for DNS queries and online games.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.973,
+      "contradiction": 0.009,
+      "premise": "Because it has less overhead and no retransmission delays, UDP is used where low latency matters more than perfect reliability, or where the application handles reliability itself: DNS queries, voice and video calls, live streaming, online games and DHCP."
+    },
+    {
+      "claim": "A subclass in Java uses the extends keyword to inherit from a superclass.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.998,
+      "contradiction": 0.75,
+      "premise": "Inheritance lets a class acquire the fields and methods of another class. In Java a subclass uses the extends keyword to inherit from a superclass, and the relationship models an \"is-a\" relationship, for example a Car is a Vehicle."
+    },
+    {
+      "claim": "Gradient descent changes parameters in the direction that reduces the loss.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.992,
+      "contradiction": 0.021,
+      "premise": "Parameter update: an optimizer such as gradient descent, stochastic gradient descent or Adam changes each parameter a small step in the direction that reduces the loss. The size of the step is controlled by the learning rate."
+    },
+    {
+      "claim": "The CIA triad stands for confidentiality, integrity and availability.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.067,
+      "contradiction": 0.046,
+      "premise": "Security goals are often summarized as the CIA triad. Confidentiality means information is accessible only to authorized people."
+    },
+    {
+      "claim": "Water boils at 100 degrees Celsius at sea level.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.992,
+      "contradiction": 0.371,
+      "premise": "The unit was created by Anders Celsius (1701–1744), a Swedish astronomer. 0 °C is the melting point of pure water at sea level (normal atmospheric pressure), and 100 °C is the boiling point of water at sea level."
+    },
+    {
+      "claim": "The Earth orbits the Sun.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.998,
+      "contradiction": 0.657,
+      "premise": "For instance: “The earth orbits around the Sun.” The word ‘revolves’ has the same meaning, but 'rotates' is the spin of the object."
+    },
+    {
+      "claim": "Paris is the capital of France.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.998,
+      "contradiction": 0.703,
+      "premise": "Tours (10–13 June 1940) Tours served as the temporary capital of France during the Second World War after the government fled Paris due to the German advance."
+    },
+    {
+      "claim": "DNA carries genetic information.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.997,
+      "contradiction": 0.002,
+      "premise": "Some types (strains) of P. vulgatus and its close relative P. dorei possess a plasmid pBUN24 (a small, mobile piece of DNA) that carries genetic information encoding for a toxin BcpT which plays a vital role in colonisation of gut by this bacteria."
+    },
+    {
+      "claim": "Binary search compares the target with the middle element of the array.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.993,
+      "contradiction": 0.002,
+      "premise": "Binary search finds a target value in a sorted array by repeatedly comparing the target with the middle element and discarding the half that cannot contain it."
+    },
+    {
+      "claim": "A firewall filters network traffic according to rules.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.998,
+      "contradiction": 0.002,
+      "premise": "A firewall filters network traffic according to rules. An intrusion detection system monitors activity and raises alerts about suspicious behavior."
+    },
+    {
+      "claim": "Deep learning uses neural networks with many layers.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.996,
+      "contradiction": 0.004,
+      "premise": "Deep learning is a subset of machine learning that uses neural networks with many layers."
+    },
+    {
+      "claim": "Phishing tries to trick people into revealing information.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.999,
+      "contradiction": 0.0,
+      "premise": "Common threats include phishing (deceptive messages that trick people into revealing information or running malware), malware such as ransomware, denial-of-service attacks, and exploitation of unpatched software vulnerabilities."
+    },
+    {
+      "claim": "Mount Everest is in the Himalayas.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.999,
+      "contradiction": 0.136,
+      "premise": "Mount Everest is in the Himalayas, a tall mountain range in Asia. It is about high and one of the Seven Summits."
+    },
+    {
+      "claim": "The JVM uses a just-in-time compiler for frequently executed code.",
+      "expected": "SUPPORTED",
+      "acceptable": [
+        "LIKELY_SUPPORTED"
+      ],
+      "got": "SUPPORTED",
+      "support": 0.996,
+      "contradiction": 0.001,
+      "premise": "The Java compiler, javac, translates .java source files into platform-independent bytecode stored in .class files. The Java Virtual Machine (JVM) then executes the bytecode, initially by interpreting it, and uses a just-in-time (JIT) compiler to compile frequently executed code into native machine code at run time."
+    },
+    {
+      "claim": "A queue removes the most recently added element first.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.002,
+      "contradiction": 0.998,
+      "premise": "A queue is a linear data structure that follows the First In, First Out (FIFO) principle: the earliest added element is the first one removed."
+    },
+    {
+      "claim": "The javac compiler turns Java source code directly into native machine code.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "LIKELY_SUPPORTED",
+      "support": 0.673,
+      "contradiction": 0.97,
+      "premise": "The Java compiler, javac, translates .java source files into platform-independent bytecode stored in .class files. The Java Virtual Machine (JVM) then executes the bytecode, initially by interpreting it, and uses a just-in-time (JIT) compiler to compile frequently executed code into native machine code at run time."
+    },
+    {
+      "claim": "In unsupervised learning, every training example has a label.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.005,
+      "contradiction": 0.996,
+      "premise": "Unsupervised learning is a type of machine learning where algorithms find patterns in data without any labels."
+    },
+    {
+      "claim": "The Calvin cycle takes place in the thylakoid membranes.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.35,
+      "contradiction": 0.998,
+      "premise": "The light-independent reactions, also called the Calvin cycle, take place in the stroma of the chloroplast."
+    },
+    {
+      "claim": "Lowering interest rates is the main way central banks fight inflation.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "UNCERTAIN",
+      "support": 0.183,
+      "contradiction": 0.0,
+      "premise": "The main goal of the European Central Bank is to maintain price stability, in other words make sure inflation is below 2%. This is done by controlling the interest rates."
+    },
+    {
+      "claim": "UDP retransmits lost packets automatically.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "UNCERTAIN",
+      "support": 0.002,
+      "contradiction": 0.023,
+      "premise": "TCP provides reliable, ordered delivery of a byte stream. It numbers bytes with sequence numbers, uses acknowledgements and retransmits lost segments, and reorders data that arrives out of order."
+    },
+    {
+      "claim": "A Java class can extend several classes at once.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.028,
+      "contradiction": 0.998,
+      "premise": "Java supports single inheritance for classes: a class can extend only one class."
+    },
+    {
+      "claim": "Overfitting happens when a model is too simple to capture the pattern.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.006,
+      "contradiction": 0.809,
+      "premise": "Ways to reduce overfitting include collecting more training data, using a simpler model, regularization (such as L1 or L2 penalties), dropout in neural networks, early stopping, data augmentation and cross-validation. Underfitting is the opposite: the model is too simple to capture the underlying pattern and performs poorly on both training and test data."
+    },
+    {
+      "claim": "Water boils at 50 degrees Celsius at sea level.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.002,
+      "contradiction": 0.998,
+      "premise": "0 °C is the melting point of pure water at sea level (normal atmospheric pressure), and 100 °C is the boiling point of water at sea level."
+    },
+    {
+      "claim": "The Sun orbits the Earth.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "UNCERTAIN",
+      "support": 0.605,
+      "contradiction": 0.917,
+      "premise": "For instance: “The earth orbits around the Sun.” The word ‘revolves’ has the same meaning, but 'rotates' is the spin of the object."
+    },
+    {
+      "claim": "Berlin is the capital of France.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.003,
+      "contradiction": 0.947,
+      "premise": "Germany's capital, Berlin, was deep inside the area controlled by the Soviet Union after World War II."
+    },
+    {
+      "claim": "Binary search has linear time complexity.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "UNCERTAIN",
+      "support": 0.046,
+      "contradiction": 0.693,
+      "premise": "Linear search is rarely practical because other search algorithms and schemes, such as the binary search algorithm and hash tables, allow significantly faster searching for all but short lists."
+    },
+    {
+      "claim": "Authentication determines what an authenticated user is allowed to do.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.267,
+      "contradiction": 0.993,
+      "premise": "Multi-factor authentication requires two or more independent factors. Authorization determines what an authenticated user is allowed to do."
+    },
+    {
+      "claim": "A stack removes the oldest element first.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.303,
+      "contradiction": 0.995,
+      "premise": "The key difference is the removal order: a stack removes the newest element first (LIFO), while a queue removes the oldest element first (FIFO)."
+    },
+    {
+      "claim": "Symmetric encryption uses a public key and a private key.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.248,
+      "contradiction": 0.977,
+      "premise": "symmetric key algorithms (private-key cryptography): the same key is used for encryption and decryption, and"
+    },
+    {
+      "claim": "Mount Everest is in the Andes.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "UNCERTAIN",
+      "support": 0.032,
+      "contradiction": 0.005,
+      "premise": "Mount Everest is very cold and snowy. Winds can be ."
+    },
+    {
+      "claim": "Deep learning models never need training data.",
+      "expected": "CONTRADICTED",
+      "acceptable": [],
+      "got": "CONTRADICTED",
+      "support": 0.011,
+      "contradiction": 0.874,
+      "premise": "There are special algorithms for unsupervised learning, such as k-means for grouping similar data, PCA for reducing data complexity, and autoencoders for learning useful representations. With the rise of deep learning, large-scale unsupervised learning is mostly done using neural networks trained with gradient descent and special training techniques."
+    },
+    {
+      "claim": "The Nexora tutoring project was started in 2026.",
+      "expected": "NOT_VERIFIED",
+      "acceptable": [
+        "UNCERTAIN"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.002,
+      "contradiction": 0.0,
+      "premise": "Li and Xu met each other at university and worked together on other projects before starting Obsidian."
+    },
+    {
+      "claim": "The quokka population on Rottnest Island is exactly 12,345.",
+      "expected": "NOT_VERIFIED",
+      "acceptable": [
+        "UNCERTAIN"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.001,
+      "contradiction": 0.005,
+      "premise": "A$100 fine can be given by the Rottnest Island Authority for picking up a quokka."
+    },
+    {
+      "claim": "Most Java developers prefer recursion over loops.",
+      "expected": "NOT_VERIFIED",
+      "acceptable": [
+        "UNCERTAIN"
+      ],
+      "got": "UNCERTAIN",
+      "support": 0.0,
+      "contradiction": 0.002,
+      "premise": "Recursion is a technique in which a function or method solves a problem by calling itself on a smaller or simpler instance of the same problem. In Java, a recursive method is a method that calls itself, directly or indirectly."
+    }
+  ]
+}

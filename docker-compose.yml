@@ -1,0 +1,47 @@
+# One-command start:  docker compose up --build
+#
+# Services:
+#   ollama   the local language model server (qwen2.5:3b is pulled on first start)
+#   nexora   the web app and API on http://localhost:5000
+#
+# Before the first start, put the NLI model in ./models and (optionally) build
+# the knowledge index; see docs/deployment.md. The nexora image is built and
+# tested; the ollama service below has not been run (see docs/deployment.md).
+
+services:
+  ollama:
+    image: ollama/ollama:latest
+    volumes:
+      - ollama:/root/.ollama
+    entrypoint: ["/bin/sh", "-c", "ollama serve & sleep 5 && ollama pull qwen2.5:3b && wait"]
+    healthcheck:
+      test: ["CMD", "ollama", "list"]
+      interval: 15s
+      retries: 20
+    # For an NVIDIA GPU, uncomment:
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices: [{driver: nvidia, count: 1, capabilities: [gpu]}]
+
+  nexora:
+    build: .
+    depends_on:
+      ollama:
+        condition: service_healthy
+    ports:
+      - "5000:5000"
+    environment:
+      NEXORA_OLLAMA_HOST: http://ollama:11434
+      NEXORA_HOST: 0.0.0.0
+      # the address other people use to reach NEXORA, printed on certificates
+      # for verification (otherwise the address the page was opened on)
+      # NEXORA_PUBLIC_URL: https://learn.example.org
+      # behind HTTPS: secure session cookies
+      # NEXORA_HTTPS: "1"
+    volumes:
+      - ./models:/app/models:ro
+      - ./data:/app/data
+
+volumes:
+  ollama:

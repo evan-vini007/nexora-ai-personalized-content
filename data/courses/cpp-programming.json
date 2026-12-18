@@ -1,0 +1,105 @@
+{
+  "id": "cpp-programming",
+  "order": 4,
+  "title": "C++ Programming",
+  "category": "Programming Languages",
+  "level": "intermediate",
+  "summary": "Learn modern C++: functions and references, classes and object-oriented design, the STL and exceptions.",
+  "description": "C++ adds classes, references, templates and a rich standard library to C. This course covers C++ fundamentals, functions and references, classes and constructors, the main object-oriented principles with inheritance and polymorphism, the Standard Template Library, and exception handling.",
+  "objectives": [
+    "Write and compile C++ programs",
+    "Use functions, references and overloading",
+    "Design classes with constructors and destructors",
+    "Apply inheritance and runtime polymorphism",
+    "Use STL containers, iterators and algorithms",
+    "Handle errors with exceptions"
+  ],
+  "prerequisites": {"courses": ["c-programming"], "knowledge": ["Variables, loops and functions in any language"]},
+  "tags": ["c++", "programming", "oop"],
+  "modules": [
+    {"id": "fundamentals", "title": "C++ Fundamentals", "summary": "From C to C++.", "requires": [],
+     "lessons": [
+       {"id": "what-is-cpp", "title": "What C++ adds to C", "minutes": 20, "topics": ["c++"],
+        "objectives": ["Describe what C++ adds to C", "Compile a C++ program with g++"]},
+       {"id": "io-types", "title": "cin, cout, types and auto", "minutes": 25, "topics": ["iostream", "data types"],
+        "objectives": ["Read and print with cin and cout", "Use auto type deduction"]},
+       {"id": "namespaces-strings", "title": "Namespaces and std::string", "minutes": 25, "topics": ["namespaces", "strings"],
+        "objectives": ["Explain what a namespace is for", "Use std::string methods"]}
+     ]},
+    {"id": "functions", "title": "Functions", "summary": "Overloading, defaults and inline functions.", "requires": ["fundamentals"],
+     "lessons": [
+       {"id": "overloading", "title": "Function overloading and default arguments", "minutes": 25, "topics": ["overloading"],
+        "objectives": ["Overload functions by parameter list", "Use default arguments"]},
+       {"id": "templates-intro", "title": "Function templates", "minutes": 25, "topics": ["templates"],
+        "objectives": ["Write a generic function with a template", "Explain template instantiation"]}
+     ]},
+    {"id": "references", "title": "References and Pointers", "summary": "Aliases and addresses.", "requires": ["functions"],
+     "lessons": [
+       {"id": "references", "title": "References and pass by reference", "minutes": 25, "topics": ["references"],
+        "objectives": ["Declare references", "Pass arguments by reference and by const reference"]},
+       {"id": "pointers-smart", "title": "Pointers, new/delete and smart pointers", "minutes": 30, "topics": ["pointers", "smart pointers"],
+        "objectives": ["Allocate with new and release with delete", "Use unique_ptr and shared_ptr"]}
+     ]},
+    {"id": "classes", "title": "Classes and Objects", "summary": "User-defined types.", "requires": ["references"],
+     "lessons": [
+       {"id": "classes", "title": "Classes, members and access specifiers", "minutes": 30, "topics": ["classes"],
+        "objectives": ["Define a class with private data and public methods", "Separate declaration and definition"]},
+       {"id": "this-const", "title": "this, const member functions and static members", "minutes": 25, "topics": ["classes"],
+        "objectives": ["Use the this pointer", "Mark member functions const"]}
+     ]},
+    {"id": "constructors", "title": "Constructors and Destructors", "summary": "Object lifetime.", "requires": ["classes"],
+     "lessons": [
+       {"id": "constructors", "title": "Constructors and initializer lists", "minutes": 25, "topics": ["constructors"],
+        "objectives": ["Write default and parameterised constructors", "Use member initializer lists"]},
+       {"id": "destructors-raii", "title": "Destructors and RAII", "minutes": 25, "topics": ["destructors", "raii"],
+        "objectives": ["Release resources in a destructor", "Explain the RAII idiom"]},
+       {"id": "copy-move", "title": "Copy and move semantics", "minutes": 30, "topics": ["copy constructor", "move semantics"],
+        "objectives": ["Explain the copy constructor and copy assignment", "Explain when a move happens"]}
+     ]},
+    {"id": "oop", "title": "OOP Principles", "summary": "Encapsulation and abstraction in C++.", "requires": ["constructors"],
+     "lessons": [
+       {"id": "encapsulation", "title": "Encapsulation and friend", "minutes": 25, "topics": ["encapsulation"],
+        "objectives": ["Hide data behind member functions", "Explain what friend allows"]},
+       {"id": "operator-overloading", "title": "Operator overloading", "minutes": 25, "topics": ["operator overloading"],
+        "objectives": ["Overload arithmetic and comparison operators", "Overload << for output"]}
+     ]},
+    {"id": "inheritance", "title": "Inheritance", "summary": "Deriving classes.", "requires": ["oop"],
+     "lessons": [
+       {"id": "derived-classes", "title": "Base and derived classes", "minutes": 25, "topics": ["inheritance"],
+        "objectives": ["Derive a class with public inheritance", "Call base class constructors"]},
+       {"id": "multiple-inheritance", "title": "Access in inheritance and multiple inheritance", "minutes": 25, "topics": ["inheritance"],
+        "objectives": ["Compare public, protected and private inheritance", "Describe the diamond problem"]}
+     ]},
+    {"id": "polymorphism", "title": "Polymorphism", "summary": "Virtual functions.", "requires": ["inheritance"],
+     "lessons": [
+       {"id": "virtual-functions", "title": "Virtual functions and overriding", "minutes": 30, "topics": ["polymorphism", "virtual functions"],
+        "objectives": ["Declare virtual functions", "Use override and final"]},
+       {"id": "abstract-classes", "title": "Pure virtual functions and abstract classes", "minutes": 25, "topics": ["abstraction"],
+        "objectives": ["Define an abstract base class", "Explain why a base class needs a virtual destructor"]}
+     ]},
+    {"id": "stl", "title": "The Standard Template Library", "summary": "Containers, iterators and algorithms.", "requires": ["polymorphism"],
+     "lessons": [
+       {"id": "containers", "title": "vector, list, map and set", "minutes": 30, "topics": ["stl", "containers"],
+        "objectives": ["Choose a container for a task", "Add, find and remove elements"]},
+       {"id": "iterators-algorithms", "title": "Iterators and algorithms", "minutes": 30, "topics": ["iterators", "algorithms"],
+        "objectives": ["Traverse containers with iterators", "Use sort, find and for_each"]},
+       {"id": "lambdas", "title": "Lambda expressions", "minutes": 20, "topics": ["lambdas"],
+        "objectives": ["Write lambdas with captures", "Pass lambdas to STL algorithms"]}
+     ]},
+    {"id": "exceptions", "title": "Exception Handling", "summary": "Errors in C++.", "requires": ["stl"],
+     "lessons": [
+       {"id": "try-catch-throw", "title": "try, catch and throw", "minutes": 25, "topics": ["exceptions"],
+        "objectives": ["Throw and catch exceptions", "Catch by const reference"]},
+       {"id": "exception-safety", "title": "Standard exceptions and exception safety", "minutes": 25, "topics": ["exceptions", "raii"],
+        "objectives": ["Use std::exception and its subclasses", "Explain how RAII keeps code exception-safe"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Fundamentals, functions and references.", "modules": ["fundamentals", "functions", "references"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Classes, object lifetime and OOP principles.", "modules": ["classes", "constructors", "oop"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Inheritance, polymorphism, the STL and exceptions.", "modules": ["inheritance", "polymorphism", "stl", "exceptions"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

@@ -11,28 +11,29 @@ def clean_text(text):
     return re.sub(r"\s+", " ", str(text)).strip()
 
 
-def format_interests(interests):
-    if not interests:
-        return "general learning"
-
-    if isinstance(interests, str):
-        interests = [interests]
-
-    return ", ".join(
-        str(i).strip()
-        for i in interests
-        if str(i).strip()
-    )
-
-
 # ============================================================
 # QUESTION TYPE DETECTION
 # ============================================================
 
+def contains_phrase(text, phrases):
+    """
+    Whole-word phrase matching, so "vs" does not match
+    "canvas" and "cons" does not match "constructor".
+    """
+
+    return any(
+        re.search(
+            r"\b" + re.escape(phrase) + r"\b",
+            text
+        )
+        for phrase in phrases
+    )
+
+
 def detect_question_type(question):
     q = question.lower().strip()
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "write code",
         "give code",
         "program for",
@@ -43,7 +44,7 @@ def detect_question_type(question):
     ]):
         return "code"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "difference between",
         "differences between",
         "compare",
@@ -55,7 +56,7 @@ def detect_question_type(question):
     ]):
         return "comparison"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "what is",
         "define",
         "definition of",
@@ -64,7 +65,7 @@ def detect_question_type(question):
     ]):
         return "definition"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "how does",
         "how do",
         "how can",
@@ -74,7 +75,7 @@ def detect_question_type(question):
     ]):
         return "how"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "why is",
         "why are",
         "why do",
@@ -84,14 +85,14 @@ def detect_question_type(question):
     ]):
         return "why"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "advantages",
         "benefits",
         "pros"
     ]):
         return "advantages"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "disadvantages",
         "limitations",
         "drawbacks",
@@ -99,7 +100,7 @@ def detect_question_type(question):
     ]):
         return "disadvantages"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "example",
         "examples",
         "give an example",
@@ -107,7 +108,7 @@ def detect_question_type(question):
     ]):
         return "example"
 
-    if any(word in q for word in [
+    if contains_phrase(q, [
         "explain",
         "explanation",
         "describe"
@@ -210,7 +211,7 @@ KNOWLEDGE = {
 
     static int factorial(int n) {
 
-        if (n == 1) {
+        if (n <= 1) {
             return 1;
         }
 
@@ -522,11 +523,17 @@ class Car extends Vehicle {
         "code":
 '''from sklearn.linear_model import LinearRegression
 
+# Hours studied -> exam score
+X_train = [[1], [2], [3], [4], [5]]
+y_train = [52, 58, 65, 70, 77]
+
 model = LinearRegression()
 
 model.fit(X_train, y_train)
 
-prediction = model.predict(X_test)''',
+prediction = model.predict([[6]])
+
+print(prediction)''',
 
         "visual":
             "Data → Training → Model → Prediction",
@@ -687,6 +694,15 @@ prediction = model.predict(X_test)''',
             "Security starts with protecting important resources, monitoring for suspicious activity, detecting incidents, responding to them, and recovering affected systems."
     }
 }
+
+
+def code_language(code):
+    """Best-effort fence language for a knowledge-base code example."""
+
+    if re.search(r"\b(class|void|System\.out)\b", code) and "{" in code:
+        return "java"
+
+    return "python"
 
 
 # ============================================================
@@ -880,6 +896,22 @@ def extract_comparison_subjects(question):
 # PERSONALIZATION
 # ============================================================
 
+UNIVERSAL_INTERESTS = {
+    "Education & Learning": "how people study, teach and learn",
+    "Science & Technology": "experiments, inventions and the devices around you",
+    "Business & Finance": "how companies plan, decide and manage money",
+    "Health & Wellness": "the body, food, sleep and exercise",
+    "Psychology": "how people think, remember and behave",
+    "Arts & Creativity": "patterns, design, music and art",
+    "History & Culture": "how ideas and traditions developed over time",
+    "Nature & Environment": "plants, animals, weather and ecosystems",
+    "Sports & Fitness": "training, matches and athletes' performance",
+    "Current Affairs": "news and decisions that affect society today",
+    "Travel & Exploration": "journeys, maps and new places",
+    "Personal Development": "habits, goals and everyday skills",
+}
+
+
 def create_personalized_connection(interests, subject):
 
     interests_lower = [
@@ -896,7 +928,7 @@ def create_personalized_connection(interests, subject):
         )
 
     if any(
-        "ai" in i or
+        i == "ai" or
         "artificial intelligence" in i
         for i in interests_lower
     ):
@@ -937,6 +969,20 @@ def create_personalized_connection(interests, subject):
 
         connections.append(
             "This concept can also appear in cloud-based applications."
+        )
+
+    # The interests offered on the page: a pointer to where the reader
+    # can look for the idea, never a claim about the topic.
+    for name, where in UNIVERSAL_INTERESTS.items():
+        if name.lower() in interests_lower:
+            connections.append(
+                f"With your interest in {name.lower()}, look for {subject} in {where}."
+            )
+            break
+
+    if "general knowledge" in interests_lower and not connections:
+        connections.append(
+            f"Think of where {subject} shows up in everyday life."
         )
 
     if not connections:
@@ -1128,7 +1174,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1174,7 +1220,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1281,7 +1327,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1308,7 +1354,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1364,7 +1410,7 @@ def build_answer(
 
         answer.append(
             f"### Code Example\n\n"
-            f"```text\n{data['code']}\n```"
+            f"```{code_language(data['code'])}\n{data['code']}\n```"
         )
 
         answer.append(
@@ -1410,21 +1456,16 @@ def unknown_topic_response(
     style
 ):
 
+    # This generator only has templates for a few topics. It says so
+    # plainly instead of inventing an answer; the evidence layer may
+    # still have relevant passages, which the page lists separately.
     return (
         f"### {subject.title()}\n\n"
-        f"I don't currently have reliable topic-specific knowledge "
-        f"for **{subject}** in the local knowledge base.\n\n"
-        f"I won't invent technical details just to produce an answer.\n\n"
-        f"### Question Type\n\n"
-        f"{question_type.title()}\n\n"
-        f"### Learning Level\n\n"
-        f"{level.title()}\n\n"
-        f"### Preferred Style\n\n"
-        f"{style.title()}\n\n"
-        f"### Personalized Connection\n\n"
-        f"Your interests include {format_interests(interests)}. "
-        f"A topic-specific explanation can be generated once reliable "
-        f"knowledge for this subject is available."
+        f"The rule-based fallback generator has no built-in explanation "
+        f"for **{subject}**, and it does not invent details to fill the gap.\n\n"
+        f"A full answer needs the local language model, which is not "
+        f"running right now. Any relevant reference passages from the "
+        f"knowledge base are listed under *Evidence Nexora Found*."
     )
 
 
@@ -1492,6 +1533,7 @@ def generate_content(question, preferences=None):
 
             return {
                 "success": True,
+                "knowledge_available": True,
                 "content": content,
                 "topic": (
                     KNOWLEDGE[first_key]["title"]
@@ -1530,6 +1572,7 @@ def generate_content(question, preferences=None):
 
         return {
             "success": True,
+            "knowledge_available": False,
             "content": unknown_topic_response(
                 subject,
                 question_type,
@@ -1559,6 +1602,7 @@ def generate_content(question, preferences=None):
 
     return {
         "success": True,
+        "knowledge_available": True,
         "content": content,
         "topic": KNOWLEDGE[
             knowledge_key

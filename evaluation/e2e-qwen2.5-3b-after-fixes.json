@@ -1,0 +1,406 @@
+{
+  "model": "qwen2.5:3b",
+  "date": "2026-10-02 16:56",
+  "complete": true,
+  "gpu_at_start": "NVIDIA GeForce RTX 3050 A Laptop GPU, 3855 MiB, 4094 MiB",
+  "personalization": null,
+  "results": [
+    {
+      "id": "mislead-tcp",
+      "category": "misleading",
+      "question": "TCP is always faster than UDP.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 35.5,
+      "stages": {
+        "understanding": 3.1,
+        "evidence": 3.3,
+        "generation": 20.7,
+        "claims": 31.9,
+        "verification": 34.9,
+        "correction": 34.9,
+        "reliability": 35.5
+      },
+      "words": 158,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "claim_assessment",
+      "claims": 12,
+      "counts": {
+        "SUPPORTED": 10,
+        "UNCERTAIN": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 88,
+      "confidence": 80,
+      "risk": "LOW",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "checks": [
+        {
+          "check": "intent:claim_assessment",
+          "passed": true,
+          "detail": "claim_assessment"
+        },
+        {
+          "check": "statement_contradicted",
+          "passed": true,
+          "detail": "CONTRADICTED"
+        },
+        {
+          "check": "verdict_first",
+          "passed": true,
+          "detail": "Verdict: Inaccurate.  TCP (Transmission Control Protocol) is"
+        }
+      ],
+      "passed": true,
+      "answer": "Verdict: Inaccurate.\n\nTCP (Transmission Control Protocol) is not always faster than UDP (User Datagram Protocol). While TCP is designed for reliability and ensures that data packets are delivered in the correct order, it includes additional overhead for features like connection setup, retransmissions, and flow control. UDP, on the other hand, is designed for speed and minimal overhead, making it faster for applications that can tolerate occasional packet loss or reordering. The choice between TCP and UDP depends on the specific requirements of the application, such as whether reliability and order are crucial. For instance, video streaming might prefer the reliability of TCP, while online gaming might tolerate occasional packet loss for better performance.\n\n### Key Takeaways\n- TCP and UDP are both important for different types of applications.\n- TCP is more reliable but has higher overhead.\n- UDP is faster but not always reliable.\n- The choice between them depends on the specific needs of the application."
+    },
+    {
+      "id": "code-recursion",
+      "category": "coding",
+      "question": "Explain recursion with code.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 41.6,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 29.7,
+        "claims": 36.8,
+        "verification": 39.4,
+        "correction": 41.6,
+        "reliability": 41.6
+      },
+      "words": 239,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 7,
+      "counts": {
+        "SUPPORTED": 4,
+        "UNCERTAIN": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 78,
+      "confidence": 62,
+      "risk": "MEDIUM",
+      "corrections": [
+        "removed"
+      ],
+      "correction_edits": [
+        {
+          "action": "removed",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "The function factorial takes one parameter, n.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: added content not in the sentence or evidence. Removed because it was contradicted and no verified correction was available."
+        }
+      ],
+      "contradicted_claims": [],
+      "checks": [
+        {
+          "check": "flag:requires_code",
+          "passed": true,
+          "detail": "True"
+        },
+        {
+          "check": "code:any",
+          "passed": true,
+          "detail": "python"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "python parses"
+        }
+      ],
+      "passed": true,
+      "answer": "Recursion is when a function calls itself to solve smaller instances of the same problem. Here's an example of a simple recursive function to calculate the factorial of a number, which is the product of all positive integers less than or equal to that number.\n\n### Factorial Function\n```python\ndef factorial(n):\n    if n == 0 or n == 1:\n        return 1\n    else:\n        return n * factorial(n - 1)\n```\n\n### Explanation\n- If `n` is 0 or 1, the function returns 1 because 0! and 1! are both equal to 1.\n- Otherwise, the function returns `n` multiplied by the factorial of `n - 1`. This is where the function calls itself with a smaller value of `n`.\n- For example, `factorial(3)` would be `3 * factorial(2)`, and `factorial(2)` would be `2 * factorial(1)`, and `factorial(1)` would be `1`.\n\n### Example\n- `factorial(3)` would be `3 * factorial(2)`, which is `3 * 2 * factorial(1)`, which is `3 * 2 * 1`, resulting in `6`.\n- `factorial(4)` would be `4 * factorial(3)`, which is `4 * 3 * factorial(2)`, which is `4 * 3 * 2 * factorial(1)`, which is `4 * 3 * 2 * 1`, resulting in `24`.\n\n### Key Takeaways\n- Recursion involves a function calling itself.\n- It's used to solve problems by breaking them down into smaller, simpler instances.\n- The base case is the simplest problem that can be solved without further recursion."
+    },
+    {
+      "id": "code-largest",
+      "category": "coding",
+      "question": "Write a program to find the largest number in an array.",
+      "level": "beginner",
+      "style": "practical",
+      "seconds": 53.5,
+      "stages": {
+        "understanding": 2.7,
+        "evidence": 2.9,
+        "generation": 41.1,
+        "claims": 47.1,
+        "verification": 50.5,
+        "correction": 53.5,
+        "reliability": 53.5
+      },
+      "words": 257,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "coding",
+      "claims": 5,
+      "counts": {
+        "UNCERTAIN": 3,
+        "SUPPORTED": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 69,
+      "confidence": 46,
+      "risk": "MEDIUM",
+      "corrections": [
+        "removed",
+        "removed"
+      ],
+      "correction_edits": [
+        {
+          "action": "removed",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "Iterate through the array: We start from the second element and compare each number with the current largest number.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Rewrite rejected: the rewrite is not supported by the evidence. Removed because it was contradicted and no verified correction was available."
+        },
+        {
+          "action": "removed",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "The program iterates through the array once, making it efficient.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "The model could not make the sentence accurate. Removed because it was contradicted and no verified correction was available."
+        }
+      ],
+      "contradicted_claims": [],
+      "checks": [
+        {
+          "check": "intent:coding",
+          "passed": true,
+          "detail": "coding"
+        },
+        {
+          "check": "code:any",
+          "passed": true,
+          "detail": "python"
+        },
+        {
+          "check": "code_valid",
+          "passed": true,
+          "detail": "python parses"
+        }
+      ],
+      "passed": true,
+      "answer": "Sure! To find the largest number in an array, we can iterate through the array and keep track of the largest number we've seen so far. Here's a simple Python program to do that:\n\n```python\ndef find_largest_number(numbers):\n    # Check if the array is empty\n    if not numbers:\n        return None  # Return None for an empty array\n    \n    # Initialize the largest number with the first element\n    largest_number = numbers[0]\n    \n    # Iterate through the array starting from the second element\n    for number in numbers[1:]:\n        # Update the largest number if the current number is greater\n        if number > largest_number:\n            largest_number = number\n            \n    return largest_number\n\n# Example usage\nnumbers = [3, 5, 1, 8, 4, 10]\nprint(\"The largest number is:\", find_largest_number(numbers))\n```\n\n### Explanation:\n1. **find_largest_number(numbers)**: This function takes an array of numbers as input.\n2. **Check if the array is empty**: If the array is empty, we return `None` because there's no largest number in an empty array.\n3. **Initialize the largest number**: We start by assuming the first number in the array is the largest.\n4. If a number is larger, we update the largest number.\n5. **Return the largest number**: After iterating through the array, we return the largest number found.\n\n### Example Usage:\nIf you run the program with the array `[3, 5, 1, 8, 4, 10]`, it will output `The largest number is: 10`.\n\n### Key Takeaways:\n- It handles empty arrays gracefully by returning `None`.\n- The time complexity of this function is O(n), where n is the number of elements in the array."
+    },
+    {
+      "id": "math-linear",
+      "category": "math",
+      "question": "Solve 2x + 3 = 11.",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 36.5,
+      "stages": {
+        "understanding": 2.5,
+        "evidence": 2.6,
+        "generation": 29.2,
+        "claims": 34.1,
+        "verification": 36.5,
+        "correction": 36.5,
+        "reliability": 36.5
+      },
+      "words": 193,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "mathematics",
+      "claims": 9,
+      "counts": {
+        "UNCERTAIN": 4,
+        "SUPPORTED": 4,
+        "LIKELY_SUPPORTED": 1
+      },
+      "self_contradictions": 0,
+      "reliability": 73,
+      "confidence": 78,
+      "risk": "MEDIUM",
+      "corrections": [],
+      "correction_edits": [],
+      "contradicted_claims": [],
+      "checks": [
+        {
+          "check": "intent:mathematics",
+          "passed": true,
+          "detail": "mathematics"
+        },
+        {
+          "check": "number:4",
+          "passed": true,
+          "detail": "looked for 4"
+        }
+      ],
+      "passed": true,
+      "answer": "To solve the equation 2x + 3 = 11, we'll follow these steps:\n\n### Explanation\nThis equation is a simple linear equation where we need to isolate the variable x. We do this by performing the same operations on both sides of the equation to maintain balance.\n\n### Everyday Analogy\nThink of the equation as a seesaw. We need to keep the seesaw balanced by doing the same thing to both sides.\n\n### Concrete Example\nImagine you have 2 groups of items, and each group has x items. Then you add 3 more items to one group. The total number of items in both groups is 11. How many items are in each group?\n\n### Steps to Solve\n1. Subtract 3 from both sides to isolate the term with x:\n   \\[\n   2x + 3 - 3 = 11 - 3\n   \\]\n   Simplifying this, we get:\n   \\[\n   2x = 8\n   \\]\n\n2. Divide both sides by 2 to solve for x:\n   \\[\n   \\frac{2x}{2} = \\frac{8}{2}\n   \\]\n   Simplifying this, we get:\n   \\[\n   x = 4\n   \\]\n\n### Final Answer\nThe solution to the equation 2x + 3 = 11 is \\( x = 4 \\)."
+    },
+    {
+      "id": "compare-ai-ml",
+      "category": "comparison",
+      "question": "What is the difference between AI and ML?",
+      "level": "intermediate",
+      "style": "simple",
+      "seconds": 118.9,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 84.2,
+        "claims": 114.0,
+        "verification": 118.9,
+        "correction": 118.9,
+        "reliability": 118.9
+      },
+      "words": 519,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 20,
+      "counts": {
+        "SUPPORTED": 7,
+        "UNCERTAIN": 9,
+        "CONTRADICTED": 1,
+        "LIKELY_SUPPORTED": 3
+      },
+      "self_contradictions": 0,
+      "reliability": 65,
+      "confidence": 53,
+      "risk": "MEDIUM",
+      "corrections": [
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "Learning Method | Explicit programming to handle all possible scenarios. | Learning from data, improving over time through training.",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Table cells are flagged, not edited."
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "AI's learning method is explicit programming to handle all possible scenarios.",
+          "evidence": "Madani’s early work in machine learning aimed to reduce manual model-building costs, focusing on unsupervised learning inspired by how humans learn without explicit feedback.",
+          "source": "Omid Madani > Academic career"
+        }
+      ],
+      "checks": [
+        {
+          "check": "flag:requires_comparison",
+          "passed": true,
+          "detail": "True"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 12 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 65"
+        }
+      ],
+      "passed": true,
+      "answer": "### Comparison Table\n\n| Feature/Aspect          | AI (Broad)                                                                 | ML (Subset of AI)                                                                 |\n|----------------------------|--------------------------------------------------------------------------------|--------------------------------------------------------------------------------|\n| **Definition**            | Building intelligent machines that can perform tasks requiring human intelligence. | Learning from data to make predictions or decisions without explicit programming. |\n| **Scope**                  | Involves techniques such as symbolic reasoning, rule-based systems, and non-learning methods. | Focuses on algorithms that enable machines to learn from data. |\n| **Example**                | Chess AI, self-driving cars, robots performing complex tasks. | Self-driving cars, image recognition, recommendation systems. |\n| **Learning Method**        | Explicit programming to handle all possible scenarios. | Learning from data, improving over time through training. |\n| **Improvement**            | Requires significant human intervention for every possible scenario. | Improves over time as it processes more data and learns from the data. |\n| **Examples of AI Techniques** | Rule-based systems, expert systems, symbolic reasoning. | Reinforcement learning, deep learning, supervised learning, unsupervised learning. |\n\n### Explanation\nAI and ML are related but distinct fields. AI encompasses a broader range of techniques for creating intelligent machines, including symbolic reasoning, rule-based systems, and non-learning methods. ML is a subset of AI focused on enabling machines to learn from data. AI systems often require extensive programming to handle complex tasks, while ML systems can learn and improve over time as they process more data.\n\n### How it Works, Step by Step\n1. **AI**: AI systems are designed to perform specific tasks. They often require significant programming to handle complex tasks, and they do not improve over time without human intervention.\n2. **ML**: ML systems learn from data. They can automatically improve their performance on a specific task as they process more data. The learning process involves training the model on a dataset, which includes input features and the corresponding output labels. Once trained, the model can make predictions or decisions based on new input data.\n\n### Realistic Example\n#### AI Example: Chess AI\n- **Programming**: A chess AI requires extensive programming to handle all possible moves, strategies, and scenarios. It must be explicitly programmed to win.\n- **ML Example**: A chess AI can be built using ML techniques like reinforcement learning. It can learn from a dataset of chess games and improve its strategy over time, without needing to be programmed for every possible scenario.\n\n### Common Mistakes or Misconceptions\n- **AI = ML**: This is a common misconception. AI is a broader concept that includes ML, but not all AI is ML. AI can also involve symbolic reasoning, rule-based systems, and other non-learning methods.\n- **ML = Automated Learning**: While ML systems can learn from data, they are not truly \"automated\" in the sense that they require careful design, feature engineering, and sometimes manual tuning of parameters.\n\n### Key Takeaways\n- AI and ML are related but distinct fields.\n- AI encompasses a broader range of techniques for creating intelligent machines.\n- ML is a subset of AI focused on enabling machines to learn from data.\n- AI systems often require extensive programming, while ML systems can learn and improve over time.\n- AI can include non-learning methods, unlike ML."
+    },
+    {
+      "id": "compare-stack-queue",
+      "category": "comparison",
+      "question": "Stack vs Queue",
+      "level": "beginner",
+      "style": "simple",
+      "seconds": 39.0,
+      "stages": {
+        "understanding": 2.6,
+        "evidence": 2.6,
+        "generation": 35.5,
+        "claims": 35.5,
+        "verification": 39.0,
+        "correction": 39.0,
+        "reliability": 39.0
+      },
+      "words": 124,
+      "generator": "qwen2.5:3b",
+      "truncated": false,
+      "intent": "comparison",
+      "claims": 12,
+      "counts": {
+        "SUPPORTED": 7,
+        "CONTRADICTED": 1,
+        "LIKELY_SUPPORTED": 2,
+        "UNCERTAIN": 2
+      },
+      "self_contradictions": 0,
+      "reliability": 77,
+      "confidence": 76,
+      "risk": "MEDIUM",
+      "corrections": [
+        "kept"
+      ],
+      "correction_edits": [
+        {
+          "action": "kept",
+          "kinds": [
+            "contradicted"
+          ],
+          "original": "Usage | Undo operations in text editors | Processing requests in a web server",
+          "revised": null,
+          "reasons": [
+            "The evidence contradicts this."
+          ],
+          "note": "Table cells are flagged, not edited."
+        }
+      ],
+      "contradicted_claims": [
+        {
+          "claim": "Stack's usage is undo operations in text editors.",
+          "evidence": "Stacks are used for function call management (the call stack), undo features, expression evaluation and depth-first search.",
+          "source": "Basic Data Structures and Algorithms > Stack"
+        }
+      ],
+      "checks": [
+        {
+          "check": "intent:comparison",
+          "passed": true,
+          "detail": "comparison"
+        },
+        {
+          "check": "table",
+          "passed": true,
+          "detail": "table present, 8 table claims"
+        },
+        {
+          "check": "scored",
+          "passed": true,
+          "detail": "reliability 77"
+        }
+      ],
+      "passed": true,
+      "answer": "### Stack vs Queue Comparison Table\n\n| Feature                          | Stack                                 | Queue                                  |\n|-----------------------------------|---------------------------------------|-----------------------------------------|\n| Operation Order                  | Last In, First Out (LIFO)            | First In, First Out (FIFO)             |\n| Example                           | Putting on clothes (shirt, pants, jacket) | Waiting in line (back of the line, front) |\n| Usage                             | Undo operations in text editors       | Processing requests in a web server       |\n| Implementation                    | Last-In-First-Out structure           | First-In-First-Out structure             |\n\n### Key Takeaways\n- Stacks are ideal for operations that follow the LIFO principle.\n- Queues are suitable for operations that follow the FIFO principle.\n- Stacks are useful for tasks like undo operations in text editors.\n- Queues are useful for tasks like processing requests in a web server."
+    }
+  ]
+}

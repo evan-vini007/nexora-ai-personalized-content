@@ -1,0 +1,464 @@
+[
+ {
+  "question": "Explain inheritance in Java.",
+  "diagram": {
+   "available": true,
+   "kind": "hierarchy",
+   "title": "Java inheritance",
+   "visual": {
+    "parent": {
+     "name": "Animal",
+     "members": [
+      "name",
+      "age",
+      "eat()"
+     ]
+    },
+    "children": [
+     {
+      "name": "Dog",
+      "members": [
+       "bark()"
+      ]
+     },
+     {
+      "name": "Cat",
+      "members": [
+       "meow()"
+      ]
+     }
+    ]
+   },
+   "reason": "the explanation is organised as a hierarchy",
+   "method": "model",
+   "grounding": {
+    "checked": 8,
+    "supported": 8,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "How do Python functions work?",
+  "diagram": {
+   "available": true,
+   "kind": "pipeline",
+   "title": "Python functions",
+   "visual": {
+    "inputs": [
+     "function definition",
+     "arguments passed",
+     "function body executed"
+    ],
+    "steps": [
+     "function defined with def",
+     "arguments passed to function",
+     "function body executed",
+     "return value sent back"
+    ],
+    "outputs": [
+     "function value",
+     "function result",
+     "None"
+    ]
+   },
+   "reason": "the explanation is organised as a pipeline",
+   "method": "model",
+   "grounding": {
+    "checked": 11,
+    "supported": 10,
+    "removed": [
+     "function call"
+    ]
+   }
+  }
+ },
+ {
+  "question": "Explain FCFS CPU scheduling with an example.",
+  "diagram": {
+   "available": true,
+   "kind": "timeline",
+   "title": "FCFS scheduling",
+   "visual": {
+    "unit": "ms",
+    "rows": [
+     {
+      "label": "P1",
+      "start": 0.0,
+      "end": 5.0
+     },
+     {
+      "label": "P2",
+      "start": 5.0,
+      "end": 8.0
+     },
+     {
+      "label": "P3",
+      "start": 8.0,
+      "end": 14.0
+     }
+    ]
+   },
+   "reason": "the explanation is organised as a timeline",
+   "method": "model",
+   "grounding": {
+    "checked": 3,
+    "supported": 3,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "What is normalization in DBMS?",
+  "diagram": {
+   "available": true,
+   "kind": "table_split",
+   "title": "Normalization",
+   "visual": {
+    "before": {
+     "name": "Orders",
+     "columns": [
+      "order id",
+      "customer name",
+      "customer city",
+      "product"
+     ]
+    },
+    "after": [
+     {
+      "name": "Customers",
+      "columns": [
+       "customer id",
+       "customer name",
+       "customer city"
+      ]
+     },
+     {
+      "name": "Orders",
+      "columns": [
+       "order id",
+       "customer id",
+       "product"
+      ]
+     }
+    ]
+   },
+   "reason": "the explanation is organised as a table split",
+   "method": "model",
+   "grounding": {
+    "checked": 13,
+    "supported": 13,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "How is memory organised for a running program?",
+  "diagram": {
+   "available": true,
+   "kind": "layers",
+   "title": "Process memory",
+   "visual": {
+    "layers": [
+     {
+      "name": "Code Segment",
+      "detail": "Instructions for the program"
+     },
+     {
+      "name": "Data Segment",
+      "detail": "Global and static variables"
+     },
+     {
+      "name": "Heap",
+      "detail": "Memory allocated at runtime"
+     },
+     {
+      "name": "Stack",
+      "detail": "Function calls and local variables"
+     }
+    ]
+   },
+   "reason": "The explanation organizes memory regions in a hierarchical structure, starting from the top (code segment) to the bottom (heap and stack).",
+   "method": "model",
+   "grounding": {
+    "checked": 8,
+    "supported": 8,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "Explain the architecture of a full-stack web application.",
+  "diagram": {
+   "available": true,
+   "kind": "layers",
+   "title": "Full-stack architecture",
+   "visual": {
+    "layers": [
+     {
+      "name": "Frontend",
+      "detail": "Browser interface"
+     },
+     {
+      "name": "Backend",
+      "detail": ""
+     },
+     {
+      "name": "REST API",
+      "detail": "Connects frontend to backend"
+     },
+     {
+      "name": "Database",
+      "detail": "Stores application data"
+     }
+    ]
+   },
+   "reason": "The explanation organizes the architecture of a full-stack web application into layers: frontend, backend, REST API, and database.",
+   "method": "model",
+   "grounding": {
+    "checked": 8,
+    "supported": 7,
+    "removed": [
+     "Server-side logic"
+    ]
+   }
+  }
+ },
+ {
+  "question": "What is a user journey in UX design?",
+  "diagram": {
+   "available": true,
+   "kind": "journey",
+   "title": "User journey",
+   "visual": {
+    "stages": [
+     {
+      "name": "Discovery",
+      "action": "Searches for a product",
+      "feeling": "positive"
+     },
+     {
+      "name": "Comparison",
+      "action": "Reads reviews",
+      "feeling": "negative"
+     },
+     {
+      "name": "Checkout",
+      "action": "Enters payment details",
+      "feeling": "negative"
+     },
+     {
+      "name": "Purchase",
+      "action": "Receives confirmation",
+      "feeling": "positive"
+     }
+    ]
+   },
+   "reason": "The explanation describes the stages a user goes through in a user journey, starting from discovery, moving to comparison, checkout, and finally after…",
+   "method": "model",
+   "grounding": {
+    "checked": 8,
+    "supported": 8,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "What is the difference between TCP and UDP?",
+  "diagram": {
+   "available": true,
+   "kind": "comparison",
+   "title": "TCP vs UDP",
+   "visual": {
+    "left": {
+     "name": "TCP",
+     "points": [
+      "Retransmission",
+      "Order delivery"
+     ]
+    },
+    "right": {
+     "name": "UDP",
+     "points": [
+      "No retransmission",
+      "No order delivery"
+     ]
+    },
+    "shared": [
+     "Use port numbers",
+     "Run on top of IP"
+    ]
+   },
+   "reason": "The explanation presents a comparison between TCP and UDP, highlighting their differences and similarities.",
+   "method": "model",
+   "grounding": {
+    "checked": 10,
+    "supported": 8,
+    "removed": [
+     "Connection setup",
+     "No connection setup"
+    ]
+   }
+  }
+ },
+ {
+  "question": "What is recursion?",
+  "diagram": {
+   "available": true,
+   "kind": "concept",
+   "title": "Recursion",
+   "reason": "The explanation provides a short definition of recursion and mentions the need for a base case, which is the main idea connected to its parts and related ideas.",
+   "method": "model",
+   "grounding": {
+    "checked": 5,
+    "supported": 5,
+    "removed": []
+   },
+   "nodes": [
+    {
+     "id": "Recursion",
+     "label": "Recursion",
+     "type": "concept"
+    },
+    {
+     "id": "Function",
+     "label": "Function",
+     "type": "concept"
+    },
+    {
+     "id": "Calls itself",
+     "label": "calls itself",
+     "type": "concept"
+    },
+    {
+     "id": "Base case",
+     "label": "Base case",
+     "type": "concept"
+    },
+    {
+     "id": "Recursive function",
+     "label": "Recursive function",
+     "type": "concept"
+    }
+   ],
+   "edges": [
+    {
+     "source": "Recursion",
+     "target": "Function",
+     "label": ""
+    },
+    {
+     "source": "Function",
+     "target": "Calls itself",
+     "label": "is a"
+    },
+    {
+     "source": "Function",
+     "target": "Base case",
+     "label": "has"
+    },
+    {
+     "source": "Function",
+     "target": "Recursive function",
+     "label": "is a"
+    }
+   ],
+   "basis": "model draft"
+  }
+ },
+ {
+  "question": "How is a process laid out in memory?",
+  "diagram": {
+   "available": true,
+   "kind": "memory",
+   "title": "Process memory",
+   "visual": {
+    "regions": [
+     {
+      "name": "Code segment",
+      "items": [
+       "program's instructions"
+      ]
+     },
+     {
+      "name": "Data segment",
+      "items": [
+       "global variables",
+       "static variables"
+      ]
+     },
+     {
+      "name": "Heap",
+      "items": [
+       "memory allocated at run time",
+       "malloc",
+       "new"
+      ]
+     },
+     {
+      "name": "Stack",
+      "items": [
+       "function calls",
+       "parameters",
+       "local variables"
+      ]
+     }
+    ]
+   },
+   "reason": "regions stacked in memory",
+   "method": "model",
+   "grounding": {
+    "checked": 13,
+    "supported": 13,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "Explain the water cycle.",
+  "diagram": {
+   "available": true,
+   "kind": "cycle",
+   "title": "Water cycle",
+   "visual": {
+    "steps": [
+     "Water evaporates",
+     "Vapour condenses into clouds",
+     "Precipitation",
+     "Water collects in rivers"
+    ]
+   },
+   "reason": "steps that repeat",
+   "method": "model",
+   "grounding": {
+    "checked": 4,
+    "supported": 4,
+    "removed": []
+   }
+  }
+ },
+ {
+  "question": "What is TCP?",
+  "diagram": {
+   "available": true,
+   "kind": "key_ideas",
+   "title": "TCP",
+   "visual": {
+    "center": "TCP",
+    "ideas": [
+     "connection-oriented",
+     "reliable",
+     "in order",
+     "Uses"
+    ]
+   },
+   "reason": "the answer's own key ideas",
+   "method": "rules",
+   "grounding": {
+    "checked": 0,
+    "supported": 0,
+    "removed": []
+   }
+  }
+ }
+]

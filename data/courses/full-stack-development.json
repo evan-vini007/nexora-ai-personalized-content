@@ -1,0 +1,105 @@
+{
+  "id": "full-stack-development",
+  "order": 5,
+  "title": "Full-Stack Development",
+  "category": "Web Development",
+  "level": "intermediate",
+  "summary": "Build web applications end to end: HTML, CSS and JavaScript, a frontend framework, a backend with REST APIs, a database, security and deployment.",
+  "description": "This course follows a web request from the browser to the database and back. You build pages with HTML and responsive CSS, add behaviour with JavaScript, learn how frontend frameworks organise an interface into components, write a backend that serves a REST API, connect it to a database, secure it with authentication, and deploy it.",
+  "objectives": [
+    "Structure pages with semantic HTML and style them responsively",
+    "Write JavaScript that manipulates the page and calls APIs",
+    "Explain how frontend frameworks use components and state",
+    "Build a backend that exposes a REST API",
+    "Store and query application data in a database",
+    "Secure and deploy a web application"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Programming basics in any language (variables, loops, functions)"]},
+  "tags": ["web", "javascript", "backend", "frontend"],
+  "modules": [
+    {"id": "html", "title": "HTML", "summary": "The structure of a web page.", "requires": [],
+     "lessons": [
+       {"id": "how-the-web-works", "title": "How the web works: browsers, servers and HTTP", "minutes": 25, "topics": ["http", "client server"],
+        "objectives": ["Describe a request-response cycle", "Explain what HTTP methods and status codes are"]},
+       {"id": "html-structure", "title": "HTML elements and document structure", "minutes": 25, "topics": ["html"],
+        "objectives": ["Write a valid HTML document", "Use headings, lists, links and images"]},
+       {"id": "semantic-forms", "title": "Semantic HTML and forms", "minutes": 30, "topics": ["html", "forms", "accessibility"],
+        "objectives": ["Choose semantic elements for page regions", "Build an accessible form"]}
+     ]},
+    {"id": "css", "title": "CSS and Responsive Design", "summary": "Styling and layout.", "requires": ["html"],
+     "lessons": [
+       {"id": "selectors-box-model", "title": "Selectors, the cascade and the box model", "minutes": 30, "topics": ["css"],
+        "objectives": ["Target elements with selectors", "Explain margin, border, padding and content"]},
+       {"id": "flexbox-grid", "title": "Flexbox and Grid layouts", "minutes": 30, "topics": ["flexbox", "grid"],
+        "objectives": ["Lay out a row of items with Flexbox", "Build a page layout with Grid"]},
+       {"id": "responsive", "title": "Responsive design and media queries", "minutes": 25, "topics": ["responsive design"],
+        "objectives": ["Design mobile-first", "Adapt layouts with media queries"]}
+     ]},
+    {"id": "javascript", "title": "JavaScript", "summary": "Behaviour in the browser.", "requires": ["css"],
+     "lessons": [
+       {"id": "js-basics", "title": "JavaScript basics: values, functions and objects", "minutes": 30, "topics": ["javascript"],
+        "objectives": ["Use let, const, functions and objects", "Work with arrays and their methods"]},
+       {"id": "dom-events", "title": "The DOM and events", "minutes": 30, "topics": ["dom", "events"],
+        "objectives": ["Select and change page elements", "Respond to user events"]},
+       {"id": "async-fetch", "title": "Asynchronous JavaScript and fetch", "minutes": 30, "topics": ["promises", "async await", "fetch"],
+        "objectives": ["Explain promises and async/await", "Call an API with fetch and handle errors"]}
+     ]},
+    {"id": "frontend-framework", "title": "Frontend Framework Fundamentals", "summary": "Components and state.", "requires": ["javascript"],
+     "lessons": [
+       {"id": "components", "title": "Components and props", "minutes": 30, "topics": ["components"],
+        "objectives": ["Split an interface into components", "Pass data to components with props"]},
+       {"id": "state-rendering", "title": "State and re-rendering", "minutes": 30, "topics": ["state management"],
+        "objectives": ["Explain how state changes update the view", "Lift state up to share it"]},
+       {"id": "routing", "title": "Client-side routing", "minutes": 20, "topics": ["routing"],
+        "objectives": ["Explain single-page applications", "Map URLs to views"]}
+     ]},
+    {"id": "backend", "title": "Backend Development", "summary": "Server-side code.", "requires": ["frontend-framework"],
+     "lessons": [
+       {"id": "servers", "title": "Web servers and frameworks", "minutes": 25, "topics": ["backend", "web server"],
+        "objectives": ["Describe what a backend does", "Handle a route in a server framework"]},
+       {"id": "middleware", "title": "Routing, middleware and validation", "minutes": 30, "topics": ["middleware", "validation"],
+        "objectives": ["Organise routes", "Validate request data on the server"]}
+     ]},
+    {"id": "rest-apis", "title": "REST APIs", "summary": "Designing HTTP APIs.", "requires": ["backend"],
+     "lessons": [
+       {"id": "rest-design", "title": "Resources, methods and status codes", "minutes": 30, "topics": ["rest"],
+        "objectives": ["Design REST endpoints for a resource", "Choose correct status codes"]},
+       {"id": "json-apis", "title": "JSON requests, responses and errors", "minutes": 25, "topics": ["json", "rest"],
+        "objectives": ["Return consistent JSON responses", "Report errors clearly"]}
+     ]},
+    {"id": "database", "title": "Database Integration", "summary": "Persisting data.", "requires": ["rest-apis"],
+     "lessons": [
+       {"id": "sql-vs-nosql", "title": "Relational and document databases", "minutes": 25, "topics": ["sql", "nosql"],
+        "objectives": ["Compare relational and document databases", "Model an application's data"]},
+       {"id": "queries-orm", "title": "Queries, ORMs and migrations", "minutes": 30, "topics": ["orm", "migrations"],
+        "objectives": ["Run parameterised queries", "Explain what an ORM and a migration are"]}
+     ]},
+    {"id": "security", "title": "Authentication and Security", "summary": "Protecting users and data.", "requires": ["database"],
+     "lessons": [
+       {"id": "auth", "title": "Passwords, sessions and tokens", "minutes": 30, "topics": ["authentication", "password hashing"],
+        "objectives": ["Store passwords as salted hashes", "Compare session cookies and tokens"]},
+       {"id": "web-security", "title": "Common web vulnerabilities", "minutes": 30, "topics": ["xss", "sql injection", "csrf"],
+        "objectives": ["Explain XSS, SQL injection and CSRF", "Apply the standard defences"]}
+     ]},
+    {"id": "deployment", "title": "Deployment Fundamentals", "summary": "Running an app for real users.", "requires": ["security"],
+     "lessons": [
+       {"id": "environments", "title": "Environments, configuration and builds", "minutes": 25, "topics": ["deployment", "configuration"],
+        "objectives": ["Separate configuration from code", "Build an app for production"]},
+       {"id": "hosting", "title": "Hosting, containers and HTTPS", "minutes": 25, "topics": ["hosting", "containers", "https"],
+        "objectives": ["Describe options for hosting", "Explain why HTTPS is required"]}
+     ]},
+    {"id": "project", "title": "Final Project", "summary": "Putting the stack together.", "requires": ["deployment"],
+     "lessons": [
+       {"id": "project-plan", "title": "Planning a full-stack application", "minutes": 30, "topics": ["architecture"],
+        "objectives": ["Plan the pages, API and data model of an app", "Trace a feature from UI to database"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "HTML, CSS and JavaScript.", "modules": ["html", "css", "javascript"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Frontend framework, backend and REST APIs.", "modules": ["frontend-framework", "backend", "rest-apis"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Database, security, deployment and the final project.", "modules": ["database", "security", "deployment", "project"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

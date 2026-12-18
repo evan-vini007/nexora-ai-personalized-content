@@ -2,3 +2,24 @@
 __pycache__/
 *.pyc
 .env
+.pytest_cache/
+data/index/
+models/*
+!models/README.md
+data/dumps/
+
+# Saved questions (personal history)
+data/history.db
+
+# UI test screenshots
+tools/ui_test/shots/
+tools/ui_test/server.log
+
+# Learner data (students, assessments, mastery)
+data/learners.db
+# Course database (rebuilt from data/courses/*.json at start-up)
+data/courses.db
+data/eval/
+data/demo/
+# Session signing key (generated once per installation)
+data/secret.key

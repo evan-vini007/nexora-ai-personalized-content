@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex">
+    <title>Verify a Certificate · NEXORA</title>
+    <style>
+        :root {
+            --green: #35B56A; --green-dark: #1D7543; --green-light: #43BD75;
+            --ink: #111111; --muted: #5B635D; --paper: #F7F8F6; --card: #FFFFFF; --line: #E2E6E1;
+            --bad: #B42318; --bad-bg: #FEF3F2;
+        }
+        @media (prefers-color-scheme: dark) {
+            :root {
+                --ink: #F2F4F1; --muted: #A9B1AB; --paper: #111111; --card: #1A1C1A; --line: #2C302D;
+                --green-dark: #5FD08F; --bad: #FDA29B; --bad-bg: #2A1513;
+            }
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0; min-height: 100vh; background: var(--paper); color: var(--ink);
+            font: 16px/1.5 "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+            display: flex; flex-direction: column; align-items: center; padding: 32px 16px;
+        }
+        .brand { font-weight: 700; letter-spacing: .3em; color: var(--green-dark); text-decoration: none; margin-bottom: 20px; }
+        main { width: 100%; max-width: 560px; }
+        .card {
+            background: var(--card); border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+            box-shadow: 0 1px 2px rgba(0,0,0,.04);
+        }
+        .card::before { content: ""; display: block; height: 8px; background: linear-gradient(90deg, var(--green-light), #238B50); }
+        .card.bad::before { background: var(--bad); }
+        .body { padding: 24px; }
+        h1 { font-size: 22px; margin: 0 0 6px; }
+        .status { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; margin: 0 0 18px; }
+        .status .mark {
+            width: 26px; height: 26px; border-radius: 50%; display: inline-grid; place-items: center;
+            background: var(--green); color: #111; font-size: 15px;
+        }
+        .bad .status { color: var(--bad); }
+        .bad .status .mark { background: var(--bad-bg); color: var(--bad); }
+        dl { margin: 0; display: grid; gap: 14px; }
+        dt { font-size: 12px; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
+        dd { margin: 2px 0 0; font-size: 18px; font-weight: 600; overflow-wrap: anywhere; }
+        dd.id { font-family: ui-monospace, Consolas, monospace; font-size: 15px; }
+        .note { color: var(--muted); font-size: 14px; margin: 18px 0 0; }
+        form { margin-top: 20px; display: flex; gap: 8px; flex-wrap: wrap; }
+        label { width: 100%; font-size: 14px; font-weight: 600; }
+        input {
+            flex: 1 1 220px; min-width: 0; padding: 10px 12px; font: inherit; color: var(--ink); background: var(--card);
+            border: 1px solid var(--line); border-radius: 10px; text-transform: uppercase;
+        }
+        input:focus-visible, button:focus-visible { outline: 3px solid var(--green); outline-offset: 2px; }
+        button {
+            padding: 10px 18px; border: 0; border-radius: 999px; font: inherit; font-weight: 600; color: #111;
+            background: linear-gradient(90deg, var(--green-light), #238B50); cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+    <a class="brand" href="/">NEXORA</a>
+    <main>
+        {% if state == "valid" %}
+        <section class="card" aria-labelledby="title">
+            <div class="body">
+                <h1 id="title">Certificate of Completion</h1>
+                <p class="status" role="status"><span class="mark" aria-hidden="true">✓</span> This certificate is valid</p>
+                <dl>
+                    <div><dt>Awarded to</dt><dd>{{ cert.name }}</dd></div>
+                    <div><dt>Course</dt><dd>{{ cert.course }}</dd></div>
+                    <div><dt>Completed on</dt><dd><time datetime="{{ cert.completed_on }}">{{ date }}</time></dd></div>
+                    <div><dt>Certificate ID</dt><dd class="id">{{ cert.certificate_id }}</dd></div>
+                </dl>
+                <p class="note">Issued by NEXORA when the learner completed every lesson, passed every module
+                    assessment and passed the final assessment of the course.</p>
+            </div>
+        </section>
+        {% elif state == "ask" %}
+        <section class="card" aria-labelledby="title">
+            <div class="body">
+                <h1 id="title">Verify a certificate</h1>
+                <p class="note">Enter the ID printed on a NEXORA certificate, for example NXC-7K2D-9QFM-3XHT.</p>
+        {% else %}
+        <section class="card bad" aria-labelledby="title">
+            <div class="body">
+                <h1 id="title">Certificate not found</h1>
+                <p class="status" role="alert"><span class="mark" aria-hidden="true">!</span>
+                    {% if state == "malformed" %}That is not a certificate ID.{% else %}No certificate has this ID.{% endif %}</p>
+                <p class="note">Check the ID printed on the certificate: it looks like NXC-XXXX-XXXX-XXXX.</p>
+        {% endif %}
+        {% if state != "valid" %}
+                <form method="get" action="/verify">
+                    <label for="certId">Certificate ID</label>
+                    <input id="certId" name="id" value="{{ typed }}" autocomplete="off" spellcheck="false"
+                           maxlength="40" required placeholder="NXC-XXXX-XXXX-XXXX">
+                    <button type="submit">Verify</button>
+                </form>
+            </div>
+        </section>
+        {% endif %}
+    </main>
+</body>
+</html>

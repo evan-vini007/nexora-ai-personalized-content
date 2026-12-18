@@ -1,0 +1,25 @@
+# Web application
+Flask==3.1.3
+flask-cors==6.0.5
+
+# Local model server client (Ollama HTTP API)
+requests==2.34.2
+
+# Claim verification (local NLI model). For an NVIDIA GPU install the
+# CUDA build of torch, e.g.:
+#   pip install torch==2.11.0 --index-url https://download.pytorch.org/whl/cu128
+# Without a GPU the CPU build works too (verification is slower).
+torch==2.11.0
+transformers==5.14.1
+tokenizers==0.22.2
+safetensors==0.8.0
+numpy==2.5.1
+
+# Course certificates (PDF with its QR code)
+reportlab==5.0.0
+
+# Deterministic maths checks
+sympy==1.14.0
+
+# Tests
+pytest==9.1.1

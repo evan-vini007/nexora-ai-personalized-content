@@ -1,0 +1,54 @@
+model qwen2.5:3b at http://127.0.0.1:11434; health: {'state': 'ready', 'detail': 'Ready.', 'host': 'http://127.0.0.1:11434', 'model': 'qwen2.5:3b', 'installed': ['llama3.2:3b', 'nomic-embed-text:latest', 'qwen2.5:3b'], 'generation': 'ok'}
+NLI model ready on cpu.
+Language model qwen2.5:3b ready.
+
+--- Core Concepts of Java  (98 s, 238 words)
+   Java is a high-level programming language that is widely used for developing software applications. It is known for its platform independence, meaning that Java programs can run on any platform that has a Java Virtual Machine (JVM). This is ...
+PASS  Core Concepts of Java: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 13419, 'output_tokens': 269, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 1, 'revised_for_requirements': False}]
+PASS  Core Concepts of Java: no fallback text
+PASS  Core Concepts of Java: claims verified and scored   [reliability 61, verdict unverifiable, claims 3/13]
+PASS  Core Concepts of Java: personalized (practical style, sports interest)
+
+--- What is recursion in Java?  (31 s, 213 words)
+   Recursion in Java is when a function or method solves a problem by calling itself with a smaller or simpler version of the same problem. Imagine a coach who needs to grade a tournament. Instead of grading all matches at once, the coach grad ...
+PASS  What is recursion in Java?: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 12314, 'output_tokens': 247, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 2, 'revised_for_requirements': False}]
+PASS  What is recursion in Java?: no fallback text
+PASS  What is recursion in Java?: claims verified and scored   [reliability 68, verdict partially_reliable, claims 4/10]
+PASS  What is recursion in Java?: personalized (practical style, sports interest)
+
+--- Explain machine learning  (54 s, 264 words)
+   Machine learning is a type of artificial intelligence that allows systems to learn patterns from data and make predictions or decisions without being explicitly programmed. Imagine you're a coach trying to predict which athletes will perfor ...
+PASS  Explain machine learning: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 14989, 'output_tokens': 299, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 4, 'revised_for_requirements': False}]
+PASS  Explain machine learning: no fallback text
+PASS  Explain machine learning: claims verified and scored   [reliability 72, verdict partially_reliable, claims 8/17]
+PASS  Explain machine learning: personalized (practical style, sports interest)
+
+--- Why is TCP reliable?  (55 s, 200 words)
+   TCP is reliable because it ensures that all data sent between two endpoints is delivered correctly, in the right order, and without any loss or corruption. This is crucial for applications that require complete and correct data, such as tra ...
+PASS  Why is TCP reliable?: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 24874, 'output_tokens': 226, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 4, 'revised_for_requirements': True}]
+PASS  Why is TCP reliable?: no fallback text
+PASS  Why is TCP reliable?: claims verified and scored   [reliability 69, verdict partially_reliable, claims 6/11]
+PASS  Why is TCP reliable?: personalized (practical style, sports interest)
+
+--- Compare Java and Python  (69 s, 319 words)
+   ### Java and Python  Both Java and Python are high-level programming languages, but they have different strengths and are used in various applications. Here is a comparison table of their key features:  | Feature               | Java        ...
+PASS  Compare Java and Python: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 32138, 'output_tokens': 404, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 4, 'revised_for_requirements': True}]
+PASS  Compare Java and Python: no fallback text
+PASS  Compare Java and Python: claims verified and scored   [reliability 59, verdict unverifiable, claims 6/20]
+PASS  Compare Java and Python: personalized (practical style, sports interest)
+
+--- How does OSPF work?  (682 s, 329 words)
+   OSPF (Open Shortest Path First) is a routing protocol used in computer networks to determine the best path for data packets to travel. It works by exchanging information between routers about the network topology and then calculating the sh ...
+PASS  How does OSPF work?: the local model wrote it   [{'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 19506, 'output_tokens': 377, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 2, 'revised_for_requirements': False}]
+PASS  How does OSPF work?: no fallback text
+PASS  How does OSPF work?: claims verified and scored   [reliability 66, verdict partially_reliable, claims 7/16]
+PASS  How does OSPF work?: personalized (practical style, sports interest)
+PASS  visual style: a diagram drawn from the answer   [concept, 5 boxes, model]
+PASS  busy model: the second question waited its turn and was answered by the model   [261 s, {'backend': 'ollama', 'model': 'qwen2.5:3b', 'latency_ms': 67948, 'output_tokens': 294, 'truncated': False, 'fallback_reason': None, 'evidence_in_prompt': 4, 'revised_for_requirements': False}]
+PASS  busy model: the first one was not disturbed
+PASS  no server: health says service_unreachable
+PASS  no server: a clear status instead of an answer   [Local AI model is currently unavailable: no Ollama server answers at http://127.0.0.1:9. Start Ollama (with the model qwen2.5:3b) and try again.]
+PASS  missing model: health says model_missing and lists what is installed   [['llama3.2:3b', 'nomic-embed-text:latest', 'qwen2.5:3b']]
+PASS  missing model: a clear status instead of an answer   [Local AI model 'nexora-no-such-model:1b' is not installed in Ollama. Run `ollama pull nexora-no-such-model:1b`, or set NEXORA_LLM_MODEL to an installed model, and try again.]
+
+31/31 passed

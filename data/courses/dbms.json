@@ -1,0 +1,96 @@
+{
+  "id": "dbms",
+  "order": 7,
+  "title": "Database Management Systems (DBMS)",
+  "category": "Computer Science Core",
+  "level": "intermediate",
+  "summary": "Learn how databases store and protect data: relational models, ER design, SQL, normalization, transactions and indexing.",
+  "description": "This course explains what a database management system does and how to design and query relational databases. You model data with entity-relationship diagrams, turn models into tables, write SQL including joins and subqueries, normalize schemas, understand transactions and the ACID properties, and see how indexes make queries fast.",
+  "objectives": [
+    "Explain what a DBMS provides over plain files",
+    "Model data with entities, relationships and keys",
+    "Write SQL queries with joins, grouping and subqueries",
+    "Normalize a schema to remove redundancy",
+    "Explain transactions, ACID and concurrency control",
+    "Use indexes and design a database for an application"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Comfort with tables and basic logic"]},
+  "tags": ["databases", "sql"],
+  "modules": [
+    {"id": "fundamentals", "title": "Database Fundamentals", "summary": "Why databases exist.", "requires": [],
+     "lessons": [
+       {"id": "what-is-dbms", "title": "Data, databases and the DBMS", "minutes": 20, "topics": ["dbms"],
+        "objectives": ["Explain what a DBMS does", "Compare a DBMS with storing data in files"]},
+       {"id": "architecture", "title": "Schemas, instances and three-level architecture", "minutes": 25, "topics": ["schema", "data independence"],
+        "objectives": ["Distinguish schema and instance", "Explain logical and physical data independence"]}
+     ]},
+    {"id": "relational-model", "title": "Relational Data Models", "summary": "Tables, keys and constraints.", "requires": ["fundamentals"],
+     "lessons": [
+       {"id": "relations", "title": "Relations, tuples and attributes", "minutes": 25, "topics": ["relational model"],
+        "objectives": ["Describe a relation's structure", "Identify domains and attributes"]},
+       {"id": "keys", "title": "Primary, candidate and foreign keys", "minutes": 25, "topics": ["keys"],
+        "objectives": ["Choose a primary key", "Enforce referential integrity with foreign keys"]},
+       {"id": "relational-algebra", "title": "Relational algebra", "minutes": 30, "topics": ["relational algebra"],
+        "objectives": ["Apply select, project and join", "Translate a question into relational algebra"]}
+     ]},
+    {"id": "er-diagrams", "title": "ER Diagrams", "summary": "Modelling data.", "requires": ["relational-model"],
+     "lessons": [
+       {"id": "entities-relationships", "title": "Entities, attributes and relationships", "minutes": 25, "topics": ["er model"],
+        "objectives": ["Draw entities with their attributes", "Show relationships between entities"]},
+       {"id": "cardinality", "title": "Cardinality and participation", "minutes": 25, "topics": ["cardinality"],
+        "objectives": ["Model one-to-one, one-to-many and many-to-many", "Show total and partial participation"]},
+       {"id": "er-to-tables", "title": "Mapping ER diagrams to tables", "minutes": 25, "topics": ["er mapping"],
+        "objectives": ["Convert entities and relationships to tables", "Resolve many-to-many relationships"]}
+     ]},
+    {"id": "sql", "title": "SQL Fundamentals", "summary": "Defining and querying data.", "requires": ["er-diagrams"],
+     "lessons": [
+       {"id": "ddl", "title": "Creating tables and constraints", "minutes": 25, "topics": ["sql", "ddl"],
+        "objectives": ["Create tables with CREATE TABLE", "Add NOT NULL, UNIQUE and CHECK constraints"]},
+       {"id": "dml-select", "title": "INSERT, UPDATE, DELETE and SELECT", "minutes": 30, "topics": ["sql", "dml"],
+        "objectives": ["Change data with DML statements", "Filter and sort with WHERE and ORDER BY"]},
+       {"id": "aggregation", "title": "Aggregate functions and GROUP BY", "minutes": 25, "topics": ["aggregation"],
+        "objectives": ["Use COUNT, SUM and AVG", "Filter groups with HAVING"]}
+     ]},
+    {"id": "joins", "title": "Joins and Subqueries", "summary": "Combining tables.", "requires": ["sql"],
+     "lessons": [
+       {"id": "joins", "title": "Inner and outer joins", "minutes": 30, "topics": ["joins"],
+        "objectives": ["Write inner, left and right joins", "Explain what an outer join keeps"]},
+       {"id": "subqueries", "title": "Subqueries and views", "minutes": 30, "topics": ["subqueries", "views"],
+        "objectives": ["Use subqueries with IN and EXISTS", "Create and use views"]}
+     ]},
+    {"id": "normalization", "title": "Normalization", "summary": "Removing redundancy.", "requires": ["joins"],
+     "lessons": [
+       {"id": "anomalies-fds", "title": "Anomalies and functional dependencies", "minutes": 25, "topics": ["functional dependencies"],
+        "objectives": ["Recognise update, insert and delete anomalies", "Identify functional dependencies"]},
+       {"id": "normal-forms", "title": "1NF, 2NF, 3NF and BCNF", "minutes": 35, "topics": ["normalization"],
+        "objectives": ["Test a table against each normal form", "Decompose a table into a higher normal form"]}
+     ]},
+    {"id": "transactions", "title": "Transactions and ACID", "summary": "Correctness under failures and concurrency.", "requires": ["normalization"],
+     "lessons": [
+       {"id": "acid", "title": "Transactions and the ACID properties", "minutes": 25, "topics": ["transactions", "acid"],
+        "objectives": ["Explain atomicity, consistency, isolation and durability", "Use COMMIT and ROLLBACK"]},
+       {"id": "concurrency", "title": "Concurrency control and isolation levels", "minutes": 30, "topics": ["concurrency control", "locking"],
+        "objectives": ["Describe lost updates and dirty reads", "Compare isolation levels"]}
+     ]},
+    {"id": "indexing", "title": "Indexing", "summary": "Fast access to data.", "requires": ["transactions"],
+     "lessons": [
+       {"id": "indexes", "title": "How indexes work", "minutes": 25, "topics": ["indexing"],
+        "objectives": ["Explain why an index speeds up lookups", "Describe the cost of indexes on writes"]},
+       {"id": "btrees-hashing", "title": "B+ trees and hash indexes", "minutes": 30, "topics": ["b+ tree", "hashing"],
+        "objectives": ["Describe a B+ tree index", "Compare tree and hash indexes"]}
+     ]},
+    {"id": "design", "title": "Database Design", "summary": "From requirements to schema.", "requires": ["indexing"],
+     "lessons": [
+       {"id": "design-process", "title": "Designing a database from requirements", "minutes": 30, "topics": ["database design"],
+        "objectives": ["Gather data requirements", "Produce a normalized schema with keys and indexes"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Fundamentals, the relational model and ER design.", "modules": ["fundamentals", "relational-model", "er-diagrams"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "SQL, joins and normalization.", "modules": ["sql", "joins", "normalization"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Transactions, indexing and database design.", "modules": ["transactions", "indexing", "design"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}

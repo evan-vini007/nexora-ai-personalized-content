@@ -4,6 +4,41 @@
 # ============================================================
 
 
+VALID_LEVELS = [
+    "beginner",
+    "intermediate",
+    "advanced"
+]
+
+DEFAULT_LEVEL = "beginner"
+
+# The page offers General Knowledge and twelve interests.
+MAX_INTERESTS = 13
+MAX_INTEREST_CHARS = 40
+
+LEVEL_ALIASES = {"simple": "beginner", "basic": "beginner"}
+DEFAULT_STYLE = "simple"
+
+STYLE_MAPPING = {
+    "story": "story-based",
+    "story based": "story-based",
+    "story_based": "story-based",
+    "story-based": "story-based",
+
+    "visual": "visual",
+    "visual based": "visual",
+    "visual-based": "visual",
+
+    "practical": "practical",
+    "practical based": "practical",
+    "practical-based": "practical",
+
+    "simple": "simple",
+    "simple explanation": "simple",
+    "beginner": "simple"
+}
+
+
 def personalize_preferences(user_data):
     """
     Converts user input into clean preferences
@@ -17,44 +52,25 @@ def personalize_preferences(user_data):
     # LEARNING LEVEL
     # --------------------------------------------------------
 
-    level = user_data.get("level", "beginner")
+    level = str(
+        user_data.get("level") or DEFAULT_LEVEL
+    ).strip().lower()
 
-    if not level:
-        level = "beginner"
+    # "simple" and "basic" are what readers call the first level.
+    level = LEVEL_ALIASES.get(level, level)
 
-    level = str(level).strip().lower()
+    if level not in VALID_LEVELS:
+        level = DEFAULT_LEVEL
 
     # --------------------------------------------------------
     # LEARNING STYLE
     # --------------------------------------------------------
 
-    style = user_data.get("style", "simple")
+    style = str(
+        user_data.get("style") or DEFAULT_STYLE
+    ).strip().lower()
 
-    if not style:
-        style = "simple"
-
-    style = str(style).strip().lower()
-
-    # Normalize style names
-    style_mapping = {
-        "story": "story-based",
-        "story based": "story-based",
-        "story-based": "story-based",
-
-        "visual": "visual",
-        "visual based": "visual",
-        "visual-based": "visual",
-
-        "practical": "practical",
-        "practical based": "practical",
-        "practical-based": "practical",
-
-        "simple": "simple",
-        "simple explanation": "simple",
-        "beginner": "simple"
-    }
-
-    style = style_mapping.get(style, style)
+    style = STYLE_MAPPING.get(style, DEFAULT_STYLE)
 
     # --------------------------------------------------------
     # INTERESTS
@@ -68,43 +84,76 @@ def personalize_preferences(user_data):
     # If frontend sends a single string
     if isinstance(interests, str):
 
-        interests = interests.strip()
-
-        if interests:
-            # Support comma-separated interests
-            interests = [
-                item.strip()
-                for item in interests.split(",")
-                if item.strip()
-            ]
-        else:
-            interests = []
+        # Support comma-separated interests
+        interests = interests.split(",")
 
     # If frontend sends something unexpected
     elif not isinstance(interests, list):
-        interests = [str(interests)]
+        interests = [interests]
 
-    # Clean individual interests
-    cleaned_interests = []
-
+    # Clean individual interests: trimmed, no duplicates, short (they
+    # go into the model's prompt), and a limited number.
+    cleaned, seen = [], set()
     for interest in interests:
-
-        interest = str(interest).strip()
-
-        if interest:
-            cleaned_interests.append(interest)
-
-    interests = cleaned_interests
+        text = " ".join(str(interest).split())[:MAX_INTEREST_CHARS]
+        if text and text.lower() not in seen:
+            seen.add(text.lower())
+            cleaned.append(text)
+    interests = cleaned[:MAX_INTERESTS]
 
     # --------------------------------------------------------
     # FINAL PREFERENCES
     # --------------------------------------------------------
 
-    preferences = {
+    return {
         "level": level,
         "style": style,
         "interests": interests
     }
 
-    return preferences
 
+# ============================================================
+# ADAPTATION
+# ============================================================
+
+ADAPTATIONS = [
+    "simpler",
+    "practical",
+    "story",
+    "visual",
+    "interests"
+]
+
+
+def apply_adaptation(preferences, adaptation):
+    """
+    Applies a one-click adaptation on top of clean preferences.
+
+    An empty adaptation keeps the preferences as they are, which
+    is how the frontend regenerates content after the user
+    changes level, style, or interests.
+
+    Raises ValueError for an unknown adaptation.
+    """
+
+    adapted = dict(preferences)
+
+    adaptation = str(adaptation or "").strip().lower()
+
+    if not adaptation or adaptation == "interests":
+        return adapted
+
+    if adaptation not in ADAPTATIONS:
+        raise ValueError("Unknown adaptation option.")
+
+    if adaptation == "simpler":
+        adapted["level"] = "beginner"
+        adapted["style"] = "simple"
+
+    elif adaptation == "story":
+        adapted["style"] = "story-based"
+
+    else:
+        adapted["style"] = adaptation
+
+    return adapted

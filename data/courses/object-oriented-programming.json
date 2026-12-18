@@ -1,0 +1,90 @@
+{
+  "id": "object-oriented-programming",
+  "order": 9,
+  "title": "Object-Oriented Programming (OOP)",
+  "category": "Software Design",
+  "level": "intermediate",
+  "summary": "Learn to design software with objects: classes, constructors, encapsulation, inheritance, polymorphism, abstraction, interfaces and composition.",
+  "description": "This course teaches object-oriented thinking independent of any single language, with examples in Java and Python. You learn how classes and objects model a problem, how constructors set up objects, the four pillars of OOP, when to prefer interfaces and composition over inheritance, how objects relate to each other, and how to apply these ideas in small design exercises.",
+  "objectives": [
+    "Model a problem with classes and objects",
+    "Initialise objects correctly with constructors",
+    "Apply encapsulation, inheritance, polymorphism and abstraction",
+    "Choose between inheritance, interfaces and composition",
+    "Describe association, aggregation and composition between objects",
+    "Design small object-oriented programs"
+  ],
+  "prerequisites": {"courses": [], "knowledge": ["Programming basics in Java or Python (variables, loops, functions)"]},
+  "tags": ["oop", "design"],
+  "modules": [
+    {"id": "classes-objects", "title": "Classes and Objects", "summary": "The building blocks.", "requires": [],
+     "lessons": [
+       {"id": "why-oop", "title": "Why object-oriented programming", "minutes": 20, "topics": ["oop"],
+        "objectives": ["Compare procedural and object-oriented code", "Explain state and behaviour"]},
+       {"id": "classes-objects", "title": "Classes, objects, fields and methods", "minutes": 25, "topics": ["classes", "objects"],
+        "objectives": ["Distinguish a class from its objects", "Give an object state and behaviour"]}
+     ]},
+    {"id": "constructors", "title": "Constructors", "summary": "Creating objects correctly.", "requires": ["classes-objects"],
+     "lessons": [
+       {"id": "constructors", "title": "Constructors and initialisation", "minutes": 25, "topics": ["constructors"],
+        "objectives": ["Write constructors that leave objects valid", "Overload constructors"]},
+       {"id": "object-identity", "title": "Object identity, equality and lifetime", "minutes": 20, "topics": ["object identity"],
+        "objectives": ["Distinguish identity and equality", "Explain references to objects"]}
+     ]},
+    {"id": "encapsulation", "title": "Encapsulation", "summary": "Protecting an object's state.", "requires": ["constructors"],
+     "lessons": [
+       {"id": "information-hiding", "title": "Information hiding and access control", "minutes": 25, "topics": ["encapsulation"],
+        "objectives": ["Hide fields behind methods", "Keep an object's invariants true"]},
+       {"id": "immutability", "title": "Immutable objects", "minutes": 20, "topics": ["immutability"],
+        "objectives": ["Design an immutable class", "Explain why immutability helps"]}
+     ]},
+    {"id": "inheritance", "title": "Inheritance", "summary": "Is-a relationships.", "requires": ["encapsulation"],
+     "lessons": [
+       {"id": "inheritance", "title": "Subclasses and superclasses", "minutes": 25, "topics": ["inheritance"],
+        "objectives": ["Model an is-a relationship", "Reuse and extend a superclass"]},
+       {"id": "inheritance-pitfalls", "title": "When inheritance goes wrong", "minutes": 25, "topics": ["liskov substitution"],
+        "objectives": ["Explain the Liskov substitution principle", "Recognise fragile hierarchies"]}
+     ]},
+    {"id": "polymorphism", "title": "Polymorphism", "summary": "One interface, many forms.", "requires": ["inheritance"],
+     "lessons": [
+       {"id": "overriding-dispatch", "title": "Overriding and dynamic dispatch", "minutes": 25, "topics": ["polymorphism", "overriding"],
+        "objectives": ["Explain runtime polymorphism", "Use polymorphism to remove type checks"]},
+       {"id": "overloading", "title": "Overloading and compile-time polymorphism", "minutes": 20, "topics": ["overloading"],
+        "objectives": ["Distinguish overloading and overriding", "Explain duck typing in Python"]}
+     ]},
+    {"id": "abstraction", "title": "Abstraction", "summary": "Focusing on what, not how.", "requires": ["polymorphism"],
+     "lessons": [
+       {"id": "abstract-classes", "title": "Abstract classes and methods", "minutes": 25, "topics": ["abstraction"],
+        "objectives": ["Define an abstract class", "Decide what belongs in an abstraction"]}
+     ]},
+    {"id": "interfaces-composition", "title": "Interfaces and Composition", "summary": "Flexible designs.", "requires": ["abstraction"],
+     "lessons": [
+       {"id": "interfaces", "title": "Interfaces and contracts", "minutes": 25, "topics": ["interfaces"],
+        "objectives": ["Program to an interface", "Compare interfaces and abstract classes"]},
+       {"id": "composition", "title": "Composition over inheritance", "minutes": 25, "topics": ["composition"],
+        "objectives": ["Build behaviour by combining objects", "Choose composition or inheritance for a case"]}
+     ]},
+    {"id": "relationships", "title": "Relationships Between Objects", "summary": "How objects work together.", "requires": ["interfaces-composition"],
+     "lessons": [
+       {"id": "associations", "title": "Association, aggregation and composition", "minutes": 25, "topics": ["association", "aggregation"],
+        "objectives": ["Distinguish the three relationships", "Show multiplicity between classes"]},
+       {"id": "uml", "title": "UML class diagrams", "minutes": 25, "topics": ["uml"],
+        "objectives": ["Read a UML class diagram", "Draw classes, attributes and relationships"]}
+     ]},
+    {"id": "design-exercises", "title": "Practical Design Exercises", "summary": "Applying the principles.", "requires": ["relationships"],
+     "lessons": [
+       {"id": "solid", "title": "SOLID principles", "minutes": 30, "topics": ["solid"],
+        "objectives": ["State the five SOLID principles", "Spot violations in a design"]},
+       {"id": "design-a-system", "title": "Designing a small system", "minutes": 30, "topics": ["object-oriented design"],
+        "objectives": ["Identify classes from a problem statement", "Assign responsibilities to classes"]}
+     ]}
+  ],
+  "milestones": [
+    {"id": "foundation", "title": "Foundation Complete", "description": "Classes, objects, constructors and encapsulation.", "modules": ["classes-objects", "constructors", "encapsulation"]},
+    {"id": "core", "title": "Core Concepts Complete", "description": "Inheritance, polymorphism and abstraction.", "modules": ["inheritance", "polymorphism", "abstraction"]},
+    {"id": "applied", "title": "Applied Learning Complete", "description": "Interfaces, relationships and design exercises.", "modules": ["interfaces-composition", "relationships", "design-exercises"]}
+  ],
+  "module_assessment": {"questions": 6, "pass_percent": 70},
+  "final_assessment": {"questions": 15, "pass_percent": 70, "max_attempts": 3, "retry_after_hours": 24},
+  "certificate": {"available": true}
+}
