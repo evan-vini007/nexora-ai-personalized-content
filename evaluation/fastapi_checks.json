@@ -13,7 +13,7 @@
     "check": "normal question answered by the local model",
     "passed": true,
     "details": {
-      "seconds": 147.0,
+      "seconds": 196.1,
       "intent": "definition",
       "subject": "Recursion in Java",
       "generator": "ollama",
@@ -27,17 +27,19 @@
         "beginner",
         "intermediate"
       ],
-      "reliability_score": 70,
+      "reliability_score": 68,
       "risk_level": "MEDIUM",
-      "verdict": "partially_reliable",
+      "verdict": "misleading",
       "claim_counts": {
         "CONTRADICTED": 0,
         "LIKELY_SUPPORTED": 0,
         "NOT_VERIFIED": 0,
         "SUPPORTED": 4,
-        "UNCERTAIN": 7
+        "UNCERTAIN": 2
       },
-      "contradicted_claims": [],
+      "contradicted_claims": [
+        "The Java code is valid Java."
+      ],
       "self_contradictions": 0,
       "input_claim": {
         "claim_detected": false,
@@ -45,7 +47,7 @@
         "issues": []
       },
       "input_evidence": null,
-      "answer_start": "Recursion in Java is when a function or method solves a problem by calling itself with a smaller or simpler version of the same problem. Imagine you have a staircase, and you want to count all the steps. You could count each step one by one"
+      "answer_start": "Recursion in Java is when a function calls itself to solve a problem, usually breaking it down into smaller, simpler versions of the same problem. Imagine you have a big tower of blocks, and you want to count them. You could keep splitting "
     }
   },
   {
@@ -71,7 +73,7 @@
     "check": "answered",
     "passed": true,
     "details": {
-      "seconds": 61.4,
+      "seconds": 95.8,
       "intent": "claim_assessment",
       "subject": "Java Recursion vs Loops",
       "generator": "ollama",
@@ -85,15 +87,15 @@
         "beginner",
         "intermediate"
       ],
-      "reliability_score": 85,
-      "risk_level": "LOW",
+      "reliability_score": 73,
+      "risk_level": "MEDIUM",
       "verdict": "partially_reliable",
       "claim_counts": {
         "CONTRADICTED": 0,
         "LIKELY_SUPPORTED": 1,
         "NOT_VERIFIED": 0,
-        "SUPPORTED": 6,
-        "UNCERTAIN": 2
+        "SUPPORTED": 5,
+        "UNCERTAIN": 4
       },
       "contradicted_claims": [],
       "self_contradictions": 0,
@@ -107,7 +109,7 @@
         ]
       },
       "input_evidence": "CONTRADICTED",
-      "answer_start": "Verdict: Inaccurate.  Java recursion is not always guaranteed to be faster than loops, and it can indeed cause memory problems, especially if not managed properly. Recursion can be more efficient for certain problems, such as traversing tre"
+      "answer_start": "Verdict: Inaccurate.  Java recursion is not always guaranteed to be faster than loops, and it can indeed cause memory problems if not managed properly. Recursion can be faster for certain problems, especially those that are naturally recurs"
     }
   },
   {
@@ -145,8 +147,8 @@
     "check": "reliability is the answer's own (from its claims)",
     "passed": true,
     "details": {
-      "reliability_score": 85,
-      "risk_level": "LOW",
+      "reliability_score": 73,
+      "risk_level": "MEDIUM",
       "verdict": "partially_reliable"
     }
   },
@@ -165,7 +167,7 @@
     "check": "answered",
     "passed": true,
     "details": {
-      "seconds": 182.8,
+      "seconds": 294.3,
       "intent": "explanation",
       "subject": "Machine Learning",
       "generator": "ollama",
@@ -179,15 +181,15 @@
         "beginner",
         "intermediate"
       ],
-      "reliability_score": 74,
+      "reliability_score": 69,
       "risk_level": "MEDIUM",
       "verdict": "partially_reliable",
       "claim_counts": {
         "CONTRADICTED": 0,
-        "LIKELY_SUPPORTED": 4,
+        "LIKELY_SUPPORTED": 3,
         "NOT_VERIFIED": 1,
-        "SUPPORTED": 9,
-        "UNCERTAIN": 6
+        "SUPPORTED": 7,
+        "UNCERTAIN": 9
       },
       "contradicted_claims": [],
       "self_contradictions": 0,
@@ -197,7 +199,7 @@
         "issues": []
       },
       "input_evidence": null,
-      "answer_start": "### A Quick Story Imagine you're working at a large retail company, and you've been tasked with predicting which customers are most likely to churn (stop buying your products). You have a dataset with various features like customer age, pur"
+      "answer_start": "### A Quick Story Imagine you're a data scientist working on a project to predict whether a customer will churn (stop using your service). You have a dataset with features like the number of days since the last purchase, the number of activ"
     }
   },
   {
@@ -250,7 +252,7 @@
     "check": "advanced + visual",
     "passed": true,
     "details": {
-      "seconds": 274.6,
+      "seconds": 403.7,
       "intent": "definition",
       "subject": "Inheritance in Java",
       "generator": "ollama",
@@ -264,15 +266,13 @@
         "beginner",
         "intermediate"
       ],
-      "reliability_score": 71,
+      "reliability_score": 78,
       "risk_level": "MEDIUM",
       "verdict": "partially_reliable",
       "claim_counts": {
-        "CONTRADICTED": 0,
         "LIKELY_SUPPORTED": 1,
-        "NOT_VERIFIED": 0,
-        "SUPPORTED": 8,
-        "UNCERTAIN": 11
+        "SUPPORTED": 11,
+        "UNCERTAIN": 7
       },
       "contradicted_claims": [],
       "self_contradictions": 0,
@@ -282,7 +282,7 @@
         "issues": []
       },
       "input_evidence": null,
-      "answer_start": "Inheritance in Java is a fundamental concept that allows a class (subclass) to inherit the fields and methods of another class (superclass). This mechanism is based on the \"is-a\" relationship, where a subclass can represent a specific type "
+      "answer_start": "Inheritance in Java is a fundamental concept in object-oriented programming (OOP) that allows a class to inherit properties and behaviors from another class, known as the superclass. This mechanism is implemented through the `extends` keywo"
     }
   },
   {
@@ -290,7 +290,7 @@
     "check": "beginner + practical",
     "passed": true,
     "details": {
-      "seconds": 201.0,
+      "seconds": 276.7,
       "intent": "definition",
       "subject": "Inheritance in Java",
       "generator": "ollama",
@@ -306,13 +306,15 @@
         "beginner",
         "intermediate"
       ],
-      "reliability_score": 87,
-      "risk_level": "LOW",
-      "verdict": "trustworthy",
+      "reliability_score": 71,
+      "risk_level": "MEDIUM",
+      "verdict": "partially_reliable",
       "claim_counts": {
-        "LIKELY_SUPPORTED": 2,
-        "SUPPORTED": 14,
-        "UNCERTAIN": 3
+        "CONTRADICTED": 0,
+        "LIKELY_SUPPORTED": 1,
+        "NOT_VERIFIED": 2,
+        "SUPPORTED": 4,
+        "UNCERTAIN": 2
       },
       "contradicted_claims": [],
       "self_contradictions": 0,
@@ -322,7 +324,7 @@
         "issues": []
       },
       "input_evidence": null,
-      "answer_start": "Inheritance in Java is a feature that allows a class to inherit properties and behaviors from another class. Think of it like a sports team where a more experienced team can teach and share their skills with a new team. For example, a team "
+      "answer_start": "Inheritance in Java is a mechanism where one class (the subclass) can inherit the fields and methods of another class (the superclass). This is useful for code reuse, allowing the subclass to use the properties and behaviors of the supercla"
     }
   },
   {
@@ -331,7 +333,7 @@
     "passed": true,
     "details": {
       "text": "Python was created by James Gosling and first released in 19",
-      "seconds": 0.3,
+      "seconds": 0.6,
       "verdict": "unverifiable",
       "contradicted": [],
       "hallucination_probability": 0.0
@@ -343,7 +345,7 @@
     "passed": false,
     "details": {
       "text": "Python was created by James Gosling and first released in 19",
-      "seconds": 0.3,
+      "seconds": 0.6,
       "verdict": "unverifiable",
       "contradicted": [],
       "hallucination_probability": 0.0
@@ -355,12 +357,12 @@
     "passed": true,
     "details": {
       "text": "Water boils at 50 degrees Celsius at sea level.",
-      "seconds": 0.4,
+      "seconds": 0.6,
       "verdict": "fabricated",
       "contradicted": [
         "Water boils at 50 degrees Celsius at sea level."
       ],
-      "hallucination_probability": 0.998
+      "hallucination_probability": 0.999
     }
   },
   {
@@ -369,12 +371,12 @@
     "passed": true,
     "details": {
       "text": "Water boils at 50 degrees Celsius at sea level.",
-      "seconds": 0.4,
+      "seconds": 0.6,
       "verdict": "fabricated",
       "contradicted": [
         "Water boils at 50 degrees Celsius at sea level."
       ],
-      "hallucination_probability": 0.998
+      "hallucination_probability": 0.999
     }
   },
   {
@@ -383,7 +385,7 @@
     "passed": true,
     "details": {
       "text": "The Pacific Ocean is the smallest ocean on Earth.",
-      "seconds": 0.2,
+      "seconds": 0.5,
       "verdict": "fabricated",
       "contradicted": [
         "The Pacific Ocean is the smallest ocean on Earth."
@@ -397,7 +399,7 @@
     "passed": true,
     "details": {
       "text": "The Pacific Ocean is the smallest ocean on Earth.",
-      "seconds": 0.2,
+      "seconds": 0.5,
       "verdict": "fabricated",
       "contradicted": [
         "The Pacific Ocean is the smallest ocean on Earth."
@@ -410,7 +412,7 @@
     "check": "true content not flagged as false",
     "passed": true,
     "details": {
-      "seconds": 0.4,
+      "seconds": 0.2,
       "verdict": "trustworthy"
     }
   },
