@@ -94,6 +94,9 @@ def _environment(folder=None):
     # Plots are drawn off-screen: plt.show() must not open a window on
     # the machine running Nexora (it would also block until closed).
     env["MPLBACKEND"] = "Agg"
+    # one maths thread: an example needs no more, and a thread per CPU (with
+    # its memory reserved up front) does not fit the run's memory limit
+    env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
     if folder:
         # temporary files stay in the run's own folder; matplotlib's font
         # cache is shared between runs (building it takes seconds)

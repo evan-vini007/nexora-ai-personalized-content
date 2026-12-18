@@ -5,8 +5,8 @@
 #   nexora   the web app and API on http://localhost:5000
 #
 # Before the first start, put the NLI model in ./models and (optionally) build
-# the knowledge index; see docs/deployment.md. Written for the submission;
-# not run on the development machine (Docker was not installed there).
+# the knowledge index; see docs/deployment.md. The nexora image is built and
+# tested; the ollama service below has not been run (see docs/deployment.md).
 
 services:
   ollama:

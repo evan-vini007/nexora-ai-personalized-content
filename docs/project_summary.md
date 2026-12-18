@@ -50,5 +50,6 @@ official datasets. No paid or third-party AI API; all data stays on the machine.
 ## Honest limits
 Benchmarks are ours or synthetic until the official data is available;
 recommender weights are hand-set; verification covers what the local knowledge
-base covers; Docker files are untested; a 3B model limits answer and quiz
+base covers; the Docker image is built and tested, its compose `ollama`
+service is not; a 3B model limits answer and quiz
 quality on some topics.

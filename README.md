@@ -275,7 +275,7 @@ the ones you make (model downloads).
   it). Every run is one process with a memory limit
   (`backend/code_limits.py`: a Windows job object of 512 MB,
   `NEXORA_CODE_MEMORY_MB`, that may not start other processes; on Linux an
-  address-space limit, untested there). Escape attempts and memory bombs
+  address-space limit, tested in the Docker image). Escape attempts and memory bombs
   are tested in `tests/test_phase37_security_audit.py`.
 * For more than one computer, run NEXORA behind HTTPS (a reverse proxy)
   with `NEXORA_HTTPS=1`, and on a server other people can reach set
@@ -836,6 +836,8 @@ placed on the stored path by their words, with no model call.
 * The primary buttons use the palette's #43BD75 to #238B50 gradient with
   #111111 text: 4.39:1 at the darkest end of the gradient (WCAG AA asks
   4.5:1 for small text) and above 4.5:1 over most of the button.
-* Docker files are written but were not built on the development machine
-  (Docker was not installed there).
+* The Docker image was built and run (tests pass inside it), but the
+  compose file's own `ollama` service was not: the container used the
+  host's Ollama (see docs/deployment.md). The image has no Node, so it does
+  not run JavaScript in answers.
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).

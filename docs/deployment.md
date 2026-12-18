@@ -28,12 +28,19 @@ python backend/app.py                         # one command: http://127.0.0.1:50
 `docker compose up --build` starts Ollama (pulling qwen2.5:3b on first start)
 and NEXORA on http://localhost:5000, with `./models` and `./data` mounted.
 
-**Honest status:** the Dockerfile and docker-compose.yml were written for the
-submission but have not been built or run, because Docker was not installed on
-the development machine. Things to check on first use: the CPU build of torch
-installs from the PyTorch index; the NLI model directory is mounted at
-`/app/models`; for an NVIDIA GPU, uncomment the `deploy` block of the `ollama`
-service and use a CUDA base image for `nexora`.
+**Status (2026-12-18):** the image was built with Docker Desktop 29.10 (WSL2)
+and run: it answered a question with qwen2.5:3b (203 words, verified,
+reliability 68; 300 s, the verifier on the CPU) and the test suite passed
+inside it (901 passed, 6 skipped: the image has no Node, so JavaScript in
+answers is not run). It was run against the host's Ollama
+(`NEXORA_OLLAMA_HOST=http://host.docker.internal:11434`), so the compose
+file's own `ollama` service (pulling qwen2.5:3b, ~2 GB) was not exercised.
+The image is 2.2 GB. On a slow connection the build may need a second try
+(downloads are retried; torch is cached in its own layer). Docker Desktop's
+VM can take half the RAM while building: on 16 GB, cap it in
+`%USERPROFILE%\.wslconfig` (`[wsl2]` / `memory=4GB`). For an NVIDIA GPU,
+uncomment the `deploy` block of the `ollama` service and use a CUDA base
+image for `nexora`.
 
 ## Configuration
 
