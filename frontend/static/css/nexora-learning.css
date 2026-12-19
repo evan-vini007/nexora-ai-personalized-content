@@ -2118,3 +2118,6 @@
 /* validation report: recommended action and the limits of the check */
 .vr-action { margin-top: 8px; font-size: 14px; color: var(--ink); }
 .vr-limits { margin: 6px 0 0; padding-left: 18px; font-size: 13px; line-height: 1.6; color: var(--muted); }
+
+/* "Practise": a quiz on what was answered wrongly on the topic */
+.lx-practise { margin-left: 8px; padding: 2px 10px; font-size: 12px; vertical-align: middle; }

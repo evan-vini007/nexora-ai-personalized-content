@@ -323,6 +323,17 @@ def save_attempt(quiz, result):
             raise AlreadySubmitted(_loads(row["result"], {}) if row else {}) from None
 
 
+def graded_quizzes(topic_key, limit=12):
+    """[(quiz, result)] of the learner's graded quizzes on a topic, newest first (weak-point quizzes)."""
+
+    with _lock, _connect() as connection:
+        rows = connection.execute(
+            "SELECT q.quiz, a.result FROM quiz_attempts a JOIN quizzes q ON q.id = a.quiz_id "
+            "WHERE a.owner = ? AND a.topic_key = ? ORDER BY a.submitted_at DESC LIMIT ?",
+            (identity.current(), topic_key, limit)).fetchall()
+    return [(_loads(r["quiz"], {}), _loads(r["result"], {})) for r in rows]
+
+
 def reset():
     """Deletes all learning data (not the answer history)."""
 

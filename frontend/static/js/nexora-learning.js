@@ -363,7 +363,7 @@ const NexoraLearning = (() => {
             if (quiz.context !== context) {
                 return;
             }
-            if (body.status === "keep_learning") {
+            if (body.status === "keep_learning" || body.status === "too_few") {
                 // not an error: too few distinct points to test yet
                 quiz.keep = body;
                 setMode("keep");
@@ -719,20 +719,29 @@ const NexoraLearning = (() => {
             </div>`;
     }
 
-    // Nothing to quiz on yet, even with a connected topic (or too few
-    // topics studied for an assessment): the next topic of the learning path.
+    // No quiz could be made: the actual reason (too few facts in the answer,
+    // too few questions that passed the checks, too few topics studied for
+    // an assessment), with the learning path only as a place to go on from.
     function renderKeepLearning(body) {
         const keep = quiz.keep || {};
         const view = keep.path ||
             (quiz.interaction && typeof NexoraJourney !== "undefined" ? NexoraJourney.viewFor(quiz.interaction.id) : null);
-        const lead = quiz.assessment
-            ? "This assessment covers the topics you have studied on this path. Learn the next connected " +
-              "topic and NEXORA will assess them together."
-            : "Continue with the next connected topic: NEXORA will assess them together.";
+        const lead = keep.status === "too_few" && keep.message
+            ? keep.message
+            : quiz.assessment
+                ? "This assessment covers the topics you have studied on this path. Learn the next connected " +
+                  "topic and NEXORA will assess them together."
+                : "Continue with the next connected topic: NEXORA will assess them together.";
+        const title = keep.status === "too_few" ? "No quiz from this yet" : "Keep learning";
+        const retry = keep.status === "too_few" && keep.reason === "unverified"
+            && (!quiz.assessment || quiz.assessment.weak)
+            ? `<p><button type="button" class="btn-secondary" data-quiz="${quiz.assessment ? "retry" : "new"}">Try again</button></p>`
+            : "";
         body.innerHTML = `
             <div class="jr-keep">
-                <p class="jr-keep-title">Keep learning</p>
+                <p class="jr-keep-title">${esc(title)}</p>
                 <p class="quiz-lead">${esc(lead)}</p>
+                ${retry}
                 ${view && typeof NexoraJourney !== "undefined"
                     ? NexoraJourney.recommendationHtml(view, { title: "Recommended next topic" })
                     : `<p class="quiz-lead">Your learning path for this subject appears below the answer; its
@@ -806,7 +815,7 @@ const NexoraLearning = (() => {
 
     function renderResult(body, result) {
 
-        if (quiz.assessment || (quiz.data && quiz.data.path_id)) {
+        if ((quiz.assessment && !quiz.assessment.weak) || (quiz.data && quiz.data.path_id)) {
             renderAssessmentResult(body, result);
             return;
         }
@@ -964,6 +973,31 @@ const NexoraLearning = (() => {
         return $("assessDialog");
     }
 
+    // A quiz on what the learner got wrong on a topic (POST /learning/quiz/weak),
+    // in the assessment dialog.
+    function openWeakQuiz(topic) {
+        const box = dialog();
+        if (!box) {
+            return;
+        }
+        if (quiz.controller) {
+            quiz.controller.abort();
+        }
+        if (quiz.mode === "taking") {
+            saveDraft();
+        }
+        quiz.root = box;
+        quiz.assessment = { weak: topic, kind: "weak" };
+        quiz.context = `weak:${topic}`;
+        Object.assign(quiz, { data: null, answers: {}, index: 0, result: null, error: null, keep: null });
+        $("assessTitle").textContent = `Weak points · ${topic}`;
+        $("assessSub").textContent = "";
+        if (!box.open) {
+            box.showModal();
+        }
+        requestAssessment(true);
+    }
+
     function openAssessment(pathId, kind, fresh) {
         const box = dialog();
         if (!box) {
@@ -997,21 +1031,27 @@ const NexoraLearning = (() => {
         setMode("loading");
         quiz.timer = setInterval(updateElapsed, 1000);
         try {
-            const body = await api(`/learning/paths/${encodeURIComponent(pathId)}/assessment`, {
-                method: "POST",
-                body: JSON.stringify({ kind, new: Boolean(fresh) }),
-                signal: controller.signal
-            });
+            const weak = quiz.assessment.weak;
+            const body = weak
+                ? await api("/learning/quiz/weak", {
+                    method: "POST", body: JSON.stringify({ topic: weak }), signal: controller.signal })
+                : await api(`/learning/paths/${encodeURIComponent(pathId)}/assessment`, {
+                    method: "POST",
+                    body: JSON.stringify({ kind, new: Boolean(fresh) }),
+                    signal: controller.signal
+                });
             if (quiz.context !== context) {
                 return;
             }
-            if (body.status === "keep_learning") {
+            if (body.status === "keep_learning" || body.status === "too_few") {
                 quiz.keep = body;
                 setMode("keep");
                 return;
             }
             $("assessTitle").textContent = body.quiz.assessment_label || "Assessment";
-            $("assessSub").textContent = `${body.quiz.topic} · ${body.quiz.questions.length} questions on the topics you studied`;
+            $("assessSub").textContent = body.quiz.weak_review
+                ? `${body.quiz.questions.length} questions on what you answered wrongly before, asked another way`
+                : `${body.quiz.topic} · ${body.quiz.questions.length} questions on the topics you studied`;
             if (body.result) {
                 quiz.data = body.quiz;
                 quiz.result = body.result;
@@ -1251,8 +1291,14 @@ const NexoraLearning = (() => {
             : `<p class="lx-muted">${none}</p>`;
 
         $("lxStrong").innerHTML = list(profile.strong, "lx-good", "No topic is strong yet: a quiz score of 80% or more makes it strong.");
-        $("lxWeak").innerHTML = list(profile.needs_practice.concat(profile.developing.map(n => `${n} (developing)`)),
-            "lx-weak", "Nothing needs practice.");
+        // each topic that needs practice: a quiz on what was answered wrongly there
+        const practise = name => `<button type="button" class="btn-small lx-practise" data-lx="practise"
+            data-topic="${esc(name)}" aria-label="Practise your weak points in ${esc(name)}">Practise</button>`;
+        $("lxWeak").innerHTML = profile.needs_practice.length || profile.developing.length
+            ? `<ul class="lx-list lx-weak">${profile.needs_practice.map(name => `<li>${esc(name)} ${practise(name)}</li>`)
+                .concat(profile.developing.map(name => `<li>${esc(name)} <span class="lx-muted">(developing)</span>
+                    ${practise(name)}</li>`)).join("")}</ul>`
+            : `<p class="lx-muted">Nothing needs practice.</p>`;
         $("lxUntested").innerHTML = list(profile.untested, "lx-plain", "Every topic you studied has been tested.");
         $("lxMistakes").innerHTML = profile.repeated_mistakes.length
             ? `<ul class="lx-list lx-weak">${profile.repeated_mistakes.map(m => `<li>${esc(m.concept)}
@@ -1391,6 +1437,9 @@ const NexoraLearning = (() => {
         const shell = app();
 
         switch (target.dataset.lx) {
+            case "practise":
+                openWeakQuiz(target.dataset.topic);
+                break;
             case "toggle": {
                 const key = target.dataset.key;
                 if (page.open.has(key)) {
@@ -1485,6 +1534,7 @@ const NexoraLearning = (() => {
         detachQuiz,
         hideQuiz,
         openAssessment,
+        openWeakQuiz,
         loadPage,
         learningChanged,
         isStale: () => page.stale

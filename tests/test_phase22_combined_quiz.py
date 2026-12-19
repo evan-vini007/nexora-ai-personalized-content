@@ -239,8 +239,9 @@ def client(monkeypatch):
 def test_the_route_returns_the_combined_quiz_and_its_connection(client):
     saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
+    # a combined quiz only when asked for (phase 41: never automatically)
     reply = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                                "level": "intermediate"})
+                                                "level": "intermediate", "widen": True})
     assert reply.status_code == 201
     public = reply.get_json()["quiz"]
     assert public["combined"]["connected"]["name"] == "Methods"
@@ -252,7 +253,7 @@ def test_submitting_updates_both_topics_and_the_path(client):
     saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
     made = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                               "level": "intermediate"}).get_json()["quiz"]
+                                               "level": "intermediate", "widen": True}).get_json()["quiz"]
     stored, _ = learning.get_quiz(made["id"])
     answers = {q["id"]: q["answer_index"] if stored["topic_of"][q["id"]] == "current"
                else (q["answer_index"] + 1) % 4 for q in stored["questions"]}
@@ -265,15 +266,16 @@ def test_submitting_updates_both_topics_and_the_path(client):
     assert "methods" in app_module._lessons(view)
 
 
-def test_a_failed_quiz_never_reaches_the_learner_as_an_error(client, monkeypatch):
+def test_a_failed_quiz_says_why_without_an_error(client, monkeypatch):
     def failing(*args, **kwargs):
         raise quiz.QuizError("NEXORA could verify only 4 of the questions", "unverified")
     monkeypatch.setattr(quiz, "create", failing)
     saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
     body = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
                                                "level": "intermediate"}).get_json()
-    assert body["status"] == "keep_learning"
-    assert "4" not in body["message"] and "verify" not in body["message"]
+    # phase 41: the actual reason, not a generic "keep learning", and no HTTP error
+    assert body["status"] == "too_few" and body["reason"] == "unverified"
+    assert "verify only 4" in body["message"]
 
 
 # ------------------------------------------------------------

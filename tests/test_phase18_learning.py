@@ -300,7 +300,8 @@ def test_generate_records_the_question_in_the_profile():
 # ------------------------------------------------------------
 
 def test_quiz_size_follows_the_distinct_facts():
-    assert [quiz.quiz_size(n) for n in (3, 4, 5, 8, 9, 10, 11, 30)] == [0, 0, 5, 5, 6, 7, 8, 8]
+    # 3-4 facts: a short quiz of that many questions (phase 41); fewer: none
+    assert [quiz.quiz_size(n) for n in (2, 3, 4, 5, 8, 9, 10, 11, 30)] == [0, 3, 4, 5, 5, 6, 7, 8, 8]
     assert len(quiz.knowledge_targets(JAVA_LESSON)) == 7
     assert len(quiz.knowledge_targets(ML_LESSON)) == 9
     assert len(quiz.knowledge_targets(NETWORK_LESSON)) == 14
@@ -1039,9 +1040,10 @@ def test_a_true_statement_can_still_be_a_wrong_answer():
 def test_no_replacement_after_an_abnormally_slow_first_call(monkeypatch):
     monkeypatch.setattr(quiz, "REPLACE_WITHIN_S", 0)
     llm = FactLLM(broken={(0, 1): _three_options})
-    with pytest.raises(quiz.QuizError):
-        take(llm=llm)
+    _, made = take(llm=llm)
+    # no replacement round after the slow call; the 4 valid questions are a short quiz
     assert len(llm.writes) == 1
+    assert len(made["questions"]) == 4 and made["short"] is True
 
 
 

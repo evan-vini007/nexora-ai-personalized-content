@@ -107,6 +107,14 @@ if fake_quiz:
 
     nexora.quiz_engine.create = create
 
+    # weak-points quizzes too
+    real_create_weak = nexora.quiz_engine.create_weak
+
+    def create_weak(topic_key, llm, nli=None, rng=None, load=None):
+        return real_create_weak(topic_key, writer, None, rng, load)
+
+    nexora.quiz_engine.create_weak = create_weak
+
     # course assessments (course_assessments.py) are written by the same fake writer
     import course_assessments  # noqa: E402
     real_start = course_assessments.start

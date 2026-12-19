@@ -36,6 +36,7 @@ import time
 import requests
 
 import cancellation
+import priority
 from llm.base import LLMBackend, LLMResult, LLMUnavailable
 
 READY_TTL_SECONDS = 30          # a healthy result is re-checked after this
@@ -185,6 +186,10 @@ class OllamaBackend(LLMBackend):
 
         if json_schema is not None:
             payload["format"] = json_schema
+
+        # background work (an answer's later levels) lets a waiting learner's
+        # work (a quiz) go first, between calls (priority.py)
+        priority.wait_turn()
 
         started = time.perf_counter()
         parts = []

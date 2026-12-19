@@ -292,8 +292,9 @@ async def run_failure(page):
     await ask(page, "Explain recursion in Java")
     await start_quiz_fail(page)
     message = await page.text("#quizBody .jr-keep")
-    check("7. a failed quiz never shows a validation error: it says to keep learning",
-          "Keep learning" in message and "verify" not in message
+    # phase 41: no error box, but the actual reason (not a generic "keep learning")
+    check("7. a failed quiz is not an error: it says why there is no quiz",
+          "No quiz from this yet" in message and len(message) > 40
           and not await page.eval("!!document.querySelector('#quizBody .quiz-error')"), message)
     check("7. the answer is still shown", len(await page.text("#answerBody")) > 100)
     await page.screenshot(os.path.join(SHOTS, "learn-8-fail.png"))

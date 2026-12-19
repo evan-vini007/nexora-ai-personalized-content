@@ -34,6 +34,7 @@ if BACKEND_DIR not in sys.path:
 from werkzeug.utils import secure_filename
 
 import cancellation
+import priority
 import config
 import evidence
 import history
@@ -335,8 +336,15 @@ def _set_background(token):
         if token is None:
             if _background["token"] is cancellation.current():
                 _background["token"] = None
+            priority.unmark_background(cancellation.current())
         else:
             _background["token"] = token
+            # its model calls let a waiting quiz go first (priority.py)
+            priority.mark_background(token)
+
+
+# a learner is waiting for this (a quiz): background levels pause between calls
+quiz_priority = priority.foreground
 
 
 def analyse_level(topic, preferences, progress=None, shared=None, check_input=True,
@@ -1022,16 +1030,21 @@ def learning_quiz_create():
     try:
         llm_new_request()
         backend = get_backend()
-        # too few facts in this answer: one combined quiz with its connected topic
-        connector = topic_connect.make_connector(interaction, level, identity.current(), backend)
-        made = quiz_engine.create(interaction, level, backend, get_nli(), connect=connector)
+        # A quiz is made from this answer (all its ready levels), never by
+        # first learning another topic; a combined quiz with the connected
+        # topic only when asked for ("widen": true).
+        connector = (topic_connect.make_connector(interaction, level, identity.current(), backend)
+                     if data.get("widen") is True else None)
+        with quiz_priority():
+            made = quiz_engine.create(interaction, level, backend, get_nli(), connect=connector)
         return jsonify(_quiz_payload(made, None)), 201
     except quiz_engine.QuizError as e:
         if e.kind == "unavailable":
             return error_response(str(e), 422)
-        # never a validation message: the next connected topic instead
-        print("QUIZ: keep learning:", str(e))
-        return jsonify({"status": "keep_learning", "message": quiz_engine.KEEP_LEARNING,
+        # the actual reason (too few facts, too few checked questions), and
+        # the learning path as a place to go on from
+        print("QUIZ: no quiz:", str(e))
+        return jsonify({"status": "too_few", "message": str(e), "reason": e.kind,
                         "path": _path_of_interaction(interaction_id)})
     except Exception as e:  # noqa: BLE001 - the answer itself is unaffected
         print("QUIZ ERROR:", str(e))
@@ -1039,6 +1052,30 @@ def learning_quiz_create():
     finally:
         with _quiz_writing_lock:
             _quiz_writing.discard(key)
+
+
+@app.route("/learning/quiz/weak", methods=["POST"])
+def learning_quiz_weak():
+    """{topic}: a quiz on the facts the learner answered wrongly on that topic."""
+
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict) or not str(data.get("topic") or "").strip():
+        return error_response("Choose the topic to practise.", 400)
+    key = learning.topic_key(str(data["topic"]))
+    if not key:
+        return error_response("Choose the topic to practise.", 400)
+    try:
+        llm_new_request()
+        with quiz_priority():
+            made = quiz_engine.create_weak(key, get_backend(), get_nli())
+        return jsonify(_quiz_payload(made, None)), 201
+    except quiz_engine.QuizError as e:
+        if e.kind == "unavailable":
+            return error_response(str(e), 422)
+        return jsonify({"status": "too_few", "message": str(e), "reason": e.kind})
+    except Exception as e:  # noqa: BLE001
+        print("WEAK QUIZ ERROR:", str(e))
+        return error_response(client_message(e, "making the quiz"), 500)
 
 
 @app.route("/learning/quiz/latest", methods=["GET"])
@@ -1300,16 +1337,17 @@ def learning_path_assessment(path_id):
 
     llm_new_request()
     try:
-        made = quiz_engine.create_assessment(
-            view, kind, _lessons(view), get_backend(), get_nli(),
-            level=(paths.store.get_student(identity.current()) or {}).get("level") or "intermediate",
-            recent=learning.recent_questions(learning.topic_key(view["subject"])))
+        with quiz_priority():
+            made = quiz_engine.create_assessment(
+                view, kind, _lessons(view), get_backend(), get_nli(),
+                level=(paths.store.get_student(identity.current()) or {}).get("level") or "intermediate",
+                recent=learning.recent_questions(learning.topic_key(view["subject"])))
         return jsonify(_quiz_payload(made, None)), 201
     except quiz_engine.QuizError as e:
         if e.kind == "unavailable":
             return error_response(str(e), 422)
-        print("ASSESSMENT: keep learning:", str(e))
-        return jsonify({"status": "keep_learning", "message": quiz_engine.KEEP_LEARNING, "path": view})
+        print("ASSESSMENT: not yet:", str(e))
+        return jsonify({"status": "too_few", "message": str(e), "reason": e.kind, "path": view})
     except Exception as e:  # noqa: BLE001
         print("ASSESSMENT ERROR:", str(e))
         return error_response(client_message(e, "making the assessment"), 500)

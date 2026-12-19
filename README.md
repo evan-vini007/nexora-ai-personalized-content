@@ -767,8 +767,31 @@ answer is reopened.
 
 Under every answer, **Test your understanding** writes a multiple-choice
 quiz on that answer (`quiz.py`): 5 to 8 questions, 4 options each, one
-correct. It starts only when the learner asks for it; the answer and its
-checks never wait for it.
+correct; a short quiz of 3-4 questions when the answer states only that
+many distinct facts. It starts only when the learner asks for it; the
+answer and its checks never wait for it.
+
+* **Material**: the level the learner read first, then the answer's other
+  levels that are ready (the same question, already written and verified),
+  so a small beginner answer is quizzed on its own topic instead of being
+  refused. Questions and their checks use only this material.
+* **Never by learning another topic first**: the connected-topic quiz
+  (below) runs only when asked for (`"widen": true`). When no quiz can be
+  made, the card says why (too few distinct facts, or too few questions
+  passed the checks) and offers *Try again*; the learning path stays below
+  as a place to go on, not a requirement.
+* **Priority**: a quiz goes before the answer's background levels at the
+  local model (`backend/priority.py`): they pause between calls while the
+  quiz is written and go on afterwards. Measured with qwen2.5:3b, a quiz
+  asked for as soon as the first level appeared: 42-61 s for 4-5 questions,
+  before 75-115 s, and the photosynthesis answer that ended in *Keep
+  learning* after 84 s now gets a 4-question quiz in 61 s
+  (`tools/check_quiz_timing.py`, `evaluation/quiz_timing-*.json`).
+* **Weak points**: on **My Progress**, every topic that needs practice has
+  **Practise**: a quiz on the facts the learner answered wrongly there, each
+  asked again from another angle (`POST /learning/quiz/weak`), recorded on
+  that topic like any quiz (real model: 3 questions on 3 missed facts in
+  28 s, `tools/check_weak_quiz.py`).
 
 1. **Facts.** The answer is split into its distinct facts (sentences;
    repeats such as a Key Takeaways list, meta sentences and stated
@@ -862,9 +885,10 @@ placed on the stored path by their words, with no model call.
   being studied; a weak topic; a topic that builds directly on the one
   just studied; the next core topic; enrichment; advanced. Each says why,
   from the learner's own data and the model's connection sentence.
-* **Combined quizzes** (`backend/connect.py`): an answer with fewer than 7
-  distinct facts (5 questions + 2 spare) is never quizzed alone and never
-  fails. NEXORA picks the most connected topic for this learner from the
+* **Combined quizzes** (`backend/connect.py`), on request only
+  (`POST /learning/quiz` with `"widen": true`; before, every answer with
+  fewer than 7 facts was widened, which made a quiz depend on writing
+  another topic's lesson first and took 1-3 minutes). NEXORA picks the most connected topic for this learner from the
   learning path (missing prerequisite, then a topic building directly on
   this one, a prerequisite studied but not mastered, the next core topic,
   an application; never a mastered topic) or, off a path, asks the local
@@ -875,9 +899,7 @@ placed on the stored path by their words, with no model call.
   connected topic too. Mastery is updated for each topic, and the connected
   topic joins the learning path. Bounded: at most one lesson call per topic
   (two topics), one writing round and one replacement round (measured
-  53-68 s with qwen2.5:3b). Only when even this cannot produce 5 checked
-  questions does the card say *Keep learning*, with the next topic, never
-  validation counts.
+  53-68 s with qwen2.5:3b).
 
 ## Known limitations
 

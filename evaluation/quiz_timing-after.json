@@ -1,0 +1,56 @@
+[
+  {
+    "question": "What is a lambda function in Python?",
+    "first_level_seconds": 34.3,
+    "quiz_seconds": 42.5,
+    "quiz_http": 201,
+    "quiz_status": "success",
+    "questions": 5,
+    "message": null,
+    "model_calls": null,
+    "facts_found": null,
+    "planned": null,
+    "seconds": null,
+    "material_levels": [
+      "beginner"
+    ],
+    "kind": "answer",
+    "all_levels_seconds": 195.8
+  },
+  {
+    "question": "What is recursion in Java?",
+    "first_level_seconds": 53.1,
+    "quiz_seconds": 60.9,
+    "quiz_http": 201,
+    "quiz_status": "success",
+    "questions": 4,
+    "message": null,
+    "model_calls": null,
+    "facts_found": null,
+    "planned": null,
+    "seconds": null,
+    "material_levels": [
+      "beginner"
+    ],
+    "kind": "answer",
+    "all_levels_seconds": 176.1
+  },
+  {
+    "question": "What is photosynthesis?",
+    "first_level_seconds": 20.4,
+    "quiz_seconds": 61.1,
+    "quiz_http": 201,
+    "quiz_status": "success",
+    "questions": 4,
+    "message": null,
+    "model_calls": null,
+    "facts_found": null,
+    "planned": null,
+    "seconds": null,
+    "material_levels": [
+      "beginner"
+    ],
+    "kind": "answer",
+    "all_levels_seconds": 186.0
+  }
+]

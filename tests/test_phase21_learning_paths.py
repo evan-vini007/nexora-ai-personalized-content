@@ -388,7 +388,8 @@ def test_c_a_narrow_answer_suggests_the_next_topic_instead_of_an_error(client):
                                                 "level": "intermediate"})
     assert reply.status_code == 200
     body = reply.get_json()
-    assert body["status"] == "keep_learning"
+    # phase 41: the reason it is too small, with the path still offered
+    assert body["status"] == "too_few" and "too short" in body["message"]
     assert body["path"]["recommendation"]["topic"] == "Methods"
     assert body["path"]["recommendation"]["reason"]
 

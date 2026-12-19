@@ -50,6 +50,7 @@ from understanding import STATEMENT_VERB
 
 MIN_QUESTIONS = 5
 MAX_QUESTIONS = 8
+SHORT_MIN = 3        # a short quiz: a small topic is quizzed on what it says (quiz_size)
 OPTIONS = 4
 
 # A quiz should be ready in about 90 s. Questions 6-8 are asked for only
@@ -63,6 +64,7 @@ TIME_BUDGET_S = 35
 # replacements and made quizzes fail.)
 REPLACE_WITHIN_S = 50
 REPLACEMENT_MARGIN = 2      # extra questions in the one replacement call (see create)
+RESCUE_WITHIN_S = 100       # the replacement round still runs this late when a quiz is below SHORT_MIN
 
 DIFFICULTIES = ("basic", "intermediate", "advanced")
 
@@ -124,7 +126,10 @@ def lesson_sentences(lesson):
     """The lesson's sentences, without Markdown or code blocks."""
 
     text = re.sub(r"```.*?```", " ", lesson, flags=re.DOTALL)
-    parts = re.split(r"(?<=[.!?])\s+|\n+", text)
+    # a sentence ends where the next one starts with a capital, a quote or a
+    # bracket: real factorial answer, "(n! = n x (n-1) x (n-2) ... x 1)" was
+    # cut into "(n!" and "which is n (n-1) (n-2) ...", both asked about
+    parts = re.split(r"(?<=[.!?])\s+(?=[A-Z\"'(\[])|\n+", text)
     cleaned = [re.sub(r"\s+", " ", re.sub(r"[#*`|>_]+", " ", p)) for p in parts]
     cleaned = [re.sub(r"^\s*(?:[-+]|\d+[.)])\s+", "", p).strip() for p in cleaned]
     return [s for s in cleaned if len(s.split()) >= 4]
@@ -175,6 +180,10 @@ def knowledge_targets(lesson):
     for sentence in lesson_sentences(lesson):
         words = sentence.split()
         if not 6 <= len(words) <= 45 or META.search(sentence) or CODE_LIKE.search(sentence):
+            continue
+        # "A recursive function for this would look like:" introduces code or a
+        # list; a piece starting in lower case is a fragment, not a fact
+        if sentence.rstrip().endswith(":") or sentence[:1].islower():
             continue
         content = _words(sentence)
         if len(content) < 4:
@@ -244,11 +253,43 @@ def quiz_size(target_count):
     """
     5 questions; 6, 7 or 8 only when the answer has that many distinct
     facts and still a few spare ones for replacing a failed question.
+    With 3 or 4 facts, a short quiz of that many questions (a small topic
+    is quizzed on what it says rather than refused); fewer: no quiz.
     """
 
-    if target_count < MIN_QUESTIONS:
+    if target_count < SHORT_MIN:
         return 0
+    if target_count < MIN_QUESTIONS:
+        return target_count
     return max(MIN_QUESTIONS, min(MAX_QUESTIONS, target_count - 3))
+
+
+def material_of(interaction, level):
+    """
+    [(level, text)] of one answer to quiz on: the level the learner read
+    first, then its other ready levels (the same question, written and
+    verified at more depth). A small topic's beginner answer often states
+    too few facts for a quiz while its intermediate and advanced answers,
+    already written, hold more; quizzing them stays on the topic and adds
+    nothing that was not shown to the learner.
+    """
+
+    order = [level] + [lv for lv in ("beginner", "intermediate", "advanced") if lv != level]
+    return [(lv, text) for lv in order for text in [lesson_of(interaction, lv).strip()] if text]
+
+
+def choose_material_targets(targets, own, size, used=()):
+    """
+    (chosen, spares) as choose_targets, the facts of the level the learner
+    read first: the other levels' facts fill in only what it lacks.
+    """
+
+    own = [t for t in targets if t in set(own)]
+    if len(own) >= size:
+        chosen, spares = choose_targets(own, size, used)
+        return chosen, spares + [t for t in targets if t not in own]
+    extra_chosen, extra_spares = choose_targets([t for t in targets if t not in own], size - len(own), used)
+    return own + extra_chosen, extra_spares
 
 
 def _spread(items, count):
@@ -1139,14 +1180,23 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
     lesson = lesson_of(interaction, level).strip()
     key, topic, domain, area = learning.topic_of(interaction)
     if not key:
-        raise QuizError(KEEP_LEARNING, "too_few")
-    targets = knowledge_targets(lesson)
+        raise QuizError("This answer has no topic to make a quiz about.", "too_few")
+    own_targets = knowledge_targets(lesson)
+    material_levels = [level] if lesson else []
+    targets = own_targets
 
-    if connect is None and len(lesson.split()) < 40:
-        raise QuizError("This answer is too short to make a quiz from.", "too_few")
-    if connect is None and not quiz_size(len(targets)):
-        raise QuizError(f"This answer states only {len(targets)} distinct facts; a quiz needs at "
-                        f"least {MIN_QUESTIONS} different things to ask about.", "too_few")
+    if connect is None:
+        # the answer's other ready levels too: same topic, already shown
+        parts = material_of(interaction, level)
+        material_levels = [lv for lv, _ in parts]
+        lesson = "\n\n".join(text for _, text in parts)
+        targets = knowledge_targets(lesson)
+        if len(lesson.split()) < 40:
+            raise QuizError("This answer is too short to make a quiz from.", "too_few")
+        if not quiz_size(len(targets)):
+            raise QuizError(f"This answer states only {len(targets)} distinct facts across its "
+                            f"{len(parts)} level{'s' if len(parts) != 1 else ''}; a quiz needs at least "
+                            f"{SHORT_MIN} different things to ask about.", "too_few")
     if llm is None or not llm.is_available():
         raise _unavailable(llm)
 
@@ -1170,11 +1220,17 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
         return combined(context, lesson, llm, nli, rng, connect, [])
 
     size = quiz_size(len(targets))
-    chosen, spares = choose_targets(targets, MIN_QUESTIONS, [q.get("source") or "" for q in recent])
+    # the level the learner read first; the other levels only fill in
+    chosen, spares = choose_material_targets(targets, own_targets, min(MIN_QUESTIONS, size),
+                                             [q.get("source") or "" for q in recent])
     run = _Run(topic, lesson, level, llm, nli, recent, rng or random.Random())
 
     failed = run.round(make_slots(chosen, difficulties, kind_start=turn))
-    if failed and time.monotonic() - started < REPLACE_WITHIN_S:
+    elapsed = time.monotonic() - started
+    # below a short quiz, the replacement round runs later too: measured on a
+    # real photosynthesis answer, 2 questions were kept and the round was
+    # skipped at 50 s, so no quiz at all (RESCUE_WITHIN_S)
+    if failed and (elapsed < REPLACE_WITHIN_S or (len(run.accepted) < SHORT_MIN and elapsed < RESCUE_WITHIN_S)):
         # One new attempt per invalid question, all in one call: on an
         # unused fact while there are any, then on the failed question's
         # own fact (the fact was fine to ask about; that question was not).
@@ -1195,7 +1251,9 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
 
     # no more than the answer's distinct facts allow (the margin is insurance)
     questions = run.accepted[:size]
-    if len(questions) < MIN_QUESTIONS:
+    # a short quiz (3-4 checked questions) rather than none; with an explicit
+    # connected topic (connect) the combined quiz aims at the full size
+    if len(questions) < (MIN_QUESTIONS if connect is not None else SHORT_MIN):
         print(f"QUIZ: {len(questions)} questions accepted; dropped: {run.dropped}")
         if connect is not None and time.monotonic() - started < EXPAND_WITHIN_S:
             # widen with the connected topic; the questions kept so far stay
@@ -1206,12 +1264,11 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
         if repeats_dropped * 2 >= len(run.dropped) and run.dropped:
             raise QuizError(
                 f"This answer explains only a few distinct points: most questions written about it "
-                f"asked the same thing, so a {MIN_QUESTIONS}-question quiz could not be made "
-                f"({len(questions)} distinct questions). A higher level of this answer covers more; "
-                "a quiz on it may work.", "too_few")
+                f"asked the same thing, so a quiz could not be made ({len(questions)} distinct "
+                f"questions; at least {SHORT_MIN} are needed).", "too_few")
         raise QuizError(
             f"NEXORA could verify only {len(questions)} of the questions the local model wrote "
-            f"for this answer (a quiz needs {MIN_QUESTIONS}).", "unverified")
+            f"for this answer (a quiz needs at least {SHORT_MIN}). Try again for a new set.", "unverified")
 
     # in the order of the answer
     order = {target: i for i, target in enumerate(targets)}
@@ -1219,7 +1276,98 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
     for number, question in enumerate(questions):
         question["id"] = f"q{number + 1}"
         question["concept"] = _concept_name(question, topic)
-    return _save(context, questions, run, size)
+    return _save(context, questions, run, size, {"material_levels": material_levels,
+                                                  "short": len(questions) < MIN_QUESTIONS})
+
+
+WEAK_QUIZZES = 12        # graded quizzes on the topic looked through for missed facts
+
+
+def weak_points(topic_key, load):
+    """
+    (missed facts newest first, material text, levels, the latest quiz) for
+    a topic: the source sentence of every question answered wrongly in the
+    learner's recent quizzes on it, with the answers they came from (all
+    their ready levels) as the material. Facts that came from somewhere
+    else (a connected lesson no longer at hand) are left out.
+    load: interaction id -> saved answer or None (history.get).
+    """
+
+    graded = learning.graded_quizzes(topic_key, WEAK_QUIZZES)
+    missed, sources, texts, levels = [], set(), [], []
+    seen_interactions = set()
+    for quiz, result in graded:
+        interaction_id = quiz.get("interaction_id")
+        if interaction_id and interaction_id not in seen_interactions:
+            seen_interactions.add(interaction_id)
+            interaction = load(interaction_id)
+            if interaction:
+                for level, text in material_of(interaction, quiz.get("level") or "beginner"):
+                    texts.append(text)
+                    levels.append(level)
+        for answer in result.get("answers") or []:
+            source = (answer.get("source") or "").strip()
+            if not answer.get("is_correct") and source and source not in sources:
+                sources.add(source)
+                missed.append(source)
+    material = "\n\n".join(texts)
+    sentences = lesson_sentences(material)
+    missed = [m for m in missed if m in material or any(_overlap(m, s) >= SAME_FACT_AT for s in sentences)]
+    return missed, material, sorted(set(levels)), (graded[0][0] if graded else None)
+
+
+def create_weak(topic_key, llm, nli=None, rng=None, load=None):
+    """
+    A quiz on what the learner got wrong on a topic: each missed fact asked
+    again from another angle (the question kinds move on), from the
+    answers it came from, checked like every quiz. A short quiz (3-4
+    questions) when only that many facts were missed; fewer: QuizError
+    "too_few". The quiz is on the topic itself, so mastery, statistics
+    and recommendations take it as any quiz on the topic.
+    """
+
+    started = time.monotonic()
+    if load is None:
+        import history
+        load = history.get
+    missed, material, levels, latest = weak_points(topic_key, load)
+    topic = (latest or {}).get("topic") or topic_key
+    if len(missed) < SHORT_MIN:
+        raise QuizError(f"No weak points to practise on {topic} yet: a quiz on them needs at least {SHORT_MIN} "
+                        f"questions you answered wrongly ({len(missed)} so far).", "too_few")
+    if llm is None or not llm.is_available():
+        raise _unavailable(llm)
+
+    level = (latest or {}).get("level") or "beginner"
+    state = learning.topic_state(topic_key)
+    difficulties, adaptation = difficulty_mix(level, state)
+    turn = len({q.get("quiz") for q in learning.recent_questions(topic_key)}) + 1
+    size = min(MAX_QUESTIONS, len(missed))
+    chosen = missed[:size]
+    # not compared with earlier quizzes: the same fact is asked again on purpose,
+    # from another angle; within this quiz, duplicates are still dropped
+    run = _Run(topic, material, level, llm, nli, [], rng or random.Random())
+    failed = run.round(make_slots(chosen, difficulties, kind_start=turn))
+    if failed and time.monotonic() - started < REPLACE_WITHIN_S:
+        run.round(make_slots([slot["target"] for slot in failed], difficulties, start=size, kind_start=turn + 1))
+    questions = run.accepted[:size]
+    if len(questions) < SHORT_MIN:
+        raise QuizError(f"NEXORA could verify only {len(questions)} of the questions written on your weak "
+                        f"points in {topic} (at least {SHORT_MIN} are needed). Try again for a new set.",
+                        "unverified")
+    order = {target: i for i, target in enumerate(missed)}
+    questions.sort(key=lambda q: order.get(q["source"], len(order)))
+    for number, question in enumerate(questions):
+        question["id"] = f"q{number + 1}"
+        question["concept"] = _concept_name(question, topic)
+    context = {"interaction": {"interaction_id": (latest or {}).get("interaction_id"),
+                               "topic": (latest or {}).get("question_text")},
+               "level": level, "key": topic_key, "topic": topic, "domain": (latest or {}).get("domain"),
+               "area": (latest or {}).get("area"), "adaptation": adaptation, "state": state,
+               "targets": missed, "started": started}
+    return _save(context, questions, run, size, {"assessment_label": f"Weak points · {topic}",
+                                                  "weak_review": True, "material_levels": levels,
+                                                  "short": len(questions) < MIN_QUESTIONS})
 
 
 def _save(context, questions, run, planned, extra=None):
@@ -1378,7 +1526,8 @@ def public(quiz):
     return {
         **{k: quiz.get(k) for k in ("id", "created_at", "interaction_id", "level", "topic",
                                     "topic_key", "adaptation", "question_text", "path_id",
-                                    "assessment_kind", "assessment_label", "combined")},
+                                    "assessment_kind", "assessment_label", "combined",
+                                    "weak_review", "short", "material_levels")},
         "questions": [{k: v for k, v in q.items() if k not in hidden} for q in quiz["questions"]],
         "key_check": (quiz.get("generator") or {}).get("key_check"),
     }
