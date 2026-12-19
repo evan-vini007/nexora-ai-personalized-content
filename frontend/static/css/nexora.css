@@ -1,3 +1,32 @@
+    /* ---- Typography: Inter for text, JetBrains Mono for code --------
+       Served from static/fonts/ (no internet needed; SIL Open Font
+       License, see the LICENSE files there). font-display: swap shows
+       the fallback font at once and Inter when it has loaded; without
+       the files the fallback stack is used. */
+    @font-face {
+        font-family: "Inter";
+        src: url("../fonts/InterVariable.woff2") format("woff2");
+        font-weight: 100 900;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../fonts/JetBrainsMono-Regular.woff2") format("woff2");
+        font-weight: 400;
+        font-style: normal;
+        font-display: swap;
+    }
+
+    @font-face {
+        font-family: "JetBrains Mono";
+        src: url("../fonts/JetBrainsMono-Bold.woff2") format("woff2");
+        font-weight: 700;
+        font-style: normal;
+        font-display: swap;
+    }
+
     * {
         margin: 0;
         padding: 0;
@@ -30,6 +59,10 @@
         --error: #D94A55;
         --neutral: #A3ABA5;          /* "not verified" */
 
+        /* type: every font in the app comes from these two */
+        --font-sans: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Consolas, monospace;
+
         --radius: 16px;
         --shadow: 0 6px 20px rgba(17, 17, 17, 0.05);
         --shadow-sm: 0 2px 8px rgba(17, 17, 17, 0.05);
@@ -37,16 +70,34 @@
     }
 
     body {
-        font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI",
-            Roboto, Arial, sans-serif;
+        font-family: var(--font-sans);
+        /* Inter's own line height is tighter than Segoe UI's (1.21 vs 1.33):
+           without this, every line without its own line height shrank, and
+           links in course cards fell below the 24 px tap-target size */
+        line-height: 1.33;
+        -webkit-font-smoothing: antialiased;
+        -moz-osx-font-smoothing: grayscale;
+        text-rendering: optimizeLegibility;
         background: var(--bg);
         color: var(--ink);
         min-height: 100vh;
     }
 
+    /* form controls do not inherit the page font by themselves */
     button,
-    input {
+    input,
+    textarea,
+    select,
+    optgroup {
         font: inherit;
+    }
+
+    code,
+    kbd,
+    pre,
+    samp {
+        font-family: var(--font-mono);
+        font-feature-settings: normal;
     }
 
     button {
@@ -88,13 +139,13 @@
         display: flex;
         align-items: center;
         justify-content: center;
-        font-weight: 800;
+        font-weight: 700;
         box-shadow: 0 3px 10px rgba(35, 139, 80, 0.18);
     }
 
     .logo-text {
         font-size: 20px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.5px;
     }
 
@@ -149,7 +200,7 @@
     .section-label {
         display: block;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 1.4px;
         color: var(--green-text);
@@ -215,7 +266,7 @@
         border-radius: 999px;
         background: var(--gradient-primary);
         color: var(--ink);
-        font-weight: 800;
+        font-weight: 700;
         font-size: 15px;
         box-shadow: 0 4px 14px rgba(35, 139, 80, 0.22);
         transition: 0.2s;
@@ -279,7 +330,7 @@
 
     .pref-title {
         font-size: 13px;
-        font-weight: 800;
+        font-weight: 700;
         margin-bottom: 13px;
     }
 
@@ -327,7 +378,7 @@
 
     .pipeline-title {
         font-size: 16px;
-        font-weight: 800;
+        font-weight: 700;
         margin-bottom: 20px;
     }
 
@@ -404,7 +455,7 @@
         justify-content: center;
         margin: 0 auto 8px;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .steps {
@@ -760,7 +811,7 @@
     }
 
     .code-frame code {
-        font-family: Consolas, Monaco, "Courier New", monospace;
+        font-family: var(--font-mono);
         font-size: 13px;
         line-height: 1.65;
         color: var(--green-tint);
@@ -861,7 +912,7 @@
 
     .dashboard-card h4 {
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--muted);
@@ -908,7 +959,7 @@
         margin-top: -58px;
         font-size: 52px;
         line-height: 1;
-        font-weight: 800;
+        font-weight: 700;
         color: var(--ink);
     }
 
@@ -938,7 +989,7 @@
     }
 
     .meter-value {
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .meter-track {
@@ -1032,7 +1083,7 @@
         display: inline-block;
         width: 1.2em;
         color: var(--ink-soft);
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .dash-section {
@@ -1160,7 +1211,7 @@
     }
 
     .score-change {
-        font-weight: 800;
+        font-weight: 700;
         color: var(--green-text);
         white-space: nowrap;
     }
@@ -1192,7 +1243,7 @@
 
     .correction-action {
         font-size: 11px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         border-radius: 20px;
@@ -1300,7 +1351,7 @@
     .claim-id {
         grid-row: span 2;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         color: var(--green-text);
         background: var(--green-tint);
         border-radius: 8px;
@@ -1323,7 +1374,7 @@
 
     .claim-status {
         font-size: 11px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         color: var(--muted);
@@ -1666,7 +1717,7 @@
 
     .confidence-number {
         font-size: 24px;
-        font-weight: 800;
+        font-weight: 700;
         color: var(--green-text);
         font-variant-numeric: tabular-nums;
     }
@@ -1677,7 +1728,7 @@
 
     .factor-title {
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: 0.06em;
         text-transform: uppercase;
         color: var(--muted);
@@ -1773,7 +1824,7 @@
 
     .trust-title {
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 1.2px;
         color: var(--muted);
@@ -1782,7 +1833,7 @@
 
     .score.score-compact {
         font-size: 34px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .glance-link {
@@ -1802,7 +1853,7 @@
     .score {
         font-size: 54px;
         line-height: 1;
-        font-weight: 900;
+        font-weight: 700;
         color: var(--green-text);
     }
 
@@ -1818,7 +1869,7 @@
         padding: 7px 11px;
         border-radius: 10px;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         background: #eaf8f0;
         color: #1f7347;
     }
@@ -1849,7 +1900,7 @@
 
     .stat-number {
         font-size: 20px;
-        font-weight: 800;
+        font-weight: 700;
     }
 
     .stat-label {
@@ -1913,7 +1964,7 @@
 
     .claim-heading {
         font-size: 16px;
-        font-weight: 800;
+        font-weight: 700;
         margin-bottom: 4px;
     }
 
@@ -1927,7 +1978,7 @@
         padding: 7px 11px;
         border-radius: 10px;
         font-size: 12px;
-        font-weight: 800;
+        font-weight: 700;
         white-space: nowrap;
     }
 
@@ -2016,7 +2067,7 @@
         text-align: right;
         font-size: 28px;
         line-height: 1;
-        font-weight: 900;
+        font-weight: 700;
         color: var(--green-text);
     }
 
@@ -2047,7 +2098,7 @@
 
     .claim-issue::before {
         content: "•";
-        font-weight: 900;
+        font-weight: 700;
     }
 
     .claim-clean {
@@ -2258,12 +2309,12 @@
 
     .check-levels.steps {
         flex-direction: column;
-        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-family: var(--font-mono);
         font-size: 12.5px;
     }
 
-    .check-level.pass span[aria-hidden] { color: #1d6a43; font-weight: 800; }
-    .check-level.fail span[aria-hidden] { color: #a3303d; font-weight: 800; }
+    .check-level.pass span[aria-hidden] { color: #1d6a43; font-weight: 700; }
+    .check-level.fail span[aria-hidden] { color: #a3303d; font-weight: 700; }
     .check-level.skip { color: var(--muted); }
 
     .check-summary {
@@ -2298,7 +2349,7 @@
 
     .check-result dd {
         font-weight: 700;
-        font-family: ui-monospace, SFMono-Regular, Consolas, monospace;
+        font-family: var(--font-mono);
         overflow-wrap: anywhere;
     }
 

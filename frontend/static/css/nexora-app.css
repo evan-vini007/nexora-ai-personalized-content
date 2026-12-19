@@ -174,7 +174,7 @@ body {
     border-radius: 12px;
     background: transparent;
     color: var(--ink-soft);
-    font-size: 13px;
+    font-size: 14px;
     font-weight: 600;
     text-align: left;
     text-decoration: none;
@@ -269,7 +269,7 @@ body {
 
 .sb-section-title {
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -510,7 +510,7 @@ body {
 
 .topbar-title {
     font-size: 16px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink);
     white-space: nowrap;
     min-width: 0;
@@ -667,9 +667,9 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
-    font-size: 26px;
-    font-weight: 800;
-    letter-spacing: -0.5px;
+    font-size: 30px;
+    font-weight: 700;
+    letter-spacing: -0.6px;
     color: var(--ink);
 }
 
@@ -764,7 +764,7 @@ body {
 .context-label {
     color: var(--muted);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.08em;
     text-transform: uppercase;
 }
@@ -811,7 +811,7 @@ body {
     margin-top: 16px;
     font-size: clamp(28px, 3.6vw, 38px);
     line-height: 1.1;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -1.5px;
     color: var(--ink);
     text-wrap: balance;
@@ -890,7 +890,7 @@ textarea.question-input {
     gap: 8px;
     color: var(--ink);
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .prefs-title .icon {
@@ -992,7 +992,7 @@ textarea.question-input {
 .summary-number {
     font-size: 40px;
     line-height: 1;
-    font-weight: 900;
+    font-weight: 700;
     color: var(--green-text);
 }
 
@@ -1277,7 +1277,7 @@ textarea.question-input {
 
 .history-score-number {
     font-size: 20px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--green-text);
 }
 
@@ -1403,7 +1403,7 @@ textarea.question-input {
     padding: 7px 12px;
     background: white;
     color: var(--green-text);
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .toast-close {
@@ -1489,7 +1489,7 @@ textarea.question-input {
     }
 
     .page-title {
-        font-size: 22px;
+        font-size: 24px;
     }
 
     .page-head-row {
@@ -1551,7 +1551,7 @@ textarea.question-input {
 .score.score-none {
     color: var(--muted);
     font-size: 22px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 /* ================= ABOUT (icon only, bottom of the sidebar) ================= */
@@ -1791,7 +1791,7 @@ textarea.question-input {
 .diagram-heading h4 {
     color: var(--ink);
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .diagram-meta {
@@ -2184,7 +2184,7 @@ body.diagram-focus-open {
     background: var(--white);
     color: var(--ink);
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 700;
     transition: background 0.15s, border-color 0.15s;
 }
 

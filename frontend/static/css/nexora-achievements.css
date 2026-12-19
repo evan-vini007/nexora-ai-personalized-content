@@ -26,14 +26,14 @@
 .ach-guest { margin: 0 0 14px; }
 .ach-top { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)) minmax(0, 1.6fr); gap: 14px; }
 .ach-stat { padding: 18px 20px; display: flex; flex-direction: column; gap: 4px; }
-.ach-num { font-size: 32px; font-weight: 800; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
+.ach-num { font-size: 32px; font-weight: 700; color: var(--ink); line-height: 1; font-variant-numeric: tabular-nums; }
 .ach-label { color: var(--muted); font-size: 13px; }
 .ach-label strong { color: var(--ink); display: block; margin-bottom: 2px; }
 .ach-streak .icon { width: 22px; height: 22px; color: var(--muted); }
 .ach-streak.is-active .icon { color: var(--green); }
 .ach-goal { flex-direction: row; align-items: center; gap: 14px; }
 .ach-goal-mark { flex: 0 0 auto; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center;
-                 font-weight: 800; color: var(--muted); background: var(--bg); box-shadow: inset 0 0 0 2px var(--border-strong); }
+                 font-weight: 700; color: var(--muted); background: var(--bg); box-shadow: inset 0 0 0 2px var(--border-strong); }
 .ach-goal.met .ach-goal-mark { color: var(--ink); background: var(--gradient-primary); box-shadow: none; }
 .ach-feedback { margin: 14px 0 18px; color: var(--ink-soft); font-weight: 600; }
 
@@ -57,7 +57,7 @@ section.ach-section:not(.card) { padding: 0; }
 .ach-milestones { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .ach-milestones li { display: flex; align-items: center; gap: 10px; color: var(--muted); }
 .ach-milestones span { width: 40px; height: 28px; border-radius: 8px; display: grid; place-items: center;
-                       font-weight: 800; background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
+                       font-weight: 700; background: var(--bg); color: var(--muted); box-shadow: inset 0 0 0 1px var(--border); }
 .ach-milestones li.reached { color: var(--ink); font-weight: 600; }
 .ach-milestones li.reached span { background: var(--green-tint); color: var(--green-deep); box-shadow: none; }
 

@@ -6,6 +6,8 @@
 
     <title>NEXORA — Personalized Learning</title>
 
+    <!-- the text font, fetched with the stylesheet rather than after it (no flash of another font) -->
+    <link rel="preload" href="{{ url_for('static', filename='fonts/InterVariable.woff2') }}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-app.css') }}">
     <link rel="stylesheet" href="{{ url_for('static', filename='css/nexora-learning.css') }}">

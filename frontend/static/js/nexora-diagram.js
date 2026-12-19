@@ -792,6 +792,13 @@ const NexoraDiagram = (() => {
 
     function show(data) {
 
+        // Boxes are sized by measuring text in the page font (Inter): drawn
+        // before it has loaded, they would fit the fallback font instead.
+        if (document.fonts && document.fonts.status !== "loaded") {
+            document.fonts.ready.then(() => show(data));
+            return;
+        }
+
         const raw = data.diagram;
         if (styleOf(data) !== "visual" && !(raw && raw.available)) {
             if (data.interaction_id) {

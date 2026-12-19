@@ -346,7 +346,7 @@
     background: var(--green-tint);
     color: var(--green-text);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     text-align: center;
     line-height: 18px;
 }
@@ -382,7 +382,7 @@
     background: var(--green-tint);
     color: var(--green-text);
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     text-align: center;
     line-height: 28px;
 }
@@ -457,7 +457,7 @@
     border: 2px solid var(--green);
     color: var(--green-text);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     text-align: center;
     line-height: 18px;
 }
@@ -504,7 +504,7 @@
 .crs-progress-new { border-color: var(--green-tint-strong); background: linear-gradient(180deg, var(--green-tint) 0%, var(--white) 100%); }
 .crs-progress-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .crs-progress-title { font-size: 15px; font-weight: 700; color: var(--ink); }
-.crs-progress-pct { font-size: 22px; font-weight: 800; color: var(--green-text); font-variant-numeric: tabular-nums; }
+.crs-progress-pct { font-size: 22px; font-weight: 700; color: var(--green-text); font-variant-numeric: tabular-nums; }
 .crs-progress .btn-primary, .ml-continue { align-self: flex-start; }
 
 .crs-bar { height: 8px; border-radius: 999px; background: var(--green-tint-strong); overflow: hidden; }
@@ -522,7 +522,7 @@
     margin-right: 8px;
     border-radius: 50%;
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .crs-mark .icon { width: 12px; height: 12px; }
@@ -566,7 +566,11 @@
 .lb-done { font-weight: 700; color: var(--green-text); }
 
 .ml-card-body { gap: 8px; }
-.ml-card-body .crs-card-title a { color: inherit; text-decoration: none; }
+/* inline-block + padding: an inline link is only as tall as the font's own
+   height (Inter: 1.21 em = 21 px here), under the 24 px tap-target size;
+   the negative margin keeps the card's spacing */
+.ml-card-body .crs-card-title a { color: inherit; text-decoration: none; display: inline-block; padding: 2px 0;
+    margin: -2px 0; }
 .ml-card-body .crs-card-title a:hover { color: var(--green-text); }
 .ml-current { font-size: 14px; color: var(--ink-soft); }
 
@@ -627,7 +631,7 @@
     color: var(--ink-soft);
 }
 
-.ls-check-verdict { font-weight: 800; color: var(--ink); }
+.ls-check-verdict { font-weight: 700; color: var(--ink); }
 .ls-v-trustworthy { background: var(--lx-strong-bg); }
 .ls-v-trustworthy .ls-check-verdict { color: var(--lx-strong-ink); }
 .ls-v-misleading, .ls-v-fabricated { background: var(--lx-weak-bg); }
@@ -666,7 +670,7 @@
 .as-objectives { margin: 4px 0 0; padding-left: 16px; color: var(--muted); font-size: 13px; }
 .as-note { margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: var(--bg); color: var(--ink-soft); }
 .as-warn { background: var(--green-tint); border-left: 3px solid var(--warning); }
-.as-verdict { font-size: 18px; font-weight: 800; }
+.as-verdict { font-size: 18px; font-weight: 700; }
 .as-pass { color: var(--success); }
 .as-fail { color: var(--error); }
 .as-lessons { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 8px; }
@@ -719,6 +723,6 @@
 .crs-cert:empty { display: none; }
 .crs-cert-title { display: flex; align-items: center; gap: 8px; font-weight: 700; margin: 0 0 6px; }
 .crs-cert-title .icon { color: var(--green-rich); }
-.crs-cert-id { font-family: ui-monospace, Consolas, monospace; font-size: .95em; overflow-wrap: anywhere; }
+.crs-cert-id { font-family: var(--font-mono); font-size: .95em; overflow-wrap: anywhere; }
 .crs-cert-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .crs-cert-actions > * { text-decoration: none; }

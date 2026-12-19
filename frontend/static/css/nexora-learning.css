@@ -149,7 +149,7 @@
 }
 
 .quiz-last-score {
-    font-weight: 800;
+    font-weight: 700;
     font-size: 16px;
     color: var(--ink);
 }
@@ -234,7 +234,7 @@
 
 .quiz-count {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--green-text);
@@ -356,7 +356,7 @@
     border-radius: 8px;
     border: 1px solid var(--border-strong);
     font-size: 12.5px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--muted);
 }
 
@@ -417,7 +417,7 @@
 
 .quiz-big {
     font-size: 34px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: -1px;
     color: var(--ink);
     line-height: 1.1;
@@ -464,7 +464,7 @@
 .quiz-areas h4,
 .quiz-recs h4 {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--muted);
@@ -493,7 +493,7 @@
     position: absolute;
     left: 2px;
     color: var(--success);
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .quiz-weak li::before,
@@ -508,7 +508,7 @@
     background: var(--lx-weak-bg);
     color: var(--lx-weak-ink);
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     text-align: center;
     line-height: 16px;
 }
@@ -569,7 +569,7 @@
     padding: 0 8px;
     border-radius: 999px;
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     text-transform: uppercase;
     letter-spacing: 0.5px;
 }
@@ -620,7 +620,7 @@
     background: var(--ink);
     color: var(--white);
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     white-space: nowrap;
 }
 
@@ -724,7 +724,7 @@
 
 .lx-sub {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--muted);
@@ -765,7 +765,7 @@
 
 .lx-stat-value {
     font-size: 26px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink);
     letter-spacing: -0.5px;
     font-variant-numeric: tabular-nums;
@@ -822,7 +822,7 @@
 
 .lx-trend-change {
     font-size: 12.5px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--muted);
 }
 
@@ -847,7 +847,7 @@
 
 .lx-act-kind {
     font-size: 11px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.8px;
     text-transform: uppercase;
     color: var(--muted);
@@ -938,7 +938,7 @@
 
 .lx-domain-head h4 {
     font-size: 15px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink);
     text-transform: uppercase;
     letter-spacing: 0.8px;
@@ -969,7 +969,7 @@
     position: relative;
     padding: 6px 0 2px;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink-soft);
 }
 
@@ -1088,7 +1088,7 @@
 
 .lx-concept-score {
     margin-left: 2px;
-    font-weight: 800;
+    font-weight: 700;
     font-variant-numeric: tabular-nums;
 }
 
@@ -1342,7 +1342,7 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-weight: 800;
+    font-weight: 700;
     font-size: 13px;
 }
 
@@ -1362,7 +1362,7 @@
     padding: 2px 9px;
     border-radius: 999px;
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 700;
     background: var(--green-tint);
     color: var(--green-text);
 }
@@ -1480,7 +1480,7 @@
     grid-column: 3;
     grid-row: 1 / span 2;
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--muted);
     text-transform: uppercase;
     letter-spacing: 0.6px;
@@ -1496,7 +1496,7 @@
 
 .lp-subject h4 {
     font-size: 12px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 1px;
     text-transform: uppercase;
     color: var(--muted);
@@ -1546,7 +1546,7 @@
 .vr-decision {
     padding: 5px 14px;
     border-radius: 999px;
-    font-weight: 800;
+    font-weight: 700;
     font-size: 13.5px;
 }
 
@@ -1591,7 +1591,7 @@
 
 .vr-value {
     font-size: 22px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--ink);
     font-variant-numeric: tabular-nums;
 }
@@ -1617,7 +1617,7 @@
 
 .vr-span-type {
     font-size: 11.5px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.6px;
     text-transform: uppercase;
     color: var(--muted);
@@ -1721,7 +1721,7 @@
 }
 
 .jr-subject { font-size: 16px; font-weight: 700; color: var(--ink); }
-.jr-percent { font-size: 22px; font-weight: 800; color: var(--green-text); font-variant-numeric: tabular-nums; }
+.jr-percent { font-size: 22px; font-weight: 700; color: var(--green-text); font-variant-numeric: tabular-nums; }
 
 .jr-bar {
     position: relative;
@@ -1830,7 +1830,7 @@
     height: 22px;
     border-radius: 50%;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
 }
 
 .jr-mark .icon { width: 13px; height: 13px; }
@@ -1880,7 +1880,7 @@
 .jr-ms-pct {
     flex-shrink: 0;
     width: 42px;
-    font-weight: 800;
+    font-weight: 700;
     color: var(--muted);
     font-variant-numeric: tabular-nums;
 }
@@ -1907,7 +1907,7 @@
 
 /* keep learning (instead of a quiz error) */
 
-.jr-keep-title { font-size: 16px; font-weight: 800; color: var(--ink); margin-bottom: 4px; }
+.jr-keep-title { font-size: 16px; font-weight: 700; color: var(--ink); margin-bottom: 4px; }
 
 /* assessment result */
 
@@ -2046,7 +2046,7 @@
 }
 
 .cq-chip-next { background: var(--green-tint); color: var(--green-deep); box-shadow: inset 0 0 0 1px var(--green); }
-.cq-arrow { font-size: 18px; font-weight: 800; color: var(--green-rich); }
+.cq-arrow { font-size: 18px; font-weight: 700; color: var(--green-rich); }
 .cq-why { font-size: 15px; line-height: 1.6; color: var(--ink); }
 
 .cq-lesson {

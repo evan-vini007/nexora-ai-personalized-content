@@ -4,7 +4,7 @@
    ========================================================= */
 
 .account-area { display: flex; align-items: center; gap: 8px; margin-left: auto; }
-.acc-btn { padding: 8px 16px; font-size: 14px; }
+.acc-btn { padding: 8px 16px; font-size: 14px; white-space: nowrap; }
 
 .acc-avatar {
     display: inline-flex;
@@ -15,7 +15,7 @@
     height: 34px;
     border-radius: 50%;
     font-size: 13px;
-    font-weight: 800;
+    font-weight: 700;
     letter-spacing: 0.02em;
     color: #FFFFFF;
 }
@@ -198,7 +198,7 @@
 .acc-course { display: grid; grid-template-columns: minmax(0, 1fr) 120px 44px; align-items: center; gap: 10px; font-size: 14px; }
 .acc-course a { font-weight: 600; color: var(--ink); overflow-wrap: anywhere; }
 .acc-course a:hover { color: var(--green-text); }
-.acc-pct { font-weight: 800; color: var(--green-text); text-align: right; }
+.acc-pct { font-weight: 700; color: var(--green-text); text-align: right; }
 
 .acc-results li, .acc-activity li {
     display: grid;
