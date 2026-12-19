@@ -20,7 +20,7 @@ import learning
 import paths
 import quiz
 from llm import LLMResult
-from test_phase18_learning import FactLLM
+from test_phase18_learning import JAVA_LESSON, FactLLM
 from test_phase21_learning_paths import JAVA_PATH, LESSONS, answered, by_id
 
 STUDENT = config.LOCAL_STUDENT_ID
@@ -236,14 +236,12 @@ def client(monkeypatch):
     return app_module.app.test_client()
 
 
-def test_the_route_returns_the_combined_quiz_and_its_connection(client):
+def test_the_combined_quiz_shows_its_connection(client):
+    # phase 41/42: the routes never widen a quiz with a connected lesson; the
+    # engine still can, when given a connector
     saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
-    # a combined quiz only when asked for (phase 41: never automatically)
-    reply = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                                "level": "intermediate", "widen": True})
-    assert reply.status_code == 201
-    public = reply.get_json()["quiz"]
+    public = quiz.public(make(saved, ConnectLLM()))
     assert public["combined"]["connected"]["name"] == "Methods"
     assert public["combined"]["connected"]["lesson"]          # the learner reads it first
     assert all("answer_index" not in q and "source" not in q for q in public["questions"])
@@ -252,8 +250,7 @@ def test_the_route_returns_the_combined_quiz_and_its_connection(client):
 def test_submitting_updates_both_topics_and_the_path(client):
     saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
-    made = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                               "level": "intermediate", "widen": True}).get_json()["quiz"]
+    made = make(saved, ConnectLLM())
     stored, _ = learning.get_quiz(made["id"])
     answers = {q["id"]: q["answer_index"] if stored["topic_of"][q["id"]] == "current"
                else (q["answer_index"] + 1) % 4 for q in stored["questions"]}
@@ -270,12 +267,14 @@ def test_a_failed_quiz_says_why_without_an_error(client, monkeypatch):
     def failing(*args, **kwargs):
         raise quiz.QuizError("NEXORA could verify only 4 of the questions", "unverified")
     monkeypatch.setattr(quiz, "create", failing)
-    saved = answered("Explain Java recursion.", "Recursion", lesson=NARROW)
-    body = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                               "level": "intermediate"}).get_json()
-    # phase 41: the actual reason, not a generic "keep learning", and no HTTP error
-    assert body["status"] == "too_few" and body["reason"] == "unverified"
-    assert "verify only 4" in body["message"]
+    saved = answered("Explain Java recursion.", "Recursion", lesson=JAVA_LESSON)    # enough facts to qualify
+    client.get(f"/learning/quiz/status?interaction_id={saved['interaction_id']}&level=intermediate")
+    reply = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
+                                                "level": "intermediate"})
+    # phase 42: the preparation failed with its reason; no quiz is opened, no server error
+    assert reply.status_code == 409
+    prep = reply.get_json()["prep"]
+    assert prep["state"] == "FAILED" and prep["attempts"] == 1
 
 
 # ------------------------------------------------------------

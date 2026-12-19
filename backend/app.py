@@ -35,6 +35,7 @@ from werkzeug.utils import secure_filename
 
 import cancellation
 import priority
+import quiz_prep
 import config
 import evidence
 import history
@@ -152,6 +153,8 @@ def warm_up_models():
                 print("Language model warm-up failed:", error)
 
     threading.Thread(target=run, name="model-warm-up", daemon=True).start()
+    # quiz preparations a restart interrupted are queued again (quiz_prep.py)
+    quiz_prep.resume()
 
 
 # ============================================================
@@ -346,6 +349,20 @@ def _set_background(token):
 # a learner is waiting for this (a quiz): background levels pause between calls
 quiz_priority = priority.foreground
 
+# quizzes prepared in the background: written and checked with these backends
+quiz_prep.configure(lambda: get_backend(), lambda: get_nli(), history.get)
+
+
+def prepare_quiz(body):
+    """Queues the background quiz preparation for a finished answer (quiz_prep.py); never raises."""
+    try:
+        full = history.get(body.get("interaction_id")) if body and body.get("interaction_id") else None
+        if full:
+            quiz_prep.status(full, full.get("selected_level") or (full.get("preferences") or {}).get("level")
+                             or "beginner")
+    except Exception as error:  # noqa: BLE001 - the answer is unaffected
+        print("QUIZ PREP: not queued:", error)
+
 
 def analyse_level(topic, preferences, progress=None, shared=None, check_input=True,
                   min_words=0):
@@ -404,8 +421,15 @@ def analyse_level(topic, preferences, progress=None, shared=None, check_input=Tr
     return generated_content, reliability_result
 
 
-def process_generation(topic, preferences, progress=None, levels=None,
-                       level_progress=None, on_variant=None):
+def process_generation(*args, **kwargs):
+    """_process_generation, while counted as a lesson being written: quiz
+    preparation (quiz_prep.py) waits for it at the local model."""
+    with priority.lesson():
+        return _process_generation(*args, **kwargs)
+
+
+def _process_generation(topic, preferences, progress=None, levels=None,
+                        level_progress=None, on_variant=None):
     """
     question -> understanding -> evidence, then for each learning level
     (the preferred one first): answer -> claims -> verification
@@ -688,12 +712,14 @@ def generate():
             preferences
         )
 
-        return jsonify(save_interaction({
+        body = save_interaction({
             "status": "success",
             "topic": topic,
             "preferences": preferences,
             **result
-        }))
+        })
+        prepare_quiz(body)
+        return jsonify(body)
 
     except RequestError as e:
 
@@ -742,13 +768,15 @@ def adapt():
             preferences
         )
 
-        return jsonify(save_interaction({
+        body = save_interaction({
             "status": "success",
             "topic": topic,
             "adaptation": adaptation,
             "preferences": preferences,
             **result
-        }))
+        })
+        prepare_quiz(body)
+        return jsonify(body)
 
     except RequestError as e:
 
@@ -863,6 +891,7 @@ def generate_stream():
                 events.put(("cancelled", {"interaction": saved["body"]}))
             else:
                 events.put(("result", saved["body"]))
+                prepare_quiz(saved["body"])
         except cancellation.GenerationCancelled:
             # stopped before any level finished: nothing was saved
             events.put(("cancelled", {"interaction": None}))
@@ -955,16 +984,17 @@ def history_clear():
 # ============================================================
 #   GET    /learning                      profile, knowledge map, recommendations
 #   DELETE /learning                      reset learning data; {"confirm": true}
-#   POST   /learning/quiz                 {interaction_id, level, new?} -> a quiz
-#                                         (the unfinished one for that answer unless new)
+#   POST   /learning/quiz                 {interaction_id, level, new?} -> the unfinished
+#                                         quiz on that answer (unless new), else the quiz
+#                                         prepared in the background (quiz_prep.py); 409
+#                                         with its state when none is ready (never written here)
+#   GET    /learning/quiz/status?interaction_id=&level=   the preparation state
 #   GET    /learning/quiz/latest?interaction_id=&level=
 #   GET    /learning/quiz/<id>            the quiz (and its result once submitted)
 #   POST   /learning/quiz/<id>/submit     {answers: {question id: option index}}
 #
 # The answer key stays on the server until the quiz is submitted.
 
-_quiz_writing = set()
-_quiz_writing_lock = threading.Lock()
 
 
 def _quiz_payload(found, result):
@@ -1022,37 +1052,37 @@ def learning_quiz_create():
             if existing is not None and result is None:
                 return jsonify(_quiz_payload(existing, None))
 
-    key = (interaction_id, level)
-    with _quiz_writing_lock:
-        if key in _quiz_writing:
-            return error_response("A quiz on this answer is already being written.", 409)
-        _quiz_writing.add(key)
-    try:
-        llm_new_request()
-        backend = get_backend()
-        # A quiz is made from this answer (all its ready levels), never by
-        # first learning another topic; a combined quiz with the connected
-        # topic only when asked for ("widen": true).
-        connector = (topic_connect.make_connector(interaction, level, identity.current(), backend)
-                     if data.get("widen") is True else None)
-        with quiz_priority():
-            made = quiz_engine.create(interaction, level, backend, get_nli(), connect=connector)
+    # A quiz is never written here: it was prepared in the background
+    # (quiz_prep.py) and is handed over when ready; otherwise the state.
+    made = quiz_prep.claim(interaction, level)
+    if made is not None:
         return jsonify(_quiz_payload(made, None)), 201
-    except quiz_engine.QuizError as e:
-        if e.kind == "unavailable":
-            return error_response(str(e), 422)
-        # the actual reason (too few facts, too few checked questions), and
-        # the learning path as a place to go on from
-        print("QUIZ: no quiz:", str(e))
-        return jsonify({"status": "too_few", "message": str(e), "reason": e.kind,
-                        "path": _path_of_interaction(interaction_id)})
-    except Exception as e:  # noqa: BLE001 - the answer itself is unaffected
-        print("QUIZ ERROR:", str(e))
-        return error_response(client_message(e, "making the quiz"), 500)
-    finally:
-        with _quiz_writing_lock:
-            _quiz_writing.discard(key)
+    prep = quiz_prep.status(interaction, level)
+    return jsonify({"status": "not_ready", "prep": prep,
+                    "message": PREP_MESSAGES.get(prep["state"], "The quiz is not ready yet.")}), 409
 
+
+PREP_MESSAGES = {
+    quiz_prep.NOT_ELIGIBLE: "This answer states fewer than five distinct facts, so it has no quiz.",
+    quiz_prep.QUEUED: "The quiz on this answer is being prepared.",
+    quiz_prep.PREPARING: "The quiz on this answer is being prepared.",
+    quiz_prep.STALE: "The answer changed; its quiz is being prepared again.",
+    quiz_prep.FAILED: "The quiz on this answer could not be prepared yet.",
+}
+
+
+@app.route("/learning/quiz/status", methods=["GET"])
+def learning_quiz_status():
+    """Whether a checked quiz is ready for this answer and level; queues one when it qualifies."""
+
+    interaction_id = request.args.get("interaction_id", "")
+    level = request.args.get("level", "")
+    if not interaction_id or level not in multilevel.LEVELS:
+        return error_response("interaction_id and level are required.", 400)
+    interaction = history.get(interaction_id)
+    if interaction is None:
+        return error_response("This answer is no longer in your history.", 404)
+    return jsonify({"status": "success", "prep": quiz_prep.status(interaction, level)})
 
 @app.route("/learning/quiz/weak", methods=["POST"])
 def learning_quiz_weak():

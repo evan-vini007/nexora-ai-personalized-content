@@ -1,0 +1,167 @@
+[
+  {
+    "question": "What is a lambda function in Python?",
+    "interaction_id": "41c2c71e623e41d2b07deb529e906456",
+    "first_level_s": 46.9,
+    "all_levels_s": 186.2,
+    "levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "states": [
+      {
+        "state": "PREPARING",
+        "after_answer_s": 0.2,
+        "facts": 34,
+        "attempts": 0
+      },
+      {
+        "state": "FAILED",
+        "after_answer_s": 403.0,
+        "facts": 34,
+        "attempts": 1
+      },
+      {
+        "state": "QUEUED",
+        "after_answer_s": 432.0,
+        "facts": 34,
+        "attempts": 1
+      },
+      {
+        "state": "PREPARING",
+        "after_answer_s": 575.1,
+        "facts": 34,
+        "attempts": 1
+      },
+      {
+        "state": "READY",
+        "after_answer_s": 653.9,
+        "facts": 34,
+        "attempts": 1
+      }
+    ],
+    "final_state": "READY",
+    "ready_after_answer_s": 653.9,
+    "preparing_s": 78.8,
+    "open_ms": 103,
+    "open_http": 201,
+    "questions": 5,
+    "material_levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "model_calls": null,
+    "facts_found": null,
+    "seconds": null
+  },
+  {
+    "question": "What is recursion in Java?",
+    "interaction_id": "7612063802954189bba7c3af15e2bc59",
+    "first_level_s": 56.3,
+    "all_levels_s": 170.9,
+    "levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "states": [
+      {
+        "state": "QUEUED",
+        "after_answer_s": 0.2,
+        "facts": 54,
+        "attempts": 0
+      },
+      {
+        "state": "PREPARING",
+        "after_answer_s": 226.8,
+        "facts": 54,
+        "attempts": 0
+      },
+      {
+        "state": "READY",
+        "after_answer_s": 325.9,
+        "facts": 54,
+        "attempts": 0
+      }
+    ],
+    "final_state": "READY",
+    "ready_after_answer_s": 325.9,
+    "preparing_s": 99.1,
+    "open_ms": 348,
+    "open_http": 201,
+    "questions": 7,
+    "material_levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "model_calls": null,
+    "facts_found": null,
+    "seconds": null
+  },
+  {
+    "question": "What is photosynthesis?",
+    "interaction_id": "209831eebdfb42b39ee62615c2672599",
+    "first_level_s": 65.1,
+    "all_levels_s": 219.6,
+    "levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "states": [
+      {
+        "state": "QUEUED",
+        "after_answer_s": 0.1,
+        "facts": 55,
+        "attempts": 0
+      },
+      {
+        "state": "PREPARING",
+        "after_answer_s": 101.7,
+        "facts": 55,
+        "attempts": 0
+      },
+      {
+        "state": "FAILED",
+        "after_answer_s": 174.2,
+        "facts": 55,
+        "attempts": 1
+      },
+      {
+        "state": "QUEUED",
+        "after_answer_s": 203.6,
+        "facts": 55,
+        "attempts": 1
+      },
+      {
+        "state": "PREPARING",
+        "after_answer_s": 252.9,
+        "facts": 55,
+        "attempts": 1
+      },
+      {
+        "state": "READY",
+        "after_answer_s": 300.7,
+        "facts": 55,
+        "attempts": 1
+      }
+    ],
+    "final_state": "READY",
+    "ready_after_answer_s": 300.7,
+    "preparing_s": 47.8,
+    "open_ms": 154,
+    "open_http": 201,
+    "questions": 5,
+    "material_levels": [
+      "beginner",
+      "intermediate",
+      "advanced"
+    ],
+    "model_calls": null,
+    "facts_found": null,
+    "seconds": null
+  }
+]

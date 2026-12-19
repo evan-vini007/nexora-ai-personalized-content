@@ -1,8 +1,9 @@
 """Adaptive quizzes: made from the answer itself (all its ready levels),
-sized to what it says (a short quiz of 3-4 questions rather than none),
-never by first learning another topic; a waiting quiz goes before an
-answer's background levels at the local model; a quiz on the learner's
-weak points.
+never fewer than five distinct facts (phase 42 restored the minimum after
+phase 41 allowed 3-4), never by first learning another topic; a waiting
+quiz goes before an answer's background levels at the local model; a quiz
+on the learner's weak points. The routes (quizzes prepared in advance) are
+tested in tests/test_phase42_quiz_prep.py.
 """
 
 import json
@@ -48,7 +49,7 @@ def answer_with_levels(beginner=BEGINNER, intermediate=INTERMEDIATE, advanced=No
 # SIZE AND MATERIAL
 # ------------------------------------------------------------
 
-@pytest.mark.parametrize("facts, size", [(0, 0), (2, 0), (3, 3), (4, 4), (5, 5), (8, 5), (9, 6), (20, 8)])
+@pytest.mark.parametrize("facts, size", [(0, 0), (2, 0), (3, 0), (4, 0), (5, 5), (8, 5), (9, 6), (20, 8)])
 def test_the_quiz_size_follows_the_facts(facts, size):
     assert quiz.quiz_size(facts) == size
 
@@ -74,10 +75,10 @@ def test_a_small_level_is_quizzed_with_its_answers_other_levels():
     assert all(s in BEGINNER or s in INTERMEDIATE for s in sources)
 
 
-def test_a_small_topic_gets_a_short_quiz_rather_than_none():
-    saved = answer_with_levels(intermediate=None)
-    made = quiz.create(saved, "beginner", FactLLM(), rng=random.Random(1))
-    assert len(made["questions"]) == 3 and made["short"] is True
+def test_fewer_than_five_facts_never_make_a_quiz():
+    saved = answer_with_levels(intermediate=None)              # 3 distinct facts
+    with pytest.raises(quiz.QuizError, match=r"only 3 distinct facts across its 1 level; a quiz needs at least 5"):
+        quiz.create(saved, "beginner", FactLLM())
 
 
 def test_a_quiz_below_the_minimum_gets_its_replacement_round_late(monkeypatch):
@@ -85,56 +86,8 @@ def test_a_quiz_below_the_minimum_gets_its_replacement_round_late(monkeypatch):
     from test_phase18_learning import _three_options
     monkeypatch.setattr(quiz, "REPLACE_WITHIN_S", 0)          # the usual time for it is over
     llm = FactLLM(broken={(0, 1): _three_options, (0, 2): _three_options})
-    saved = answer_with_levels(intermediate=None)
-    made = quiz.create(saved, "beginner", llm, rng=random.Random(1))
-    assert len(llm.writes) == 2 and len(made["questions"]) == 3
-
-
-def test_too_little_to_ask_about_says_why():
-    two = ("Recursion is when a method calls itself to solve a smaller problem. " * 3
-           + "Every recursive method needs a base case that stops the calls. " * 3)
-    saved = answer_with_levels(beginner=two, intermediate=None)
-    with pytest.raises(quiz.QuizError, match=r"only 2 distinct facts across its 1 level; a quiz needs at least 3"):
-        quiz.create(saved, "beginner", FactLLM())
-
-
-# ------------------------------------------------------------
-# THE ROUTE: NO CONNECTED TOPIC UNLESS ASKED, THE REAL REASON
-# ------------------------------------------------------------
-
-@pytest.fixture()
-def client(monkeypatch):
-    monkeypatch.setattr(app_module, "get_backend", lambda: FactLLM())
-    monkeypatch.setattr(app_module, "get_nli", lambda: None)
-    return app_module.app.test_client()
-
-
-def test_a_quiz_never_starts_by_learning_another_topic(client, monkeypatch):
-    def no_connector(*args, **kwargs):
-        raise AssertionError("the connected topic was used")
-    monkeypatch.setattr(app_module.topic_connect, "make_connector", no_connector)
-    saved = answer_with_levels(intermediate=None)
-    reply = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"], "level": "beginner"})
-    assert reply.status_code == 201 and len(reply.get_json()["quiz"]["questions"]) == 3
-
-
-def test_a_combined_quiz_only_when_asked(client, monkeypatch):
-    used = []
-    monkeypatch.setattr(app_module.topic_connect, "make_connector",
-                        lambda *a, **k: used.append(True) or (lambda need, exclude=(): None))
-    saved = answer_with_levels(intermediate=None)
-    client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"], "level": "beginner",
-                                        "widen": True, "new": True})
-    assert used == [True]
-
-
-def test_no_quiz_gives_the_actual_reason(client):
-    two = ("Recursion is when a method calls itself to solve a smaller problem. " * 3
-           + "Every recursive method needs a base case that stops the calls. " * 3)
-    saved = answer_with_levels(beginner=two, intermediate=None)
-    body = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                               "level": "beginner"}).get_json()
-    assert body["status"] == "too_few" and body["reason"] == "too_few" and "only 2 distinct facts" in body["message"]
+    made = quiz.create(answer_with_levels(), "beginner", llm, rng=random.Random(1))
+    assert len(llm.writes) == 2 and len(made["questions"]) == 5
 
 
 # ------------------------------------------------------------
@@ -194,6 +147,12 @@ def test_background_work_is_never_starved_or_stuck_when_stopped(monkeypatch):
 # ------------------------------------------------------------
 # WEAK POINTS
 # ------------------------------------------------------------
+
+@pytest.fixture()
+def client(monkeypatch):
+    monkeypatch.setattr(app_module, "get_backend", lambda: FactLLM())
+    monkeypatch.setattr(app_module, "get_nli", lambda: None)
+    return app_module.app.test_client()
 
 def graded(saved, wrong):
     """A graded quiz on the answer with its first `wrong` questions answered wrongly; their sources."""

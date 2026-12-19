@@ -22,6 +22,7 @@ import knowledge_graph as kg
 import learner_store as store
 import learning
 import progress
+from conftest import claim_quiz
 import quiz
 from test_phase18_learning import FactLLM
 
@@ -313,7 +314,7 @@ def test_a_lesson_quiz_is_evidence_on_its_lesson(client, monkeypatch):
     model = FactLLM()
     monkeypatch.setattr(app_module, "get_backend", lambda: model)
     monkeypatch.setattr(app_module, "get_nli", lambda: None)
-    made = client.post("/learning/quiz", json={"interaction_id": iid, "level": "intermediate"}).get_json()
+    made = claim_quiz(client, iid, "intermediate").get_json()
     found, _ = learning.get_quiz(made["quiz"]["id"])
     answers = {q["id"]: q["answer_index"] for q in found["questions"]}
     client.post(f"/learning/quiz/{found['id']}/submit", json={"answers": answers})

@@ -156,6 +156,8 @@ const NexoraLearning = (() => {
        ===================================================== */
 
     const quiz = {
+        prep: null,          // the background preparation of the next quiz (quiz_prep.py)
+        prepTimer: null,
         context: null,       // "interactionId:level" being shown
         interaction: null,   // { id, level, topic }
         mode: "hidden",      // hidden | idle | loading | taking | submitting | result | error
@@ -236,10 +238,12 @@ const NexoraLearning = (() => {
             context,
             interaction: { id: full.interaction_id, level, topic: full.topic || "" },
             data: null, answers: {}, index: 0, result: null, error: null,
-            topicState: null, lastResult: null, controller: null, keep: null
+            topicState: null, lastResult: null, controller: null, keep: null, prep: null
         });
+        clearTimeout(quiz.prepTimer);
         setMode("idle");
         restore(context);
+        refreshPrep(context);
 
     }
 
@@ -310,8 +314,49 @@ const NexoraLearning = (() => {
         if (quiz.controller) {
             quiz.controller.abort();
         }
+        clearTimeout(quiz.prepTimer);
         quiz.context = null;
         setMode("hidden");
+    }
+
+    // Whether a checked quiz is ready for this answer (prepared in the
+    // background, quiz_prep.py). Read quietly, again every few seconds while
+    // it is being prepared: no timer, no spinner; the button just appears.
+    const PREP_POLL_MS = 4000;
+
+    async function refreshPrep(context) {
+        clearTimeout(quiz.prepTimer);
+        if (!quiz.interaction || quiz.assessment) {
+            return;
+        }
+        const { id, level } = quiz.interaction;
+        let prep = null;
+        try {
+            const body = await api(`/learning/quiz/status?interaction_id=${encodeURIComponent(id)}` +
+                                   `&level=${encodeURIComponent(level)}`);
+            prep = body.prep;
+        }
+        catch (error) {
+            prep = null;          // unknown: no button; asked again below
+        }
+        if (quiz.context !== context) {
+            return;
+        }
+        const wasReady = quiz.prep && quiz.prep.state === "READY";
+        quiz.prep = prep;
+        const ready = prep && prep.state === "READY";
+        if (ready !== wasReady && (quiz.mode === "idle" || quiz.mode === "result")) {
+            renderQuiz();
+        }
+        const waiting = !prep || ["QUEUED", "PREPARING", "STALE"].includes(prep.state) ||
+            (prep.state === "FAILED" && prep.retrying);
+        if (waiting) {
+            quiz.prepTimer = setTimeout(() => refreshPrep(context), PREP_POLL_MS);
+        }
+    }
+
+    function quizReady() {
+        return Boolean(quiz.prep && quiz.prep.state === "READY");
     }
 
     // An unfinished quiz on this answer (refresh, reopened from history)
@@ -382,6 +427,13 @@ const NexoraLearning = (() => {
                 setMode("idle");
                 return;
             }
+            if (error.status === 409 && error.body && error.body.prep) {
+                // not ready after all (the answer changed meanwhile): wait for it again
+                quiz.prep = error.body.prep;
+                setMode("idle");
+                refreshPrep(context);
+                return;
+            }
             quiz.error = error.message || "The quiz could not be made.";
             setMode("error");
         }
@@ -444,6 +496,7 @@ const NexoraLearning = (() => {
             }
             quiz.result = body.result;
             setMode("result");
+            refreshPrep(context);        // the next quiz on this answer is being prepared
             if (typeof NexoraJourney !== "undefined") {
                 NexoraJourney.pathUpdated(body.result.path);
             }
@@ -499,6 +552,10 @@ const NexoraLearning = (() => {
 
         if (quiz.mode === "idle") {
             const last = quiz.lastResult;
+            if (!last && !quizReady()) {
+                box.hidden = true;        // no quiz ready yet: nothing to show, nothing to wait for
+                return;
+            }
             body.innerHTML = `
                 <p class="quiz-lead">
                     5 to 8 multiple-choice questions on different points of this ${esc(levelText)} answer
@@ -512,12 +569,13 @@ const NexoraLearning = (() => {
                         ${last.state_after ? `· topic now ${stateBadge(last.state_after)}` : ""}</span>
                     <button type="button" class="btn-small" data-quiz="review">Review it</button>
                 </div>` : ""}
+                ${quizReady() ? `
                 <div class="quiz-actions">
                     <button type="button" class="btn-primary" data-quiz="start">
                         <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
                         ${last ? "Take a new quiz" : "Test your understanding"}
                     </button>
-                </div>`;
+                </div>` : ""}`;
             return;
         }
 
@@ -547,23 +605,9 @@ const NexoraLearning = (() => {
         }
 
         if (quiz.mode === "loading") {
-            body.innerHTML = `
-                <div class="quiz-loading" role="status">
-                    <span class="quiz-spinner" aria-hidden="true"></span>
-                    <div>
-                        <p class="quiz-loading-title">Writing and checking your quiz <span class="quiz-elapsed">0:00</span></p>
-                        <p class="quiz-loading-note">
-                            The local model writes questions from this answer. Each answer key must be supported by
-                            the answer (checked by the verification model) and confirmed by a second, blind answer
-                            before you see it. When an answer is focused on one idea, NEXORA connects it with the
-                            next topic of your learning path so the quiz covers enough. Usually one to two minutes.
-                        </p>
-                    </div>
-                </div>
-                <div class="quiz-actions">
-                    <button type="button" class="btn-secondary" data-quiz="cancel">Cancel</button>
-                </div>`;
-            updateElapsed();
+            // the quiz was prepared and checked in advance (quiz_prep.py):
+            // opening only reads it, so no timer and no estimate
+            body.innerHTML = `<p class="quiz-lead" role="status">Opening your quiz…</p>`;
             return;
         }
 
@@ -884,7 +928,7 @@ const NexoraLearning = (() => {
                 </details>
 
                 <div class="quiz-actions">
-                    <button type="button" class="btn-primary" data-quiz="new">New quiz on this answer</button>
+                    ${quizReady() ? `<button type="button" class="btn-primary" data-quiz="new">New quiz on this answer</button>` : ""}
                     <button type="button" class="btn-secondary" data-quiz="back">${cardHome.lesson ? "Back to the lesson" : "Back to the answer"}</button>
                     <a class="btn-secondary" href="#/learning">Open my learning profile</a>
                 </div>

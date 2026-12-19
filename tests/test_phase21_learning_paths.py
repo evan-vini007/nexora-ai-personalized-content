@@ -17,6 +17,7 @@ import learner_store as store
 import learning
 import paths
 import quiz
+from conftest import claim_quiz
 from llm import LLMResult
 from test_phase18_learning import FactLLM
 
@@ -384,22 +385,21 @@ def test_c_a_narrow_answer_suggests_the_next_topic_instead_of_an_error(client):
     saved = answered("Explain Java recursion.", "Recursion",
                      lesson="Recursion is a method calling itself. A base case stops it.")
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
-    reply = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                                "level": "intermediate"})
-    assert reply.status_code == 200
+    # phase 42: too few facts never qualify, so no quiz is prepared or opened
+    reply = claim_quiz(client, saved["interaction_id"], "intermediate")
+    assert reply.status_code == 409
     body = reply.get_json()
-    # phase 41: the reason it is too small, with the path still offered
-    assert body["status"] == "too_few" and "too short" in body["message"]
-    assert body["path"]["recommendation"]["topic"] == "Methods"
-    assert body["path"]["recommendation"]["reason"]
+    assert body["prep"]["state"] == "NOT_ELIGIBLE" and "fewer than five" in body["message"]
+    # the path still recommends what comes next
+    view = client.post("/learning/path", json={"interaction_id": saved["interaction_id"]}).get_json()["path"]
+    assert view["recommendation"]["topic"] == "Methods" and view["recommendation"]["reason"]
 
 
 def test_an_answer_quiz_is_evidence_on_its_path_topic(client):
     saved = answered("Explain Java loops.", "Loops", lesson=LESSONS["Loops"] + " " + LESSONS[
         "Conditional Statements"])
     client.post("/learning/path", json={"interaction_id": saved["interaction_id"]})
-    made = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                               "level": "intermediate"}).get_json()
+    made = claim_quiz(client, saved["interaction_id"], "intermediate").get_json()
     stored, _ = learning.get_quiz(made["quiz"]["id"])
     answers = {q["id"]: (q["answer_index"] + 1) % 4 for q in stored["questions"]}     # all wrong
     result = client.post(f"/learning/quiz/{stored['id']}/submit", json={"answers": answers}).get_json()

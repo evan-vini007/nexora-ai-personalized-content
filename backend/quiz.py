@@ -50,7 +50,7 @@ from understanding import STATEMENT_VERB
 
 MIN_QUESTIONS = 5
 MAX_QUESTIONS = 8
-SHORT_MIN = 3        # a short quiz: a small topic is quizzed on what it says (quiz_size)
+SHORT_MIN = 3        # the weak-points quiz only (create_weak); an answer quiz needs MIN_QUESTIONS
 OPTIONS = 4
 
 # A quiz should be ready in about 90 s. Questions 6-8 are asked for only
@@ -64,7 +64,7 @@ TIME_BUDGET_S = 35
 # replacements and made quizzes fail.)
 REPLACE_WITHIN_S = 50
 REPLACEMENT_MARGIN = 2      # extra questions in the one replacement call (see create)
-RESCUE_WITHIN_S = 100       # the replacement round still runs this late when a quiz is below SHORT_MIN
+RESCUE_WITHIN_S = 100       # the replacement round still runs this late when a quiz is below MIN_QUESTIONS
 
 DIFFICULTIES = ("basic", "intermediate", "advanced")
 
@@ -99,9 +99,10 @@ class QuizError(RuntimeError):
     suggests learning the next topic instead of showing an error).
     """
 
-    def __init__(self, message, kind="failed"):
+    def __init__(self, message, kind="failed", facts=()):
         super().__init__(message)
         self.kind = kind
+        self.facts = list(facts)        # the facts whose questions failed (a retry asks others first)
 
 
 def _text(value, limit):
@@ -253,14 +254,11 @@ def quiz_size(target_count):
     """
     5 questions; 6, 7 or 8 only when the answer has that many distinct
     facts and still a few spare ones for replacing a failed question.
-    With 3 or 4 facts, a short quiz of that many questions (a small topic
-    is quizzed on what it says rather than refused); fewer: no quiz.
+    Fewer than 5 distinct facts: no quiz (never fewer than five).
     """
 
-    if target_count < SHORT_MIN:
-        return 0
     if target_count < MIN_QUESTIONS:
-        return target_count
+        return 0
     return max(MIN_QUESTIONS, min(MAX_QUESTIONS, target_count - 3))
 
 
@@ -301,6 +299,19 @@ def _spread(items, count):
         return [items[0]]
     step = (len(items) - 1) / (count - 1)
     return [items[int(i * step + 0.5)] for i in range(count)]
+
+
+def least_like(candidates, asked, count):
+    """
+    `count` of the candidate facts, those sharing the fewest content words
+    with the facts already asked first; kept in the answer's order.
+    """
+
+    if count >= len(candidates):
+        return list(candidates)
+    score = {t: max((_overlap(t, a) for a in asked), default=0.0) for t in candidates}
+    picked = set(sorted(candidates, key=lambda t: (score[t], candidates.index(t)))[:count])
+    return [t for t in candidates if t in picked]
 
 
 def choose_targets(targets, size, used=()):
@@ -1069,6 +1080,7 @@ class _Run:
         self.topic_key = learning.topic_key(topic)
         self.lesson_words = _words(lesson)
         self.accepted, self.dropped = [], []
+        self.failed_facts = []          # the facts of the questions that failed a check
         self.calls, self.latency, self.model = 0, 0, None
         self.suggestions, self.nli_used = [], False
 
@@ -1125,6 +1137,7 @@ class _Run:
                         failed.append(next(s for s in slots if s["target"] == question["source"]))
                     else:
                         self.accepted.append(_shuffle(question, self.rng))
+        self.failed_facts += [slot["target"] for slot in failed if slot["target"] not in self.failed_facts]
         return failed
 
 
@@ -1159,7 +1172,8 @@ def _unavailable(llm):
     return QuizError("Quizzes are written by the local model. " + unavailable_message(state), "unavailable")
 
 
-def create(interaction, level, llm, nli=None, rng=None, connect=None):
+def create(interaction, level, llm, nli=None, rng=None, connect=None, save=True, avoid_facts=(),
+           waiting=True):
     """
     Writes, checks and stores a quiz on one answer. Raises QuizError
     (kind "unavailable": the local model is not running; otherwise the
@@ -1196,7 +1210,7 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
         if not quiz_size(len(targets)):
             raise QuizError(f"This answer states only {len(targets)} distinct facts across its "
                             f"{len(parts)} level{'s' if len(parts) != 1 else ''}; a quiz needs at least "
-                            f"{SHORT_MIN} different things to ask about.", "too_few")
+                            f"{MIN_QUESTIONS} different things to ask about.", "too_few")
     if llm is None or not llm.is_available():
         raise _unavailable(llm)
 
@@ -1221,16 +1235,27 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
 
     size = quiz_size(len(targets))
     # the level the learner read first; the other levels only fill in
-    chosen, spares = choose_material_targets(targets, own_targets, min(MIN_QUESTIONS, size),
-                                             [q.get("source") or "" for q in recent])
+    # avoid_facts: the facts whose questions failed in an earlier attempt at
+    # this quiz (quiz_prep.py retries) are asked last, so a retry differs
+    # (even from the level read first, which otherwise always goes in)
+    avoided = set(avoid_facts)
+    chosen, spares = choose_material_targets(targets, [t for t in own_targets if t not in avoided],
+                                             min(MIN_QUESTIONS, size),
+                                             [q.get("source") or "" for q in recent] + list(avoid_facts))
     run = _Run(topic, lesson, level, llm, nli, recent, rng or random.Random())
 
     failed = run.round(make_slots(chosen, difficulties, kind_start=turn))
+    # waiting=False: prepared in the background (quiz_prep.py), nobody waits,
+    # and the clock also runs while its calls pause for a lesson being
+    # written (priority.py): the time limits, which bound a learner's wait,
+    # do not apply (measured: every first round there ended past 100 s, so
+    # the replacement round never ran). The checks and rounds are the same.
     elapsed = time.monotonic() - started
     # below a short quiz, the replacement round runs later too: measured on a
     # real photosynthesis answer, 2 questions were kept and the round was
     # skipped at 50 s, so no quiz at all (RESCUE_WITHIN_S)
-    if failed and (elapsed < REPLACE_WITHIN_S or (len(run.accepted) < SHORT_MIN and elapsed < RESCUE_WITHIN_S)):
+    if failed and (not waiting or elapsed < REPLACE_WITHIN_S
+                   or (len(run.accepted) < MIN_QUESTIONS and elapsed < RESCUE_WITHIN_S)):
         # One new attempt per invalid question, all in one call: on an
         # unused fact while there are any, then on the failed question's
         # own fact (the fact was fine to ask about; that question was not).
@@ -1239,21 +1264,26 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
         # call: with about 1 in 4 real questions failing a check, one
         # attempt each left quizzes at 4 of 5 (measured with qwen2.5:3b).
         count = len(failed) + REPLACEMENT_MARGIN
-        replacements, spares = spares[:count], spares[count:]
+        # the spare facts least like those already asked: in a beginner answer
+        # the next sentences often restate them, and a restated fact gives the
+        # same question, dropped as a repeat (measured with qwen2.5:3b: three
+        # attempts in a row lost the same 3 replacement questions this way)
+        asked = [q["source"] for q in run.accepted] + [slot["target"] for slot in failed]
+        replacements = least_like(spares, asked, count)
+        spares = [t for t in spares if t not in replacements]
         replacements += [slot["target"] for slot in failed[len(replacements):]]
         run.round(make_slots(replacements, difficulties, start=MIN_QUESTIONS, kind_start=turn))
 
     extra = size - MIN_QUESTIONS
     if len(run.accepted) >= MIN_QUESTIONS and extra > 0 and spares \
-            and time.monotonic() - started < TIME_BUDGET_S:
+            and (not waiting or time.monotonic() - started < TIME_BUDGET_S):
         run.round(make_slots(_spread(spares, extra), difficulties, start=MIN_QUESTIONS,
                              kind_start=turn))
 
     # no more than the answer's distinct facts allow (the margin is insurance)
     questions = run.accepted[:size]
-    # a short quiz (3-4 checked questions) rather than none; with an explicit
-    # connected topic (connect) the combined quiz aims at the full size
-    if len(questions) < (MIN_QUESTIONS if connect is not None else SHORT_MIN):
+    # never fewer than five checked questions
+    if len(questions) < MIN_QUESTIONS:
         print(f"QUIZ: {len(questions)} questions accepted; dropped: {run.dropped}")
         if connect is not None and time.monotonic() - started < EXPAND_WITHIN_S:
             # widen with the connected topic; the questions kept so far stay
@@ -1265,10 +1295,11 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
             raise QuizError(
                 f"This answer explains only a few distinct points: most questions written about it "
                 f"asked the same thing, so a quiz could not be made ({len(questions)} distinct "
-                f"questions; at least {SHORT_MIN} are needed).", "too_few")
+                f"questions; at least {MIN_QUESTIONS} are needed).", "too_few", run.failed_facts)
         raise QuizError(
             f"NEXORA could verify only {len(questions)} of the questions the local model wrote "
-            f"for this answer (a quiz needs at least {SHORT_MIN}). Try again for a new set.", "unverified")
+            f"for this answer (a quiz needs at least {MIN_QUESTIONS}). Try again for a new set.", "unverified",
+            run.failed_facts)
 
     # in the order of the answer
     order = {target: i for i, target in enumerate(targets)}
@@ -1277,7 +1308,7 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None):
         question["id"] = f"q{number + 1}"
         question["concept"] = _concept_name(question, topic)
     return _save(context, questions, run, size, {"material_levels": material_levels,
-                                                  "short": len(questions) < MIN_QUESTIONS})
+                                                  "short": False}, save=save)
 
 
 WEAK_QUIZZES = 12        # graded quizzes on the topic looked through for missed facts
@@ -1370,7 +1401,7 @@ def create_weak(topic_key, llm, nli=None, rng=None, load=None):
                                                   "short": len(questions) < MIN_QUESTIONS})
 
 
-def _save(context, questions, run, planned, extra=None):
+def _save(context, questions, run, planned, extra=None, save=True):
     interaction = context["interaction"]
     quiz = {
         "id": uuid.uuid4().hex,
@@ -1396,7 +1427,8 @@ def _save(context, questions, run, planned, extra=None):
         },
         **(extra or {}),
     }
-    learning.save_quiz(quiz)
+    if save:
+        learning.save_quiz(quiz)
     return quiz
 
 

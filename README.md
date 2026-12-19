@@ -765,28 +765,50 @@ answer is reopened.
 
 ## Learning loop: profile, quizzes, knowledge map
 
-Under every answer, **Test your understanding** writes a multiple-choice
+Under every answer, **Test your understanding** opens a multiple-choice
 quiz on that answer (`quiz.py`): 5 to 8 questions, 4 options each, one
-correct; a short quiz of 3-4 questions when the answer states only that
-many distinct facts. It starts only when the learner asks for it; the
-answer and its checks never wait for it.
+correct. Never fewer than five: an answer whose ready levels state fewer
+than five distinct facts has no quiz.
 
+* **Prepared in advance** (`backend/quiz_prep.py`): as soon as an answer
+  qualifies, its quiz is written and checked in the background (every
+  check kept: validation, repeats, the NLI key check, the blind
+  re-answer) and stored. The button appears only when a checked quiz is
+  `READY`; opening it reads it from storage (no model call on the
+  request), and the next quiz on the answer is prepared at once. No
+  timer and no spinner: until then the card is simply not shown.
+* **States**, per learner, answer and level, enforced on the server
+  (`GET /learning/quiz/status`): `NOT_ELIGIBLE` (fewer than five facts),
+  `QUEUED`, `PREPARING`, `READY`, `FAILED` (retried after 30 s, at most 3
+  attempts per content version; each retry asks first about other facts
+  than the ones whose questions failed), `STALE` (the answer's material
+  changed: the old quiz is never served, a new one is prepared).
+* **Content versions**: a quiz is stored with a hash of its material; a
+  finished job writes only if the record still has that hash and is still
+  its job (compare-and-set), so an older job never overwrites a newer
+  quiz. One job per answer and level at a time (no duplicates). Records
+  survive refreshes and restarts; interrupted jobs are queued again at
+  start-up.
+* **Lessons first** (`backend/priority.py`): preparation is the lowest
+  priority at the local model. A job starts only when no answer or lesson
+  is being written and no learner is waiting, and its model calls pause
+  while one is; so it never delays a lesson.
 * **Material**: the level the learner read first, then the answer's other
-  levels that are ready (the same question, already written and verified),
-  so a small beginner answer is quizzed on its own topic instead of being
-  refused. Questions and their checks use only this material.
-* **Never by learning another topic first**: the connected-topic quiz
-  (below) runs only when asked for (`"widen": true`). When no quiz can be
-  made, the card says why (too few distinct facts, or too few questions
-  passed the checks) and offers *Try again*; the learning path stays below
-  as a place to go on, not a requirement.
-* **Priority**: a quiz goes before the answer's background levels at the
-  local model (`backend/priority.py`): they pause between calls while the
-  quiz is written and go on afterwards. Measured with qwen2.5:3b, a quiz
-  asked for as soon as the first level appeared: 42-61 s for 4-5 questions,
-  before 75-115 s, and the photosynthesis answer that ended in *Keep
-  learning* after 84 s now gets a 4-question quiz in 61 s
-  (`tools/check_quiz_timing.py`, `evaluation/quiz_timing-*.json`).
+  levels that are ready (the same question, already written and
+  verified). Questions and their checks use only this material; no
+  connected-topic lesson is written to reach five facts.
+* **Measured** with qwen2.5:3b (`tools/check_quiz_prep_timing.py`,
+  `evaluation/quiz_prep_timing-run*.json`; three questions asked back to
+  back, each as soon as the previous answer was complete). Opening a
+  ready quiz: 103-552 ms over 6 quizzes (HTTP, the stored quiz). Final
+  version (run 3): all 3 quizzes READY, 5-7 questions, 48-99 s of
+  preparation each, ready 301-654 s after their answer was complete,
+  because they waited for the next answers to be written and one in two
+  first attempts failed the checks and was retried. Not instant after an
+  answer: the button appears when the quiz is ready. Before the two fixes
+  of this round, runs 1 and 2 ended with 1 and 2 of 3 quizzes ready (the
+  replacement round never ran in the background, since its time limit
+  counted the pauses for lessons; retries repeated the same facts).
 * **Weak points**: on **My Progress**, every topic that needs practice has
   **Practise**: a quiz on the facts the learner answered wrongly there, each
   asked again from another angle (`POST /learning/quiz/weak`), recorded on
@@ -815,7 +837,8 @@ answer and its checks never wait for it.
    questions, no second option supported too); the model, answering again
    without the key, must pick it.
 5. **Only invalid questions are replaced:** one more call, one new
-   attempt each (plus 2 spare) on unused facts. With 5 valid questions the
+   attempt each (plus 2 spare) on the unused facts least like those
+   already asked (a restated fact gives the same question). With 5 valid questions the
    quiz is complete; questions 6-8 are added only when the answer has
    more distinct facts and the quiz is still quick. No other retries.
 
@@ -848,7 +871,8 @@ keeps it, *Reset profile* deletes it.
 |---|---|
 | `GET /learning` | profile, knowledge map and recommendations |
 | `DELETE /learning` with `{"confirm": true}` | reset learning data |
-| `POST /learning/quiz` with `{"interaction_id", "level", "new"?}` | a quiz on one answer (the unfinished one, unless `new`) |
+| `GET /learning/quiz/status?interaction_id=&level=` | the preparation state of the answer's quiz (`NOT_ELIGIBLE`, `QUEUED`, `PREPARING`, `READY`, `FAILED`, `STALE`); queues one when the answer qualifies |
+| `POST /learning/quiz` with `{"interaction_id", "level", "new"?}` | the unfinished quiz on one answer, or (with `new`, or none open) the prepared quiz from storage; `409` with the state when none is `READY` (nothing is written on the request) |
 | `GET /learning/quiz/latest?interaction_id=&level=` | the latest quiz on an answer, with its result if submitted |
 | `GET /learning/quiz/<id>` | one quiz (no key before submission) |
 | `POST /learning/quiz/<id>/submit` with `{"answers": {question id: option}}` | grade, record and return the result (with the learning path, when the answer is on one) |

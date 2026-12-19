@@ -59,3 +59,24 @@ def _requests_as_local_learner(request, monkeypatch):
     real = identity.set_current
     monkeypatch.setattr(identity, "set_current", lambda learner_id: real(nexora_config.LOCAL_STUDENT_ID))
     yield
+
+
+# ------------------------------------------------------------
+# QUIZZES PREPARED IN ADVANCE
+# ------------------------------------------------------------
+# A preparation job runs at once on the calling thread in tests (no worker
+# thread outliving the test and its temporary databases); tests of the
+# worker itself switch it back (tests/test_phase42_quiz_prep.py).
+
+@pytest.fixture(autouse=True)
+def _quiz_prep_inline(monkeypatch):
+    import quiz_prep
+    monkeypatch.setattr(quiz_prep, "INLINE", True)
+    yield
+
+
+def claim_quiz(client, interaction_id, level, new=False):
+    """What the page does: reads the preparation state (which prepares the
+    quiz when the answer qualifies), then opens the prepared quiz."""
+    client.get(f"/learning/quiz/status?interaction_id={interaction_id}&level={level}")
+    return client.post("/learning/quiz", json={"interaction_id": interaction_id, "level": level, "new": new})

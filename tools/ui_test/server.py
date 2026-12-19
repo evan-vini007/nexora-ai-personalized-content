@@ -100,10 +100,12 @@ if fake_quiz:
                          fail=fake_quiz == "fail")
     real_create = nexora.quiz_engine.create
 
-    def create(interaction, level, llm, nli=None, rng=None, connect=None):
+    def create(interaction, level, llm, nli=None, rng=None, connect=None, save=True, avoid_facts=(), waiting=True):
         # solo quizzes only: the fake writer cannot write connected lessons
-        # (combined quizzes are tested in tests/test_phase22_combined_quiz.py)
-        return real_create(interaction, level, writer, None, rng)
+        # (combined quizzes are tested in tests/test_phase22_combined_quiz.py);
+        # save=False: prepared in the background (quiz_prep.py)
+        return real_create(interaction, level, writer, None, rng, save=save, avoid_facts=avoid_facts,
+                           waiting=waiting)
 
     nexora.quiz_engine.create = create
 

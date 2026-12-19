@@ -45,9 +45,21 @@ async def ask(page, question, timeout=120):
     await page.eval(f"""(() => {{ const t = document.getElementById('topic');
         t.value = {question!r}; t.dispatchEvent(new Event('input')); }})()""")
     await page.click("#generateBtn")
-    await page.wait_for("!document.getElementById('quizCard').hidden && "
-                        "document.getElementById('stopBtn').hidden", timeout=timeout)
+    # the answer is shown (its quiz is prepared in the background: see wait_quiz_ready)
+    await page.wait_for("!document.getElementById('generateBtn').disabled && "
+                        "document.getElementById('stopBtn').hidden && "
+                        "/[?]id=[0-9a-f]{32}/.test(location.hash)", timeout=timeout)
     await asyncio.sleep(0.5)
+
+
+READY_BUTTON = "!!document.querySelector('#quizCard:not([hidden]) #quizBody [data-quiz=\"%s\"]')"
+
+
+async def wait_quiz_ready(page, label="start", timeout=90):
+    """Until the quiz button appears (a checked quiz is ready); seconds waited."""
+    started = asyncio.get_event_loop().time()
+    await page.wait_for(READY_BUTTON % label, timeout=timeout)
+    return asyncio.get_event_loop().time() - started
 
 
 async def current_quiz(page):
@@ -57,6 +69,7 @@ async def current_quiz(page):
 
 
 async def start_quiz(page, label="start"):
+    await wait_quiz_ready(page, label)
     await page.click(f'#quizBody [data-quiz="{label}"]')
     await page.wait_for("!!document.querySelector('#quizBody .quiz-question, #quizBody .quiz-error')", timeout=60)
     error = await page.eval("(document.querySelector('#quizBody .quiz-error') || {}).textContent || ''")
@@ -105,6 +118,7 @@ async def learning_page(page):
 
 
 TALLY = {"correct": 0, "total": 0}
+RESULTS_TIMING = {}
 
 
 async def score_shown(page):
@@ -128,7 +142,20 @@ async def run(page, db):
     await page.screenshot(os.path.join(SHOTS, "learn-0-empty.png"))
 
     await ask(page, "Explain recursion in Java")
-    check("1. after an answer, 'Test your understanding' is offered under it",
+    # phase 42: no quiz timer and no spinner while the quiz is prepared; the button just appears
+    check("42. while the quiz is prepared, no loading timer is shown",
+          not await page.eval("!!document.querySelector('#quizBody .quiz-elapsed, #quizBody .quiz-spinner')"))
+    waited = await wait_quiz_ready(page)
+    check(f"1. after an answer, 'Test your understanding' appears by itself once ready ({waited:.1f} s)",
+          await page.visible('#quizBody [data-quiz="start"]'))
+    iid = await page.eval("(location.hash.match(/id=([0-9a-f]{32})/)||[])[1]")
+    lvl = await page.eval("new URLSearchParams(location.hash.split('?')[1]).get('level') || 'beginner'")
+    _, prep = api(f"/learning/quiz/status?interaction_id={iid}&level={lvl}")
+    check("42. the server says the quiz is READY", prep["prep"]["state"] == "READY", prep)
+    await page.reload()
+    await page.wait_for("!document.getElementById('answerBody').hidden", timeout=20)
+    waited = await wait_quiz_ready(page, timeout=20)
+    check(f"42. after a refresh the quiz is still ready ({waited:.1f} s)",
           await page.visible('#quizBody [data-quiz="start"]'))
     status, snap = api("/learning")
     check("1. the question is in the profile (1 question, topic Learning)",
@@ -137,7 +164,14 @@ async def run(page, db):
     await page.screenshot(os.path.join(SHOTS, "learn-1-offer.png"))
 
     # ---- TEST 2/3/8: a quiz, refresh in the middle, a low score, double submit
-    await start_quiz(page)
+    opened = await page.eval("""(async () => { const t = performance.now();
+        document.querySelector('#quizBody [data-quiz="start"]').click();
+        while (!document.querySelector('#quizBody .quiz-question, #quizBody .quiz-error'))
+            await new Promise(r => setTimeout(r, 10));
+        return performance.now() - t; })()""")
+    check(f"42. clicking it opens the stored quiz at once ({opened:.0f} ms)",
+          opened < 1500 and await page.eval("!!document.querySelector('#quizBody .quiz-question')"), opened)
+    RESULTS_TIMING["open_ms"] = round(opened)
     q = await current_quiz(page)
     check("2. the quiz has 5 to 8 questions", q and 5 <= q["count"] <= 8, q)
     n = q["count"]
@@ -290,12 +324,16 @@ async def run_failure(page):
     """TEST 7: the quiz writer fails; answers keep working."""
 
     await ask(page, "Explain recursion in Java")
-    await start_quiz_fail(page)
-    message = await page.text("#quizBody .jr-keep")
-    # phase 41: no error box, but the actual reason (not a generic "keep learning")
-    check("7. a failed quiz is not an error: it says why there is no quiz",
-          "No quiz from this yet" in message and len(message) > 40
-          and not await page.eval("!!document.querySelector('#quizBody .quiz-error')"), message)
+    iid = await page.eval("(location.hash.match(/id=([0-9a-f]{32})/)||[])[1]")
+    lvl = await page.eval("new URLSearchParams(location.hash.split('?')[1]).get('level') || 'beginner'")
+    await asyncio.sleep(6)
+    _, prep = api(f"/learning/quiz/status?interaction_id={iid}&level={lvl}")
+    # phase 42: a failed preparation shows nothing: no button, no error, no timer
+    check("7. the preparation failed on the server (FAILED, retried later)",
+          prep["prep"]["state"] == "FAILED" and prep["prep"]["retrying"], prep)
+    check("7. a failed quiz is not an error: no quiz button, no error box, no timer",
+          not await page.eval("!!document.querySelector('#quizCard:not([hidden]) [data-quiz=\"start\"], "
+                              "#quizBody .quiz-error, #quizBody .quiz-elapsed')"))
     check("7. the answer is still shown", len(await page.text("#answerBody")) > 100)
     await page.screenshot(os.path.join(SHOTS, "learn-8-fail.png"))
     await ask(page, "What is photosynthesis?")

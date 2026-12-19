@@ -17,6 +17,7 @@ import config
 import history
 import learning
 import quiz
+from conftest import claim_quiz
 from llm import LLMResult, LLMUnavailable
 from prompts import build_answer_messages
 
@@ -300,8 +301,8 @@ def test_generate_records_the_question_in_the_profile():
 # ------------------------------------------------------------
 
 def test_quiz_size_follows_the_distinct_facts():
-    # 3-4 facts: a short quiz of that many questions (phase 41); fewer: none
-    assert [quiz.quiz_size(n) for n in (2, 3, 4, 5, 8, 9, 10, 11, 30)] == [0, 3, 4, 5, 5, 6, 7, 8, 8]
+    # never fewer than five (phase 42)
+    assert [quiz.quiz_size(n) for n in (2, 3, 4, 5, 8, 9, 10, 11, 30)] == [0, 0, 0, 5, 5, 6, 7, 8, 8]
     assert len(quiz.knowledge_targets(JAVA_LESSON)) == 7
     assert len(quiz.knowledge_targets(ML_LESSON)) == 9
     assert len(quiz.knowledge_targets(NETWORK_LESSON)) == 14
@@ -902,7 +903,8 @@ def test_quiz_routes_full_loop(monkeypatch):
     saved = interaction()
     body = {"interaction_id": saved["interaction_id"], "level": "intermediate"}
 
-    made = client.post("/learning/quiz", json=body)
+    # prepared when the page asks for the state, handed over when opened (phase 42)
+    made = claim_quiz(client, saved["interaction_id"], "intermediate")
     assert made.status_code == 201
     shown = made.get_json()["quiz"]
     assert len(shown["questions"]) == 5
@@ -928,6 +930,7 @@ def test_quiz_routes_full_loop(monkeypatch):
     reopened = client.get(f"/learning/quiz/{shown['id']}").get_json()
     assert reopened["result"]["correct"] == 5
 
+    # the next quiz was prepared when this one was opened
     fresh = client.post("/learning/quiz", json={**body, "new": True})
     assert fresh.status_code == 201 and fresh.get_json()["quiz"]["id"] != shown["id"]
 
@@ -941,9 +944,9 @@ def test_route_errors_are_clean(monkeypatch):
     assert client.post("/learning/quiz", json={"interaction_id": "0" * 32,
                                                "level": "beginner"}).status_code == 404
     saved = interaction()
-    failed = client.post("/learning/quiz", json={"interaction_id": saved["interaction_id"],
-                                                 "level": "intermediate"})
-    assert failed.status_code == 422 and "unavailable" in failed.get_json()["message"]
+    # the model is down: the preparation failed, no quiz is opened, nothing breaks
+    failed = claim_quiz(client, saved["interaction_id"], "intermediate")
+    assert failed.status_code == 409 and failed.get_json()["prep"]["state"] == "FAILED"
     assert client.get("/learning/quiz/" + "f" * 32).status_code == 404
     assert client.post("/learning/quiz/" + "f" * 32 + "/submit", json={"answers": {}}).status_code == 404
     assert client.delete("/learning", json={}).status_code == 400
@@ -1039,11 +1042,12 @@ def test_a_true_statement_can_still_be_a_wrong_answer():
 
 def test_no_replacement_after_an_abnormally_slow_first_call(monkeypatch):
     monkeypatch.setattr(quiz, "REPLACE_WITHIN_S", 0)
+    monkeypatch.setattr(quiz, "RESCUE_WITHIN_S", 0)
     llm = FactLLM(broken={(0, 1): _three_options})
-    _, made = take(llm=llm)
-    # no replacement round after the slow call; the 4 valid questions are a short quiz
+    # no replacement round after the slow call; 4 valid questions are not a quiz
+    with pytest.raises(quiz.QuizError):
+        take(llm=llm)
     assert len(llm.writes) == 1
-    assert len(made["questions"]) == 4 and made["short"] is True
 
 
 
