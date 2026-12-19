@@ -1231,6 +1231,26 @@ def learning_path_get(path_id):
     return jsonify({"status": "success", "path": paths.view(path, identity.current())})
 
 
+@app.route("/learning/paths/<path_id>/topics/<topic_id>/lesson", methods=["GET"])
+def learning_path_topic_lesson(path_id, topic_id):
+    """
+    The lesson a learner read on a path topic outside an answer (a combined
+    quiz's connected topic), for reopening it from the checklist. Read-only:
+    progress, completion and quiz history are not touched.
+    """
+    path = paths.owned_path(path_id, identity.current())
+    if path is None:
+        return error_response("This learning path no longer exists.", 404)
+    topic = next((t for t in path["topics"] if t["id"] == topic_id), None)
+    if topic is None:
+        return error_response("This topic is not on the learning path.", 404)
+    lesson = paths.get_lesson(path_id, topic_id)
+    if not lesson:
+        return jsonify({"status": "error", "reason": "no_lesson", "topic": topic["name"],
+                        "message": "The saved lesson for this topic is no longer available."}), 404
+    return jsonify({"status": "success", "topic": topic["name"], "lesson": lesson})
+
+
 def _lessons(view):
     """{topic id: the learner's answer text} for the learned topics of a path view."""
 

@@ -89,16 +89,70 @@ const NexoraJourney = (() => {
         return `<span class="jr-mark jr-mark-todo" aria-label="Not learned yet"></span>`;
     }
 
+    // The checklist is a navigator: a learned (or the current) topic reopens
+    // the lesson the learner read on it, read-only (no progress is written);
+    // a topic not learned yet keeps "Learn this".
+    const nav = { missing: new Set(), lesson: null };
+
+    function topicKey(view, topic) {
+        return `${view.path_id}/${topic.id}`;
+    }
+
+    function topicName(view, t) {
+        const data = `data-path="${esc(view.path_id)}" data-topic-id="${esc(t.id)}" data-topic="${esc(t.name)}"
+            data-subject="${esc(view.subject)}"`;
+        if (t.learned && !nav.missing.has(topicKey(view, t))) {
+            const action = t.interaction_id ? `data-jr="open-topic" data-id="${esc(t.interaction_id)}"` : `data-jr="open-lesson"`;
+            return `<button type="button" class="jr-topic-name jr-topic-link" ${action} ${data}
+                title="Open the lesson you read on ${esc(t.name)}">${esc(t.name)}</button>`;
+        }
+        return `<span class="jr-topic-name">${esc(t.name)}</span>`;
+    }
+
+    function topicAction(view, t) {
+        const data = `data-path="${esc(view.path_id)}" data-topic-id="${esc(t.id)}" data-topic="${esc(t.name)}"
+            data-subject="${esc(view.subject)}"`;
+        if (t.learned && nav.missing.has(topicKey(view, t))) {
+            return `<span class="jr-missing">The saved lesson is no longer available.</span>
+                <button type="button" class="btn-small" data-jr="learn" ${data}>Ask again</button>`;
+        }
+        if (!t.learned) {
+            return `<button type="button" class="btn-small jr-learn-this" data-jr="learn" ${data}
+                aria-label="Learn ${esc(t.name)}">Learn this</button>`;
+        }
+        return "";
+    }
+
+    function storedLesson(view) {
+        const shown = nav.lesson;
+        if (!shown || shown.pathId !== view.path_id) {
+            return "";
+        }
+        return `
+            <div class="jr-lesson" role="region" aria-label="Your lesson on ${esc(shown.name)}">
+                <div class="jr-lesson-head">
+                    <strong>${esc(shown.name)}</strong>
+                    <span class="jr-muted">the lesson you read (from a combined quiz)</span>
+                    <button type="button" class="btn-small" data-jr="close-lesson">Close</button>
+                </div>
+                ${shown.text.split(/\n\s*\n/).map(p => `<p>${esc(p)}</p>`).join("")}
+            </div>`;
+    }
+
     function topicList(view) {
         const final = view.milestones.find(m => m.key === "final");
+        const next = view.recommendation && view.recommendation.action !== "complete"
+            ? view.recommendation.topic_id : null;
         return `
             <ol class="jr-topics">
                 ${view.topics.map(t => `
-                    <li class="jr-topic jr-${esc(t.status)}${t.weak ? " jr-weak" : ""}">
+                    <li class="jr-topic jr-${esc(t.status)}${t.weak ? " jr-weak" : ""}${t.id === next ? " jr-recommended" : ""}">
                         ${statusMark(t)}
-                        <span class="jr-topic-name">${esc(t.name)}</span>
+                        ${topicName(view, t)}
+                        ${t.id === next && !t.learned ? `<span class="jr-kind jr-kind-next">Next</span>` : ""}
                         ${KIND_LABELS[t.kind] ? `<span class="jr-kind">${esc(KIND_LABELS[t.kind])}</span>` : ""}
                         ${masteryChip(t)}
+                        ${topicAction(view, t)}
                     </li>`).join("")}
                 <li class="jr-topic jr-final${final && final.unlocked ? " jr-final-open" : ""}">
                     <span class="jr-mark jr-mark-lock" aria-hidden="true"><svg class="icon"><use href="#i-${final && final.unlocked ? "target" : "lock"}"></use></svg></span>
@@ -208,6 +262,7 @@ const NexoraJourney = (() => {
                 <div>
                     <h4 class="jr-h4">Path</h4>
                     ${topicList(view)}
+                    ${storedLesson(view)}
                 </div>
                 <div>
                     <h4 class="jr-h4">Milestones and assessments</h4>
@@ -359,6 +414,61 @@ const NexoraJourney = (() => {
     }
 
 
+    /* ================= REOPENING A TOPIC (read-only) ================= */
+
+    function redraw() {
+        render();
+        if (page.paths && $("jrPaths")) {
+            renderPage();
+        }
+    }
+
+    function markMissing(button) {
+        nav.missing.add(`${button.dataset.path}/${button.dataset.topicId}`);
+        redraw();
+    }
+
+    // The learner's saved answer on the topic, opened as any saved answer
+    // is (its address, so refresh and back/forward work). Nothing is written.
+    async function openTopic(button) {
+        const app = shell();
+        if (!app) {
+            return;
+        }
+        try {
+            await api(`/history/${encodeURIComponent(button.dataset.id)}`);
+        }
+        catch (error) {
+            if (error.status === 404) {
+                markMissing(button);
+                return;
+            }
+            throw error;
+        }
+        nav.lesson = null;
+        await app.openInteraction(button.dataset.id, { view: "ask" });
+    }
+
+    // A topic learned through a combined quiz has no answer of its own: the
+    // lesson it showed is stored with the path.
+    async function openStoredLesson(button) {
+        try {
+            const body = await api(`/learning/paths/${encodeURIComponent(button.dataset.path)}/topics/` +
+                                   `${encodeURIComponent(button.dataset.topicId)}/lesson`);
+            nav.lesson = { pathId: button.dataset.path, topicId: button.dataset.topicId, name: body.topic,
+                           text: body.lesson };
+            redraw();
+        }
+        catch (error) {
+            if (error.status === 404) {
+                markMissing(button);
+                return;
+            }
+            throw error;
+        }
+    }
+
+
     /* ================= LEARNING PATH PAGE ================= */
 
     async function loadPage() {
@@ -434,6 +544,16 @@ const NexoraJourney = (() => {
                 }
                 break;
             }
+            case "open-topic":
+                await openTopic(button);
+                break;
+            case "open-lesson":
+                await openStoredLesson(button);
+                break;
+            case "close-lesson":
+                nav.lesson = null;
+                redraw();
+                break;
             case "toggle":
                 if (page.open.has(button.dataset.path)) {
                     page.open.delete(button.dataset.path);
