@@ -4,9 +4,8 @@ AI-powered personalized learning with hallucination detection.
 How to explain the project, a demo talk track, and the questions judges are
 likely to ask, with short answers.
 
-> **Draft for the compliance phase.** Every number names the file it comes
-> from. `TODO(orchestrator)` marks numbers to refresh after the PS2/PS4 changes
-> are integrated and measured; do not quote those until they are filled in.
+> Every number names the file it comes from. Numbers "after this phase" were
+> measured on 2026-12-21 on the integrated build.
 > All results are on **our own test sets** (internal results): the official PS2
 > benchmark and PS4 dataset were not available to us.
 
@@ -99,7 +98,7 @@ Load the demo learners beforehand (`python tools/make_demo_learners.py --load`).
 | 5. The official PS2 API | Open http://127.0.0.1:8000/docs, run `POST /api/v1/verify` with *Water boils at 50 degrees Celsius at sea level.* | "Any app can send text to be checked. This is marked fabricated with a hallucination probability of 0.999 and the evidence that says 100 °C (`evaluation/fastapi_checks.md`, Test 7). Each flagged span has a reason, a classification, its evidence and the source." |
 | 6. Reliability score | Open **Reliability Score** | "The score is the expected share of correct claims, weighted by how sure the fact-checker is. It is not a promise of truth; it says how much of the answer the evidence confirms. It is a heuristic and we label it uncalibrated." |
 | 7. PS4 recommendations | Open **Learning Path**, choose learner `demo-weak`; then run `POST /api/v1/recommend` in `/docs` | "Mastery per topic, the gaps, and the next resources in order. Each one has a reason with this learner's own numbers, and the factors behind its score. Prerequisites that are not ready come first." |
-| 8. Adaptive plan (if time) | `GET /api/v1/students/demo-weak/adaptive-plan` in `/docs` | "Diagnostic topics where we know nothing yet, then learn, reinforce, skip or advance for each topic, in prerequisite order." TODO(orchestrator): confirm the endpoint is merged. |
+| 8. Adaptive plan (if time) | `GET /api/v1/students/demo-weak/adaptive-plan` in `/docs` | "Diagnostic topics where we know nothing yet, then learn, reinforce, skip or advance for each topic, in prerequisite order." |
 
 **If something goes wrong:** if the model is slow, keep talking about the
 pipeline, or show steps 5, 7 and 8, which do not need the language model. If
@@ -150,9 +149,8 @@ about it. We use it as an automatic fact-checker.
 **Where does the evidence come from?**
 From the request's own source context, if given, and our local knowledge
 base: curated study notes, documents the user uploads, and Simple English
-Wikipedia (about 157 thousand articles; TODO(orchestrator): quote the exact
-`documents` count from `GET /api/v1/health`, since `README.md` and
-`docs/final_round.md` give slightly different figures). It is stored in
+Wikipedia (157,758 documents in the index, as `GET /api/v1/health` reported
+on 2026-12-21; this count includes the curated notes). It is stored in
 SQLite with full-text search (BM25).
 
 **Do you use embeddings or semantic search?**
@@ -202,7 +200,11 @@ This phase adds a citation check (`backend/citations.py`): URLs, DOIs,
 validated, and we look for them in the source context and the knowledge
 base. A malformed or contradicted citation is flagged. One that we simply
 cannot find offline is "unverified", not "fabricated": we cannot search the
-web, and we say so. TODO(orchestrator): add the measured citation results.
+web, and we say so. Checked with the real models: "According to Smith et al.
+(2031) ..." is flagged as a malformed reference (the year is in the future),
+and an unknown DOI stays unverified. Our internal 24-response set has two
+citation items; one ("the same source says that plants absorb oxygen...") is
+still missed. 37 unit tests cover the citation rules.
 
 **Facts, opinions, assumptions?**
 Each claim is classified as fact, assumption, opinion, inference, citation or
@@ -245,8 +247,9 @@ claims: 1 − Π(1 − p). "Water boils at 50 °C at sea level" gave 0.999
 
 **Is it a calibrated probability?**
 No. It is a heuristic and every report says `calibrated: false`.
-TODO(orchestrator): quote the calibration measurement on internal sets if
-Agent 5 produced one.
+On our 54-response set: ECE 0.041, Brier 0.029
+(`evaluation/ps2_responses_v2-2026-12-21-integrated.md`). That is descriptive:
+few items per bin, and most scores sit near 0 or 1.
 
 **Does a wrong question lower the answer's score?**
 No. The question's risk and the answer's reliability are separate
@@ -255,13 +258,14 @@ No. The question's risk and the answer's reliability are separate
 ### E. Testing and accuracy
 
 **How do you know it works?**
-Automated tests (1116 passing before this phase, `NEXORA_COMPLIANCE_AUDIT.md`;
-TODO(orchestrator): current count), browser tests through the real
+Automated tests (TESTCOUNT passing, `FINAL_NEXORA_COMPLIANCE_REPORT.md`),
+browser tests through the real
 interface, and real-model checks. On our labelled set of 54 responses the
 first independent run had precision 1.00, recall 0.875 and no false
 positives; after fixes tuned on that set, recall 0.958
-(`evaluation/README.md`, `evaluation/ps2_responses_v2.md`).
-TODO(orchestrator): numbers after this phase.
+(`evaluation/README.md`, `evaluation/ps2_responses_v2.md`). After this phase:
+accuracy 0.977, precision 1.00, recall 0.958, false-positive rate 0
+(`evaluation/ps2_responses_v2-2026-12-21-integrated.md`).
 
 **Are these official benchmarks?**
 No. They are test sets we wrote ourselves. The official PS2 benchmark and
@@ -281,14 +285,19 @@ checks through FastAPI (`docs/final_round.md`); 25 of 26 real-model API checks
 On 300 synthetic learners with a time split, NDCG@10 0.493 against 0.096 for
 popularity and 0.073 for random (`evaluation/ps4_recommender_synthetic.md`).
 Synthetic data: it shows the ranker recovers the signals it was built for, not
-real learning gains. TODO(orchestrator): numbers after this phase, with the
-ablation.
+real learning gains. After this phase: NDCG@10 0.513, and in an offline replay
+the captured completion rate was 0.450 against 0.126 for popularity
+(`evaluation/ps4_recommender_synthetic-2026-12-20-integrated.md`). We have not
+run a one-feature-at-a-time ablation.
 
 **Where does it fail?**
 If the knowledge base does not cover a topic, claims stay uncertain. The NLI
 model misses some name and date swaps: "Python was created by James Gosling
-..." stayed unverifiable (`evaluation/fastapi_checks.md`, Test 7).
-TODO(orchestrator): re-check after the PS2 changes.
+..." stayed unverifiable (`evaluation/fastapi_checks.md`, Test 7). Re-checked
+on 2026-12-21 after adding a name/date mismatch check: still unverifiable. The
+check works when it sees the right passage, but evidence selection drops the
+Wikipedia lead that names Guido van Rossum, because it shares few words with
+the claim.
 
 ### F. Technology
 
@@ -306,8 +315,10 @@ We kept the working Flask app inside it so no feature was lost.
 Verification usually takes under a second on the GPU: p95 0.98 s on 54
 responses (`evaluation/ps2_responses_v2.md`); PS2 asks for under 10 s.
 Recommendations: p95 52 ms in process (`evaluation/ps4_recommender_synthetic.md`);
-PS4 asks for under 1 s. TODO(orchestrator): both over HTTP, and verify on the
-CPU. One answer level takes a median of 47.5 s with qwen2.5:3b
+PS4 asks for under 1 s. Over HTTP (`evaluation/bench_api-2026-12-21-*.md`):
+verify p95 0.74 s on the GPU, 3.10 s on the CPU, 6.78 s in Docker; recommend
+p95 71 ms, 65 ms and 282 ms. The verifier needs a warm-up after start (30 s on
+our CPU, 217 s in Docker); a request sent during it waits. One answer level takes a median of 47.5 s with qwen2.5:3b
 (`evaluation/README.md`, 2026-12-16).
 
 **Can it handle many users?**
@@ -318,9 +329,10 @@ Verification and recommendations do not wait for the language model.
 **One command to start?**
 `docker compose up --build`: an Ollama service that pulls the model and a
 NEXORA service on port 8000 with a 4 GB memory cap (`docker-compose.yml`).
-TODO(orchestrator): confirm after the test build; until then say it was
-written and reviewed, and an earlier image was built and run
-(`docs/deployment.md`).
+We built and started the NEXORA service with it on 2026-12-21; it became
+healthy and answered both official endpoints. We did not run the Ollama service
+there (it would download the model again); we pointed the container at our own
+Ollama (`docs/deployment.md`, Status).
 
 ### G. Privacy, safety and cost
 
@@ -389,19 +401,21 @@ the prior of a learned ranking model (`backend/ranking_model.py`): with enough
 logged interactions, weights are fitted from what learners actually completed
 and stay pulled towards the prior; with little data the prior is used. The
 API says which model and version ranked the list. Fitting on synthetic data
-would only reproduce the simulator, so we say that too. TODO(orchestrator):
-ablation results.
+would only reproduce the simulator, so we say that too: weights fitted on our
+synthetic data made the ranking worse (NDCG@10 0.352 vs 0.516 with the prior),
+so the prior is the default.
 
 **PS4 says at most 4 GB of RAM. Do you meet it?**
 The recommender uses no neural model: 23.1 MB of process memory before this
-phase (`evaluation/ps4_recommender_synthetic.md`). TODO(orchestrator): RSS
-after this phase and of the full server with the NLI model on the CPU. The
+phase, 42.8 MB after it (`evaluation/bench_memory-2026-12-21-recommend-only.md`).
+The whole server with the NLI model on the CPU peaked at 2.23 GB
+(`evaluation/bench_memory-2026-12-21-cpu.md`). The
 Docker service is capped at 4 GB. Note: **GPU memory is not RAM**; the models
 use VRAM when on the GPU, which is reported separately.
 
 **CPU only?**
 Yes. Docker runs everything on the CPU; slower, especially answer
-generation. TODO(orchestrator): CPU verify latency.
+generation. Verify on the CPU: p95 3.10 s over HTTP; in Docker 6.78 s.
 
 ---
 
@@ -433,21 +447,21 @@ generation. TODO(orchestrator): CPU verify latency.
 | PS2 detection, 54 responses, first independent run | precision 1.00, recall 0.875, FPR 0 | `evaluation/README.md`, `evaluation/ps2_responses_v2_baseline.md` |
 | PS2 detection, 54 responses, after fixes tuned on the set | precision 1.00, recall 0.958, FPR 0 | `evaluation/ps2_responses_v2.md` |
 | PS2 detection, 24 responses, not used for tuning | precision 1.00, recall 0.86, FPR 0 | `evaluation/ps2_responses_v1.md` |
-| PS2 after this phase | TODO(orchestrator) | `evaluation/` |
+| PS2 after this phase, 54 / 24 responses: accuracy, precision, recall, FPR | 0.977, 1.00, 0.958, 0 / 0.958, 1.00, 0.929, 0 | `evaluation/ps2_responses_v{2,1}-2026-12-21-integrated.md` |
 | Claims, 40 held-out, first run: supported / contradicted precision | 94 % / 100 % | `evaluation/README.md` |
 | Real-model API checks | 25 of 26 passed | `evaluation/fastapi_checks.md` |
 | Browser scenarios through FastAPI | 25 of 25 | `docs/final_round.md` |
 | Real-model interface checks through FastAPI | 13 of 13 | `docs/final_round.md` |
-| Automated tests | 1116 passing before this phase; TODO(orchestrator) now | `NEXORA_COMPLIANCE_AUDIT.md` |
+| Automated tests | TESTCOUNT passing (1116 before this phase) | `FINAL_NEXORA_COMPLIANCE_REPORT.md` |
 | Verify latency, GPU, 54 responses | p50 0.47 s, p95 0.98 s | `evaluation/ps2_responses_v2.md` |
-| Verify / recommend latency over HTTP | TODO(orchestrator) | — |
+| Verify / recommend latency over HTTP, p95 | GPU 0.74 s / 71 ms; CPU 3.10 s / 65 ms; Docker 6.78 s / 282 ms | `evaluation/bench_api-2026-12-21-*.md` |
 | PS4 NDCG@10, synthetic, NEXORA vs popularity vs random | 0.493 / 0.096 / 0.073 | `evaluation/ps4_recommender_synthetic.md` |
-| PS4 after this phase, with ablation | TODO(orchestrator) | `evaluation/` |
+| PS4 after this phase, NDCG@10 (synthetic) | 0.513 vs popularity 0.096; replay lift 3.56 over popularity; no ablation | `evaluation/ps4_recommender_synthetic-2026-12-20-integrated.md` |
 | Recommender memory before this phase | 23.1 MB | `evaluation/ps4_recommender_synthetic.md` |
-| Full server RAM, NLI on CPU | TODO(orchestrator) | — |
+| RAM: recommender alone / full server, NLI on CPU | 42.8 MB / 2.23 GB peak | `evaluation/bench_memory-2026-12-21-*.md` |
 | One answer level, qwen2.5:3b | median 47.5 s (39-70 s) | `evaluation/README.md` |
 | All three levels | 196 s (Test 1); 241 s alone over HTTP | `evaluation/fastapi_checks.md`, `docs/final_round.md` |
-| Knowledge base | curated notes + about 157 thousand Wikipedia articles; TODO(orchestrator) exact count | `GET /api/v1/health` |
+| Knowledge base | 157,758 documents (curated notes + Simple English Wikipedia) | `GET /api/v1/health` |
 | Hardware | i5-13420H, 16 GB RAM, RTX 3050 4 GB, Windows 11 | `evaluation/README.md`, `NEXORA_COMPLIANCE_AUDIT.md` |
 
 **Example results to quote**

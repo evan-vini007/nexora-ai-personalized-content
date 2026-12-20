@@ -183,14 +183,16 @@ PS2 benchmark and PS4 dataset were not available. Details:
 
 | Measure | Result | Source |
 |---|---|---|
-| PS2 detection on 54 responses (P / R / FPR) | TODO(orchestrator): refresh after integration (before this phase: 1.00 / 0.958 / 0.00, tuned on the set; first run 1.00 / 0.875 / 0.00) | `evaluation/ps2_responses_v2.md` |
-| PS2 citation checks | TODO(orchestrator) | `evaluation/` |
-| PS2 `/api/v1/verify` latency over HTTP, p95 (GPU / CPU) | TODO(orchestrator) | `evaluation/` |
-| PS4 NDCG@10 / P@5, synthetic learners, vs baselines | TODO(orchestrator) (before this phase: 0.493 / 0.338 vs popularity 0.096 / 0.062) | `evaluation/ps4_recommender_synthetic.md` |
-| PS4 `/api/v1/recommend` latency over HTTP, p95 | TODO(orchestrator) | `evaluation/` |
-| PS4 recommend-only process RSS (limit 4 GB) | TODO(orchestrator) (before this phase: 23.1 MB in process) | `evaluation/ps4_recommender_synthetic.md` |
-| Full server RSS, NLI on CPU | TODO(orchestrator) | — |
-| Automated tests | TODO(orchestrator) (1116 passing at `51f1fa4`) | `pytest` |
+| PS2 detection, 54 labelled responses: accuracy / precision / recall / FPR | 0.977 / 1.00 / 0.958 / 0.00 (0 of 20 correct responses flagged); flagged-span precision 1.00. The set was used while tuning earlier phases | `evaluation/ps2_responses_v2-2026-12-21-integrated.md` |
+| PS2 detection, 24 labelled responses | 0.958 / 1.00 / 0.929 / 0.00 | `evaluation/ps2_responses_v1-2026-12-21-integrated.md` |
+| PS2 calibration of hallucination_probability (54 set) | ECE 0.041, Brier 0.029: descriptive only (few items per bin); the scores are heuristic, not calibrated probabilities | same file |
+| PS2 citation checks | 37 unit tests (`tests/test_phase48_ps2_citations.py`); real check: "(2031)" flagged malformed, an unknown DOI left unverified (not called fabricated) | — |
+| PS2 `/api/v1/verify` latency over HTTP, p95 (max) | GPU 0.74 s (0.76 s); CPU 3.10 s (3.59 s); in Docker (CPU) 6.78 s (7.31 s). All under 10 s once the verifier is warm (30 s after start on this CPU, 217 s in Docker); a request sent during warm-up waits for it | `evaluation/bench_api-2026-12-21-{gpu,cpu,docker}.md` |
+| PS4 NDCG@10 / P@5, 300 synthetic learners | 0.513 / 0.369 vs popularity 0.096 / 0.062 (before this phase 0.493 / 0.338). Replay: captured completion rate 0.450 vs popularity 0.126 (lift 3.56). Synthetic: not evidence of real learning gains | `evaluation/ps4_recommender_synthetic-2026-12-20-integrated.md` |
+| PS4 `/api/v1/recommend` latency over HTTP, p95 | 70.9 ms (server with GPU verifier), 65.1 ms (CPU), 281.5 ms (Docker); 500/300/200 requests, all contract checks passed | `evaluation/bench_api-2026-12-21-*.md` |
+| PS4 recommend-only process RSS (limit 4 GB) | 42.8 MB peak | `evaluation/bench_memory-2026-12-21-recommend-only.md` |
+| Full server RSS (whole NEXORA, verifier loaded) | CPU 2.23 GB peak; GPU 1.69 GB peak (GPU memory not counted; Windows private bytes 3.6 / 4.8 GB); Docker 2.56 GiB | `evaluation/bench_memory-2026-12-21-{cpu,server-gpu}.md` |
+| Automated tests | see `FINAL_NEXORA_COMPLIANCE_REPORT.md` (1116 passing at `51f1fa4`) | `pytest` |
 
 ## What it does
 

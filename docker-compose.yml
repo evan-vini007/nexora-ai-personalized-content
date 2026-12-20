@@ -68,6 +68,8 @@ services:
       NEXORA_HOST: 0.0.0.0
       NEXORA_FASTAPI_PORT: "8000"
       NEXORA_ADMIN_TOKEN: ${NEXORA_ADMIN_TOKEN:-}
+      # course preparation keeps the model busy for hours: paused unless asked
+      NEXORA_COURSE_PREP: ${NEXORA_COURSE_PREP:-0}
       # the address other people use to reach NEXORA, printed on certificates
       # for verification (otherwise the address the page was opened on)
       # NEXORA_PUBLIC_URL: https://learn.example.org

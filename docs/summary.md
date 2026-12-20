@@ -49,10 +49,10 @@ loopback.
 
 | | Result | Source |
 |---|---|---|
-| PS2, 54 labelled responses | TODO(orchestrator) (before this phase: precision 1.00, recall 0.958, FPR 0.00, tuned on the set; first run recall 0.875) | `evaluation/ps2_responses_v2.md` |
-| PS4, 300 synthetic learners, NDCG@10 | TODO(orchestrator) (before this phase: 0.493 vs popularity 0.096) | `evaluation/ps4_recommender_synthetic.md` |
-| Latency p95: verify / recommend over HTTP | TODO(orchestrator) | `evaluation/` |
-| RAM: recommender / full server (NLI on CPU) | TODO(orchestrator) (recommender before this phase: 23.1 MB) | `docs/model_card.md` |
+| PS2, 54 labelled responses (internal) | accuracy 0.977, precision 1.00, recall 0.958, FPR 0.00 (set used during tuning; first run recall 0.875) | `evaluation/ps2_responses_v2-2026-12-21-integrated.md` |
+| PS4, 300 synthetic learners, NDCG@10 | 0.513 vs popularity 0.096 (before this phase 0.493) | `evaluation/ps4_recommender_synthetic-2026-12-20-integrated.md` |
+| Latency p95 over HTTP: verify / recommend | GPU 0.74 s / 70.9 ms; CPU 3.10 s / 65.1 ms; Docker 6.78 s / 281.5 ms | `evaluation/bench_api-2026-12-21-*.md` |
+| RAM: recommender / full server (NLI on CPU) | 42.8 MB / 2.23 GB peak | `evaluation/bench_memory-2026-12-21-*.md` |
 
 **Limitations.** Evidence is only as broad as the local knowledge base and is
 found by keywords; some name and date swaps are missed by the NLI model;

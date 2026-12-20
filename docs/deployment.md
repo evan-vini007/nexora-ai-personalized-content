@@ -104,23 +104,22 @@ Variants:
 * **NVIDIA GPU for Ollama**: uncomment the `deploy` block of the `ollama`
   service. For the verifier on the GPU, use a CUDA base image and torch build
   for `nexora`.
-* **Course preparation** resumes queued jobs at start (`NEXORA_COURSE_PREP=1`);
-  on a CPU-only container this keeps the model busy for hours. Set
-  `NEXORA_COURSE_PREP=0` in the `environment` of `nexora` to keep it paused.
+* **Course preparation** is paused in the container by default
+  (`NEXORA_COURSE_PREP=0` in docker-compose.yml): on a CPU-only container it
+  would keep the model busy for hours. Set `NEXORA_COURSE_PREP=1` to resume it.
 
 ### Status
 
 | Item | State |
 |---|---|
 | Earlier image (Flask, port 5000) | built and run with Docker Desktop 29.10 (WSL2) on 2026-12-18 against the host's Ollama: it answered a question with qwen2.5:3b (203 words, verified, reliability 68; 300 s, the verifier on the CPU); the test suite passed inside it (901 passed, 6 skipped: no Node in the image); image 2.2 GB |
-| This version (FastAPI on 8000, healthchecks, memory caps, offline HF settings, start-up warning) | **not yet verified**: written and reviewed statically on 2026-12-20; Docker could not be started in the development environment at that time (memory) |
-| Compose `ollama` service (pull, healthcheck on the installed model) | **not yet verified**: never run |
-| Memory caps (4 GB each) | **not yet verified**: RSS under the caps to be measured (`docker stats`) |
-| `pids_limit` with Java code checks | **not yet verified** |
+| This version (FastAPI on 8000, healthchecks, memory caps, offline HF settings, start-up warning) | **verified 2026-12-21** for the `nexora` service: `docker compose build nexora` (3 min, layers cached) and `docker compose up -d --no-deps nexora` with `NEXORA_DOCKER_OLLAMA_HOST=http://host.docker.internal:11434` (the host's Ollama, so qwen2.5:3b was not downloaded again). The container became `healthy`; the verifier (CPU) was warm 217 s after start; `/api/v1/health` reported every component ok, including the generator through the host's Ollama. Over HTTP in the container: `/api/v1/recommend` p95 281.5 ms, `/api/v1/verify` p95 6.78 s, max 7.31 s (`evaluation/bench_api-2026-12-21-docker.md`; Docker Desktop's VM had 12 CPUs and 3.8 GB) |
+| Compose `ollama` service (pull, healthcheck on the installed model) | **not verified**: not run, to avoid downloading the 1.9 GB model a second time on this machine |
+| Memory cap of `nexora` (4 GB) | **verified**: `docker stats` 1.50 GiB after warm-up, 2.56 GiB after the benchmark (limit shown 3.825 GiB: the VM's memory) |
+| `pids_limit` with Java code checks | **not verified** |
 
-To verify (orchestrator): `docker compose up --build`, wait for both services
-to be healthy (`docker compose ps`), then run the curl examples in
-`README.md` ("Official endpoints") and `docker stats --no-stream`.
+Not verified: the full `docker compose up --build` with the `ollama` service on
+a clean machine.
 
 ## Configuration
 
