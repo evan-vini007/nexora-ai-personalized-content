@@ -47,6 +47,7 @@ import pytest  # noqa: E402
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_identity: requests get real guest/account identities")
     config.addinivalue_line("markers", "prepared_courses: courses open only once prepared (the real rule)")
+    config.addinivalue_line("markers", "event_mode: curated lessons and free lesson order (config.EVENT_MODE)")
 
 
 @pytest.fixture(autouse=True)
@@ -100,4 +101,7 @@ def _course_preparation(request, monkeypatch):
     monkeypatch.setattr(course_prep, "INLINE", True)
     if not request.node.get_closest_marker("prepared_courses"):
         monkeypatch.setattr(nexora_config, "REQUIRE_PREPARED_COURSES", False)
+    # event mode (curated lessons, free order) only in the tests that ask for it
+    if not request.node.get_closest_marker("event_mode"):
+        monkeypatch.setattr(nexora_config, "EVENT_MODE", False)
     yield

@@ -36,6 +36,7 @@ from datetime import datetime, timedelta, timezone
 
 import config
 import course_prep
+import curated
 import identity
 import courses
 import history
@@ -143,6 +144,21 @@ def record_attempt(learner, course_id, kind, correct, total, module_id=None, ref
 # THE LEARNER'S VIEW OF A COURSE
 # ------------------------------------------------------------
 
+def lesson_content(course_id):
+    """{(module_id, lesson_id): "prepared" | "curated"}: the lessons that can be opened without the model."""
+    found = {key: "curated" for key in curated.course_lessons(course_id)}
+    for key, row in course_prep.lesson_states(course_id).items():
+        if row.get("state") == course_prep.READY:
+            found[key] = "prepared"
+    return found
+
+
+def event_rules(course_id):
+    """True when event mode applies: not fully prepared, but some lessons have content."""
+    return (config.EVENT_MODE and config.REQUIRE_PREPARED_COURSES and not course_prep.published(course_id)
+            and bool(lesson_content(course_id)))
+
+
 def course_view(learner, course_id, at=None):
     """
     The whole state of one course for one learner (see the header), or
@@ -159,6 +175,8 @@ def course_view(learner, course_id, at=None):
     module_attempts = attempts(learner, course_id, "module") if enrolled else []
     final_attempts = attempts(learner, course_id, "final") if enrolled else []
     rules = course["rules"]
+    event = event_rules(course_id)
+    content = lesson_content(course_id) if event else {}
 
     passed_modules = {}
     best_module = {}
@@ -169,19 +187,22 @@ def course_view(learner, course_id, at=None):
 
     modules, completed_modules = [], {}
     for module in course["modules_detail"]:
-        open_ = bool(enrolled) and all(r["id"] in completed_modules for r in module["requires"])
+        open_ = bool(enrolled) and (event or all(r["id"] in completed_modules for r in module["requires"]))
         lessons, previous_done = [], True
         for lesson in module["lessons"]:
             row = rows.get((module["id"], lesson["id"]))
             if row and row["status"] == "completed":
                 status = "completed"
-            elif not open_ or not previous_done:
+            elif event and (module["id"], lesson["id"]) not in content:
+                status = "coming_soon"        # no prepared or curated content yet
+            elif not open_ or (not previous_done and not event):
                 status = "locked"
             elif row:
                 status = "in_progress"
             else:
                 status = "available"
             lessons.append({**lesson, "status": status, "interaction_id": (row or {}).get("interaction_id"),
+                            "content_source": content.get((module["id"], lesson["id"])) if event else None,
                             "started_at": (row or {}).get("started_at"),
                             "completed_at": (row or {}).get("completed_at")})
             previous_done = status == "completed"
@@ -280,6 +301,8 @@ def course_view(learner, course_id, at=None):
                      "modules_completed": len(completed_modules), "modules_total": len(modules),
                      "remaining_minutes": remaining_minutes if enrolled else None},
         "modules": modules, "final_assessment": final, "milestones": milestones,
+        "event": {"active": event, "lessons_available": len(content),
+                  "lessons_total": lessons_total} if event else {"active": False},
     }
     view["next"] = next_activity(view)
     view["current"] = _current(view)
@@ -350,6 +373,9 @@ def _studied(interaction_id):
 
     if not interaction_id:
         return None
+    key = curated.parse_id(interaction_id)
+    if key:
+        return curated.interaction(*key)
     item = history.get(interaction_id)
     if not item:
         return None
@@ -493,6 +519,8 @@ def open_lesson(learner, course_id, module_id, lesson_id, preferences, save, per
     module, lesson = _lesson_in(view, module_id, lesson_id)
     if lesson["status"] == "locked":
         raise ProgressError("This lesson is locked: complete the lessons and modules before it first.", 409)
+    if lesson["status"] == "coming_soon":
+        raise ProgressError("This lesson has not been prepared yet: it is coming soon.", 409, "coming_soon")
     question = _question(course_id, module_id, lesson_id)
     own = _studied(lesson.get("interaction_id"))
     if personalize:
@@ -513,6 +541,9 @@ def open_lesson(learner, course_id, module_id, lesson_id, preferences, save, per
         return {"status": "ready", "source": "yours", "interaction": own, "question": question,
                 "slides": deck_for(learner, course_id, module_id, lesson_id, own)}
     if config.REQUIRE_PREPARED_COURSES:
+        if (event_rules(course_id) and course_prep.prepared_lesson(course_id, module_id, lesson_id) is None
+                and curated.lesson(course_id, module_id, lesson_id)):
+            return _open_curated(learner, course_id, module_id, lesson_id, question)
         return _open_prepared(learner, course_id, module_id, lesson_id, question, preferences, save)
     cached = cached_lesson(question, preferences)
     if cached is not None:
@@ -528,6 +559,8 @@ def open_lesson(learner, course_id, module_id, lesson_id, preferences, save, per
 
 
 def _require_published(course_id):
+    if event_rules(course_id):
+        return                  # event mode: the lessons with content can be studied
     if config.REQUIRE_PREPARED_COURSES and not course_prep.published(course_id):
         state = course_prep.course_state(course_id)
         raise ProgressError(f"This course is still being prepared ({state['lessons_ready']} of "
@@ -571,6 +604,76 @@ def _open_prepared(learner, course_id, module_id, lesson_id, question, preferenc
             "slides": deck_for(learner, course_id, module_id, lesson_id, interaction)}
 
 
+def _open_curated(learner, course_id, module_id, lesson_id, question):
+    """
+    A curated lesson (curated.py): built from the local file, linked to the
+    learner's progress by its own id (not saved to the history); no model
+    call, no quiz prepared for it.
+    """
+
+    interaction = curated.interaction(course_id, module_id, lesson_id)
+    with store.connect() as db:
+        db.execute("INSERT INTO lesson_progress (learner_id, course_id, module_id, lesson_id, status, "
+                   "interaction_id, started_at) VALUES (?, ?, ?, ?, 'started', ?, ?) "
+                   "ON CONFLICT (learner_id, course_id, module_id, lesson_id) "
+                   "DO UPDATE SET interaction_id = excluded.interaction_id",
+                   (learner, course_id, module_id, lesson_id, interaction["interaction_id"], now()))
+    return {"status": "ready", "source": "curated", "interaction": interaction, "question": question,
+            "slides": deck_for(learner, course_id, module_id, lesson_id, interaction)}
+
+
+# ------------------------------------------------------------
+# LEARNING ACTIVITIES
+# ------------------------------------------------------------
+
+def _activity(course_id, module_id, lesson_id):
+    prepared = course_prep.prepared_lesson(course_id, module_id, lesson_id)
+    return curated.activity(course_id, module_id, lesson_id, (prepared or {}).get("quiz"))
+
+
+def activity_for(learner, course_id, module_id, lesson_id):
+    """The lesson's learning activity without its answer, with the learner's progress, or None."""
+    found = _activity(course_id, module_id, lesson_id)
+    if found is None:
+        return None
+    with store.connect() as db:
+        row = db.execute("SELECT attempts, completed_at FROM activity_progress WHERE learner_id = ? AND course_id = ? "
+                         "AND module_id = ? AND lesson_id = ?", (learner, course_id, module_id, lesson_id)).fetchone()
+    done = bool(row and row["completed_at"])
+    shown = curated.public(found)
+    if done:
+        shown = {**shown, "answer_index": found["answer_index"], "explanation": found.get("explanation", "")}
+    return {**shown, "attempts": row["attempts"] if row else 0, "completed": done,
+            "completed_at": row["completed_at"] if row else None}
+
+
+def answer_activity(learner, course_id, module_id, lesson_id, choice):
+    """Grades an answer to the lesson's activity on the server; correct once = done."""
+    view = course_view(learner, course_id)
+    if view is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    if not view["enrolled"]:
+        raise ProgressError("Enroll in the course first.", 409, "not_enrolled")
+    _, lesson = _lesson_in(view, module_id, lesson_id)
+    if lesson["status"] not in ("in_progress", "completed"):
+        raise ProgressError("Open the lesson before its activity.", 409, "not_studied")
+    found = _activity(course_id, module_id, lesson_id)
+    if found is None:
+        raise ProgressError("This lesson has no learning activity.", 404, "no_activity")
+    if isinstance(choice, bool) or not isinstance(choice, int) or not 0 <= choice < len(found["options"]):
+        raise ProgressError(f"Choose one of the {len(found['options'])} options.", 400, "bad_choice")
+    correct = choice == found["answer_index"]
+    with store.connect() as db:
+        db.execute("INSERT INTO activity_progress (learner_id, course_id, module_id, lesson_id, attempts, "
+                   "completed_at, updated_at) VALUES (?, ?, ?, ?, 1, ?, ?) "
+                   "ON CONFLICT (learner_id, course_id, module_id, lesson_id) DO UPDATE SET "
+                   "attempts = activity_progress.attempts + 1, "
+                   "completed_at = COALESCE(activity_progress.completed_at, excluded.completed_at), "
+                   "updated_at = excluded.updated_at",
+                   (learner, course_id, module_id, lesson_id, now() if correct else None, now()))
+    return {"correct": correct, "activity": activity_for(learner, course_id, module_id, lesson_id)}
+
+
 # ------------------------------------------------------------
 # SLIDES
 # ------------------------------------------------------------
@@ -587,7 +690,14 @@ def deck_for(learner, course_id, module_id, lesson_id, interaction):
         return None
     prepared = course_prep.prepared_lesson(course_id, module_id, lesson_id)
     if not prepared or not prepared["slides"]:
-        return None
+        if not curated.parse_id(interaction.get("interaction_id")):
+            return None
+        course = courses.get_course(course_id) or {}
+        deck = curated.deck(course_id, module_id, lesson_id, course.get("title", ""))
+        if deck is None:
+            return None
+        return {**deck, "level": "beginner",
+                "progress": slide_progress(learner, course_id, module_id, lesson_id, deck)}
     deck = prepared["slides"]
     level = prepared["result"]["preferences"]["level"]
     return {**deck, "level": level, "progress": slide_progress(learner, course_id, module_id, lesson_id, deck)}
@@ -655,6 +765,10 @@ def complete_lesson(learner, course_id, module_id, lesson_id):
     if deck and not deck["progress"]["completed"]:
         raise ProgressError(f"Go through all {deck['count']} slides of this lesson before marking it complete "
                             f"({len(deck['progress']['seen'])} seen so far).", 409, "slides_not_seen")
+    activity = activity_for(learner, course_id, module_id, lesson_id) if event_rules(course_id) else None
+    if activity and not activity["completed"]:
+        raise ProgressError("Complete this lesson's learning activity before marking it complete.", 409,
+                            "activity_not_done")
     with store.connect() as db:
         db.execute("UPDATE lesson_progress SET status = 'completed', completed_at = ? WHERE learner_id = ? "
                    "AND course_id = ? AND module_id = ? AND lesson_id = ? AND status != 'completed'",

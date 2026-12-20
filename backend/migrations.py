@@ -57,10 +57,22 @@ def _content_raw_difficulty(db):
     db.execute("CREATE INDEX IF NOT EXISTS engagement_content ON engagement (student_id, content_id)")
 
 
+def _activity_progress(db):
+    # a lesson's learning activity (curated.py): answered correctly once = done
+    db.executescript("""
+    CREATE TABLE IF NOT EXISTS activity_progress (
+        learner_id TEXT NOT NULL, course_id TEXT NOT NULL, module_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
+        attempts INTEGER NOT NULL DEFAULT 0, completed_at TEXT, updated_at TEXT NOT NULL,
+        PRIMARY KEY (learner_id, course_id, module_id, lesson_id)
+    );
+    """)
+
+
 MIGRATIONS = [
     (1, "baseline", _baseline),
     (2, "reference_mastery", _reference_mastery),
     (3, "content_raw_difficulty", _content_raw_difficulty),
+    (4, "activity_progress", _activity_progress),
 ]
 LATEST = MIGRATIONS[-1][0]
 

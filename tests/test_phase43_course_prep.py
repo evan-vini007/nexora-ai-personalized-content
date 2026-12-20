@@ -149,7 +149,7 @@ def prepare_java():
 def test_an_unprepared_course_is_listed_as_preparing_and_cannot_be_opened(model):
     listed = client().get("/api/v1/courses").get_json()["courses"]
     java = next(c for c in listed if c["id"] == COURSE)
-    assert java["preparation"] == {"state": "NOT_STARTED", "published": False, "lessons_ready": 0,
+    assert java["preparation"] == {"state": "NOT_STARTED", "published": False, "lessons_ready": 0, "event_ready": False, "status": "PREPARING",
                                    "lessons_total": 29}
     reply = client().post(f"/api/v1/courses/{COURSE}/enroll")
     assert reply.status_code == 409 and reply.get_json()["reason"] == "preparing"

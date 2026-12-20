@@ -91,6 +91,7 @@ const NexoraLesson = (() => {
         const box = $("lessonPage");
         page.key = keyOf(c, m, l);
         page.opened = null;
+        page.activity = null;
         NexoraLearning.parkQuiz();          // the quiz card must not be inside what is redrawn
         box.innerHTML = `<p class="lx-muted">Loading the lesson…</p>`;
         try {
@@ -126,13 +127,17 @@ const NexoraLesson = (() => {
         const li = page.module.lessons.indexOf(page.lesson);
         const flat = modules.flatMap(mod => mod.lessons.map(les => ({ mod, les })));
         const at = flat.findIndex(x => x.les === page.lesson);
-        return { mi, li, prev: flat[at - 1] || null, next: flat[at + 1] || null };
+        // "coming soon" lessons (event edition) are skipped
+        const usable = x => x.les.status !== "coming_soon";
+        const prev = flat.slice(0, at).reverse().find(usable) || null;
+        const next = flat.slice(at + 1).find(usable) || null;
+        return { mi, li, prev, next };
     }
 
     function renderFrame() {
         const c = page.course, m = page.module, l = page.lesson;
         const { mi, li } = position();
-        const status = { completed: "Completed", in_progress: "In progress", available: "Not started", locked: "Locked" }[l.status];
+        const status = { completed: "Completed", in_progress: "In progress", available: "Not started", locked: "Locked", coming_soon: "Coming soon" }[l.status];
         $("lessonPage").innerHTML = `
             <nav class="crs-crumbs" aria-label="Breadcrumb">
                 <a href="${courseHref(c.id)}">${esc(c.title)}</a> <span aria-hidden="true">›</span>
@@ -161,6 +166,12 @@ const NexoraLesson = (() => {
                 <a class="btn-primary" href="${courseHref(page.course.id)}">Go to the course</a>`;
             return;
         }
+        if (page.lesson.status === "coming_soon") {
+            box.innerHTML = `<p class="ls-locked">This lesson has not been prepared yet: it is coming soon. The other
+                lessons of this course marked available can be studied now.</p>
+                <a class="btn-secondary" href="${courseHref(page.course.id)}">Back to the course</a>`;
+            return;
+        }
         if (page.lesson.status === "locked") {
             box.innerHTML = `<p class="ls-locked">This lesson opens when the lessons and modules before it are complete.</p>
                 <a class="btn-secondary" href="${courseHref(page.course.id)}">See your progress</a>`;
@@ -182,7 +193,7 @@ const NexoraLesson = (() => {
             if (opened.status === "ready") {
                 page.opened = opened;
                 page.slide = firstUnseen(opened.slides);
-                if (opened.source === "cache" || opened.source === "prepared") {
+                if (opened.source === "cache" || opened.source === "prepared" || opened.source === "curated") {
                     await refreshProgress();
                 }
                 renderLesson(opened.interaction, opened.source);
@@ -210,7 +221,7 @@ const NexoraLesson = (() => {
         if (chip) {
             const status = page.lesson.status;
             chip.className = `ls-status ls-st-${status}`;
-            chip.textContent = { completed: "Completed", in_progress: "In progress", available: "Not started", locked: "Locked" }[status];
+            chip.textContent = { completed: "Completed", in_progress: "In progress", available: "Not started", locked: "Locked", coming_soon: "Coming soon" }[status];
         }
     }
 
@@ -401,7 +412,10 @@ const NexoraLesson = (() => {
                 ${st === "ready" ? "" : "disabled"}>${esc(LEVEL_NAMES[level] || level)}${st === "ready" ? ""
                     : st === "pending" ? " · preparing" : ""}</button>`;
         }).join("");
-        const verdict = report ? `
+        const isCurated = source === "curated" || Boolean(interaction.curated_lesson);
+        const verdict = isCurated ? `<div class="ls-check ls-curated"><span>Curated lesson: written and reviewed by the
+                NEXORA team for this course. It has not been checked by NEXORA's AI verifier.</span></div>`
+            : report ? `
             <div class="ls-check ls-v-${esc(report.verdict)}">
                 <span class="ls-check-verdict">${esc(VERDICTS[report.verdict] || report.verdict)}</span>
                 <span>${report.reliability_score === null || report.reliability_score === undefined ? "no score"
@@ -413,7 +427,8 @@ const NexoraLesson = (() => {
         box.innerHTML = `
             <div class="ls-lesson-head">
                 <div class="ls-levels" role="group" aria-label="Explanation level">${tabs}</div>
-                ${source === "cache" ? `<span class="lx-muted ls-source">A verified lesson, saved to your history</span>`
+                ${isCurated ? `<span class="lx-muted ls-source">Curated by the NEXORA team · opens without the AI model</span>`
+                    : source === "cache" ? `<span class="lx-muted ls-source">A verified lesson, saved to your history</span>`
                     : source === "prepared" || (interaction.prepared_lesson && !run)
                         ? `<span class="lx-muted ls-source">Prepared and verified before this course was published</span>` : ""}
                 ${!run && interaction.prepared_lesson ? `<button type="button" class="btn-small" data-ls="personalize"
@@ -423,19 +438,22 @@ const NexoraLesson = (() => {
             ${page.opened && page.opened.slides ? `<section class="ls-slides" aria-label="Visual slides"></section>` : ""}
             ${verdict}
             ${run && run.levelNote ? `<p class="lx-muted ls-note">${esc(run.levelNote)} in the background…</p>` : ""}
-            <section class="ls-visual" aria-label="Visual explanation">
+            ${isCurated ? "" : `<section class="ls-visual" aria-label="Visual explanation">
                 <div class="ls-visual-head">
                     <h3 class="ls-h4">Visual explanation</h3>
                     ${variant.diagram && variant.diagram.available ? ""
                         : `<button type="button" class="btn-secondary" data-ls="visual">Show a visual explanation</button>`}
                 </div>
                 <div class="ls-visual-body"></div>
-            </section>
+            </section>`}
             <div class="answer-body ls-body">${renderMarkdown(content)}${publicationNote(variant.publication)}</div>
-            <p class="lx-muted ls-ai">Written for your level by NEXORA's local AI and checked against evidence. Check the
-                flagged statements before relying on them.</p>`;
+            <section id="lessonActivity" class="ls-activity" aria-label="Learning activity" hidden></section>
+            ${isCurated ? `<p class="lx-muted ls-ai">Curated content for the event edition of this course. Ask AI if you
+                want it explained differently.</p>`
+                : `<p class="lx-muted ls-ai">Written for your level by NEXORA's local AI and checked against evidence. Check the
+                flagged statements before relying on them.</p>`}`;
         enhanceAnswer(box.querySelector(".ls-body"));
-        if (variant.diagram && variant.diagram.available) {
+        if (!isCurated && variant.diagram && variant.diagram.available) {
             NexoraDiagram.drawInto(box.querySelector(".ls-visual-body"), variant.diagram);
         }
         if (page.opened && page.opened.slides) {
@@ -443,9 +461,76 @@ const NexoraLesson = (() => {
         }
         page.shown = interaction;
         page.shownLevel = chosen;
-        // the lesson's own quiz: the same quiz card and engine as under any answer
-        NexoraLearning.attachQuiz($("lessonQuiz"), interaction, chosen);
+        // the lesson's own quiz: the same quiz card and engine as under any answer.
+        // A curated lesson has no prepared quiz, so no quiz card (none is made for it)
+        if (isCurated) {
+            NexoraLearning.parkQuiz();
+        }
+        else {
+            NexoraLearning.attachQuiz($("lessonQuiz"), interaction, chosen);
+        }
+        loadActivity();
         renderFoot();
+    }
+
+    /* ================= LEARNING ACTIVITY ================= */
+
+    // A short question checked on the server; answering it correctly is
+    // required before the lesson can be completed (event edition).
+    async function loadActivity() {
+        const key = page.key;
+        try {
+            const reply = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/activity`);
+            if (page.key !== key) {
+                return;
+            }
+            page.activity = reply.activity;
+        }
+        catch (error) {
+            page.activity = null;
+        }
+        renderActivity();
+        renderFoot();
+    }
+
+    function renderActivity(feedback) {
+        const box = $("lessonActivity");
+        const a = page.activity;
+        if (!box) {
+            return;
+        }
+        if (!a) {
+            box.hidden = true;
+            return;
+        }
+        box.hidden = false;
+        box.innerHTML = `
+            <h3 class="ls-h4">Learning activity</h3>
+            <p class="ls-act-q">${esc(a.question)}</p>
+            <div class="ls-act-options" role="group" aria-label="Answer options">${a.options.map((o, i) => `
+                <button type="button" class="ls-act-option${a.completed && i === a.answer_index ? " correct" : ""}"
+                    data-ls="activity" data-i="${i}" ${a.completed ? "disabled" : ""}>
+                    <span class="ls-act-letter">${"ABCDEFGH"[i]}</span><span>${esc(o)}</span></button>`).join("")}</div>
+            <p class="ls-act-feedback" role="status">${a.completed
+                ? `✓ Activity complete. ${esc(a.explanation || "")}`
+                : feedback ? esc(feedback) : "Choose an answer. You can try again if it is not right."}</p>`;
+    }
+
+    async function answerActivity(choice) {
+        try {
+            const result = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/activity`,
+                                     "POST", { choice });
+            page.activity = result.activity;
+            renderActivity(result.correct ? "" : "Not quite. Read the explanation above again and try another answer.");
+            renderFoot();
+        }
+        catch (error) {
+            toast(error.message, "error");
+        }
+    }
+
+    function activityLeft() {
+        return Boolean(page.activity && !page.activity.completed);
     }
 
     /* ================= SLIDES ================= */
@@ -519,7 +604,7 @@ const NexoraLesson = (() => {
             </div>
             <p class="lx-muted sl-note">${deck.progress.completed ? "✓ All slides seen."
                 : `${deck.count - seen.size} slide${deck.count - seen.size === 1 ? "" : "s"} still to see before this lesson can be completed.`}
-                Every slide is taken from this lesson's verified text.</p>`;
+                ${deck.source === "curated" ? "Every slide is taken from this curated lesson." : "Every slide is taken from this lesson's verified text."}</p>`;
         if (slide.kind === "diagram") {
             NexoraDiagram.drawInto(box.querySelector(".sl-diagram"), slide.visual);
         }
@@ -584,7 +669,8 @@ const NexoraLesson = (() => {
         if (note) {
             note.textContent = (deck.progress.completed ? "✓ All slides seen."
                 : `${deck.count - seen.size} slide${deck.count - seen.size === 1 ? "" : "s"} still to see before this lesson can be completed.`)
-                + " Every slide is taken from this lesson's verified text.";
+                + (deck.source === "curated" ? " Every slide is taken from this curated lesson."
+                    : " Every slide is taken from this lesson's verified text.");
         }
     }
 
@@ -605,6 +691,8 @@ const NexoraLesson = (() => {
                 ${l.status === "completed" ? `<span class="lb-done">✓ Lesson completed</span>`
                     : canComplete && slidesLeft() ? `<span class="lx-muted ls-slides-left">Go through the slides
                         to complete this lesson (${slidesLeft()} left)</span>`
+                    : canComplete && activityLeft() ? `<span class="lx-muted ls-activity-left">Complete the learning
+                        activity to finish this lesson</span>`
                     : canComplete ? `<button type="button" class="btn-primary" data-ls="complete">Mark lesson complete</button>` : ""}
             </div>
             <div class="ls-foot-side ls-right">
@@ -628,6 +716,11 @@ const NexoraLesson = (() => {
             return;
         }
         const action = button.dataset.ls;
+        if (action === "activity") {
+            button.disabled = true;
+            await answerActivity(Number(button.dataset.i));
+            return;
+        }
         if (action === "slide-prev" || action === "slide-next" || action === "slide-go") {
             const deck = page.opened.slides;
             page.slide = action === "slide-go" ? Number(button.dataset.n)

@@ -27,7 +27,8 @@ const NexoraCourses = (() => {
 
     const state = { facets: null, catalogTimer: null, course: null, progress: null, refs: null, mine: null };
 
-    const LESSON_STATES = { completed: "Completed", in_progress: "In progress", available: "Available", locked: "Locked" };
+    const LESSON_STATES = { completed: "Completed", in_progress: "In progress", available: "Available", locked: "Locked",
+                            coming_soon: "Coming soon" };
     const MODULE_STATES = { completed: "completed", in_progress: "in progress", available: "open", locked: "locked" };
     const ASSESSMENT_STATES = { locked: "after the lessons", available: "ready to take", passed: "passed" };
     const FINAL_STATES = {
@@ -90,7 +91,14 @@ const NexoraCourses = (() => {
         const mine = state.mine && state.mine[course.id];
         const percent = mine ? mine.progress.percent : 0;
         let action, status = "";
-        if (!prep.published) {
+        if (prep.event_ready) {
+            // event edition: the lessons with content can be studied now
+            status = `<p class="crs-prep crs-prep-event" role="status">
+                    <span class="crs-prep-dot" aria-hidden="true"></span>
+                    ${prep.lessons_available} of ${prep.lessons_total} lessons available now</p>`;
+            action = `<span class="crs-action">${mine ? "Continue learning" : "Start learning"}</span>`;
+        }
+        else if (!prep.published) {
             const total = prep.lessons_total || course.lessons;
             status = `<p class="crs-prep" role="status">
                     <span class="crs-prep-dot" aria-hidden="true"></span>
@@ -113,8 +121,8 @@ const NexoraCourses = (() => {
                         <span class="crs-progress-pct">${percent}% complete</span>
                     </div>` : "";
         return `
-            <li class="crs-card${prep.published ? "" : " crs-card-preparing"}">
-                <a class="crs-card-link" href="${courseHref(course.id)}" aria-label="${esc(course.title)}${prep.published ? "" : " (being prepared)"}">
+            <li class="crs-card${prep.published || prep.event_ready ? "" : " crs-card-preparing"}">
+                <a class="crs-card-link" href="${courseHref(course.id)}" aria-label="${esc(course.title)}${prep.published || prep.event_ready ? "" : " (being prepared)"}">
                     <div class="crs-card-art">${typeof NexoraCourseArt !== "undefined" ? NexoraCourseArt.thumb(course) : ""}</div>
                     <div class="crs-card-body">
                         <div class="crs-card-top">
@@ -419,7 +427,7 @@ const NexoraCourses = (() => {
 
     function statusMark(status) {
         const label = LESSON_STATES[status] || status;
-        const symbol = { completed: "✓", in_progress: "→", available: "○", locked: "" }[status] || "";
+        const symbol = { completed: "✓", in_progress: "→", available: "○", locked: "", coming_soon: "…" }[status] || "";
         return `<span class="crs-mark crs-mark-${esc(status)}" title="${esc(label)}" aria-label="${esc(label)}">${
             status === "locked" ? '<svg class="icon" aria-hidden="true"><use href="#i-lock"></use></svg>' : symbol}</span>`;
     }
@@ -429,6 +437,14 @@ const NexoraCourses = (() => {
             return "";
         }
         const ids = `data-module="${esc(m.id)}" data-lesson="${esc(l.id)}"`;
+        const event = state.progress.event && state.progress.event.active;
+        if (l.status === "coming_soon") {
+            return `<span class="crs-soon">Coming soon</span>`;
+        }
+        if (l.status === "in_progress" && event) {
+            // completing needs the lesson's slides and activity: done on the lesson page
+            return `<button type="button" class="btn-small crs-go" data-crs="open" ${ids}>Continue lesson</button>`;
+        }
         if (l.status === "available") {
             return `<button type="button" class="btn-small crs-go" data-crs="start" ${ids}>Start lesson</button>`;
         }
@@ -440,6 +456,22 @@ const NexoraCourses = (() => {
             return `<button type="button" class="btn-small" data-crs="open" ${ids}>Review</button>`;
         }
         return "";
+    }
+
+    // where an event-edition lesson's content comes from, and whether it has slides
+    function sourceTag(m, l) {
+        const own = (m.lessons || []).find(x => x.id === l.id) || l;
+        const tags = [];
+        if (own.prepared) {
+            tags.push(`<span class="crs-tag crs-tag-verified" title="Written by NEXORA's local AI and checked by its verifier before publication">Verified</span>`);
+        }
+        else if (own.curated) {
+            tags.push(`<span class="crs-tag crs-tag-curated" title="Written and reviewed by the NEXORA team; not checked by the verifier">Curated</span>`);
+        }
+        if (own.has_slides) {
+            tags.push(`<span class="crs-tag crs-tag-slides" title="This lesson has visual slides">Slides</span>`);
+        }
+        return tags.join("");
     }
 
     function moduleHtml(m, index, ma, mine, open) {
@@ -465,6 +497,7 @@ const NexoraCourses = (() => {
                             <div class="crs-lesson-head">
                                 ${mine && state.progress.enrolled ? statusMark(l.status) : ""}
                                 <span class="crs-lesson-title">${esc(l.title)}</span>
+                                ${sourceTag(m, l)}
                                 <span class="crs-lesson-min">${l.minutes} min</span>
                             </div>
                             <ul class="crs-lesson-objectives">${l.objectives.map(o => `<li>${esc(o)}</li>`).join("")}</ul>
@@ -497,7 +530,7 @@ const NexoraCourses = (() => {
             return "";
         }
         const prep = c.preparation || { published: true };
-        if (!p.enrolled && !prep.published) {
+        if (!p.enrolled && !prep.published && !prep.event_ready) {
             const total = prep.lessons_total || c.lessons;
             const percent = total ? Math.round(100 * (prep.lessons_ready || 0) / total) : 0;
             return `
@@ -514,6 +547,9 @@ const NexoraCourses = (() => {
                 <div class="crs-progress crs-progress-new">
                     <p class="crs-progress-title">Start this course</p>
                     <p class="crs-muted">Free. Your progress is saved on this computer.</p>
+                    ${prep.event_ready ? `<p class="crs-muted crs-event-note">${prep.lessons_available} of ${prep.lessons_total}
+                        lessons are available now (${prep.lessons_prepared ? `${prep.lessons_prepared} written and verified by NEXORA's AI` : ""}${prep.lessons_prepared && prep.lessons_curated ? ", " : ""}${prep.lessons_curated ? `${prep.lessons_curated} curated by the NEXORA team` : ""});
+                        the others are coming soon.</p>` : ""}
                     <button type="button" class="btn-primary" data-crs="enroll">Enroll in ${esc(c.title)}</button>
                 </div>`;
         }

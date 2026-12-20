@@ -56,6 +56,7 @@ import content_check
 import course_assessments
 import course_prep
 import courses
+import curated
 import identity
 import evidence
 import progress
@@ -512,7 +513,18 @@ def _preparation(course_id):
     state = course_prep.course_state(course_id)
     if not config.REQUIRE_PREPARED_COURSES:
         state = {**state, "published": True}
-    return {k: state[k] for k in ("state", "published", "lessons_ready", "lessons_total")}
+    found = {k: state[k] for k in ("state", "published", "lessons_ready", "lessons_total")}
+    # event mode: studied in the lessons that have content (EVENT_READY), never
+    # called fully prepared; counts say how many lessons come from where
+    found["event_ready"] = bool(progress.event_rules(course_id))
+    if found["event_ready"]:
+        content = progress.lesson_content(course_id)
+        found.update(status="EVENT_READY", lessons_available=len(content),
+                     lessons_curated=sum(1 for v in content.values() if v == "curated"),
+                     lessons_prepared=sum(1 for v in content.values() if v == "prepared"))
+    else:
+        found["status"] = "FULLY_PREPARED" if found["published"] else "PREPARING"
+    return found
 
 
 @api.route("/courses/<course_id>", methods=["GET"])
@@ -528,6 +540,10 @@ def course_get(course_id):
             row = states.get((module["id"], lesson["id"])) or {}
             lesson["prepared"] = row.get("state") == course_prep.READY
             lesson["has_slides"] = bool(row.get("state") == course_prep.READY and row.get("slides"))
+            if course["preparation"]["event_ready"] and not lesson["prepared"]:
+                item = curated.lesson(course_id, module["id"], lesson["id"])
+                lesson["curated"] = item is not None
+                lesson["has_slides"] = bool(item and item.get("slides"))
     return jsonify(course)
 
 
@@ -583,6 +599,21 @@ def lesson_slide_seen(course_id, module_id, lesson_id):
         return error("slide must be a slide number.")
     return jsonify({"progress": progress.see_slide(progress.learner_id(), course_id, module_id, lesson_id,
                                                    number)})
+
+
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/activity", methods=["GET"])
+def lesson_activity(course_id, module_id, lesson_id):
+    """The lesson's learning activity (no answer until it is done), or {"activity": null}."""
+    courses.ensure_synced()
+    return jsonify({"activity": progress.activity_for(progress.learner_id(), course_id, module_id, lesson_id)})
+
+
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/activity", methods=["POST"])
+def lesson_activity_answer(course_id, module_id, lesson_id):
+    """{"choice": option index}: graded on the server; correct once = the activity is done."""
+    courses.ensure_synced()
+    return jsonify(progress.answer_activity(progress.learner_id(), course_id, module_id, lesson_id,
+                                            body().get("choice")))
 
 
 @api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/complete", methods=["POST"])

@@ -114,6 +114,12 @@ COURSES_PATH = _env("NEXORA_COURSES_PATH", os.path.join(ROOT_DIR, "data", "cours
 # from resuming at start-up (jobs stay queued).
 REQUIRE_PREPARED_COURSES = _env("NEXORA_REQUIRE_PREPARED_COURSES", "1") != "0"
 COURSE_PREP_ENABLED = _env("NEXORA_COURSE_PREP", "1") != "0"
+# Event mode: a course that is not fully prepared can still be studied in
+# the lessons that have content (prepared lessons, or curated lessons from
+# data/curated/, see curated.py); lessons without content show as "coming
+# soon", and lessons with content open in any order. 0 restores the strict
+# rules (a course opens only when every lesson is prepared; lessons in order).
+EVENT_MODE = _env("NEXORA_EVENT_MODE", "1") != "0"
 
 # Administrator pages and endpoints (course preparation, scheduler metrics):
 # requests from this machine, or with header X-Nexora-Admin set to this token.

@@ -89,7 +89,7 @@ def test_each_migration_is_idempotent_after_an_interrupted_upgrade(tmp_path):
     db.execute("DELETE FROM schema_version WHERE version >= 2")
     db.commit()
     again = migrations.ensure(db, path)
-    assert again["applied"] == [2, 3] and again["backup"].startswith(path + ".bak-1-")
+    assert again["applied"] == list(range(2, migrations.LATEST + 1)) and again["backup"].startswith(path + ".bak-1-")
     assert db.execute("SELECT COUNT(*) FROM students").fetchone()[0] == 1
     db.close()
 
