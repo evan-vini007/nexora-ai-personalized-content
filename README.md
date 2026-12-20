@@ -120,15 +120,17 @@ GPU) and the verification status of the Docker setup:
 ### 4. Real learner data (PS4)
 
 ```bash
-python tools/ingest_learning_data.py --students students.csv --assessments assessment_scores.csv \
-    --engagement engagement_logs.csv --content content_catalog.csv --source amypo
+python tools/ingest_learning_data.py --dir export/ --source amypo --dry-run   # check and count only
+python tools/ingest_learning_data.py --dir export/ --source amypo             # the five official files
+python tools/ingest_learning_data.py --purge amypo                            # delete the dataset afterwards
 ```
 
 Formats and column aliases are in the script; any subset of files may be
 given (`--topics` adds a prerequisite graph; `topic_mastery.csv` of the
 official set is a reference for evaluation, never a substitute for computed
-mastery). The data stays in `data/learners.db`; delete it
-after the evaluation ([docs/security.md](docs/security.md), S8).
+mastery). The data stays in `data/learners.db`; `--purge` deletes the
+dataset's learners and rows and compacts the file
+([docs/security.md](docs/security.md), S8).
 
 Settings are environment variables; the main ones are under
 [Configuration](#configuration).
