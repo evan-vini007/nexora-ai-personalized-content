@@ -100,3 +100,13 @@ def test_statements_and_methods_from_several_earlier_blocks_combine():
     results = code_check.check_code(blocks("int base = 10;", "static int twice(int x) { return 2 * x; }",
                                            "System.out.println(twice(base));"), execute=False)
     assert [r["compiled"]["ok"] for r in results] == [True, True, True]
+
+
+
+def test_a_fragment_without_its_imports_compiles_but_a_program_without_them_does_not():
+    fragment = "List<String> names = new ArrayList<>();\nnames.add(\"Ada\");\nSystem.out.println(names);"
+    result = code_check.check_code(blocks(fragment), execute=False)[0]
+    assert result["compiled"]["ok"] is True and "java.util imports" in result["compiled"]["detail"]
+    program = ("public class Main {\n    public static void main(String[] args) {\n"
+               "        List<String> names = new ArrayList<>();\n    }\n}")
+    assert code_check.check_code(blocks(program), execute=False)[0]["status"] == "failed"

@@ -292,6 +292,12 @@ def _javac(javac, folder, source, offset, earlier=()):
     return code_ == 0, detail, seconds, err
 
 
+# Teaching fragments often leave out the imports a whole program would have
+# ("List<String> names = new ArrayList<>();"); a fragment is compiled with
+# these too (never a whole program: there a missing import is a real error).
+FRAGMENT_IMPORTS = "import java.util.*;\nimport java.util.function.*;\nimport java.util.stream.*;\n"
+
+
 def is_template(code):
     """A syntax template: two or more different placeholders (see JAVA_PLACEHOLDER)."""
     found = {m.group(0).lower() for m in JAVA_PLACEHOLDER.finditer(code)}
@@ -331,12 +337,21 @@ def _check_java(code, folder, execute, earlier=(), fragments=()):
         ok, detail, seconds, err = _javac(javac, folder, source, offset, earlier)
         with_earlier = ok
 
+    with_imports = False
+    if not ok and not JAVA_TYPE.search(code) and "cannot find symbol" in (first_error[1] or ""):
+        for label, source, offset in _java_sources(FRAGMENT_IMPORTS + _one_public_type(code)):
+            ok, detail, seconds, err = _javac(javac, folder, source, offset)
+            if ok:
+                with_imports = True
+                break
+
     # Statements using a variable declared in an earlier block of the lesson
     # compile with those blocks' statements before them.
     with_fragments = False
     if not ok and fragments and not JAVA_TYPE.search(code) and "cannot find symbol" in (first_error[1] or ""):
         texts = [f for _, f in fragments] + [code]
-        imports = "\n".join(dict.fromkeys(i for t in texts for i in JAVA_IMPORT.findall(t)))
+        imports = "\n".join(dict.fromkeys([*(i for t in texts for i in JAVA_IMPORT.findall(t)),
+                                            *FRAGMENT_IMPORTS.strip().splitlines()]))
         head = (imports + "\n") if imports else ""
         members = [JAVA_IMPORT.sub("", f) for kind, f in fragments if kind == "method"]
         statements = [JAVA_IMPORT.sub("", f) for kind, f in fragments if kind == "statements"]
@@ -368,6 +383,7 @@ def _check_java(code, folder, execute, earlier=(), fragments=()):
         "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")
                    + (", together with the classes of the earlier code blocks" if with_earlier else "")
                    + (", with the statements and methods of the earlier code blocks" if with_fragments else "")
+                   + (", with the standard java.util imports a fragment leaves out" if with_imports else "")
                    ) if ok else detail,
         "wrapped": wrapped if ok else None,
     }
