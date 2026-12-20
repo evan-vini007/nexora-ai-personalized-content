@@ -503,3 +503,15 @@ def test_the_metrics_report_the_scheduler_queues_and_machine(model):
     assert set(metrics["scheduler"]["tiers"]) == {"P0", "P1", "P2", "P3", "P4"}
     assert "course_preparation" in metrics["queues"] and "quiz_preparation" in metrics["queues"]
     assert metrics["machine"]["ram"]["total_gb"] > 0
+
+
+def test_a_lesson_left_in_the_middle_by_a_stopped_process_is_queued_again_on_request(model, monkeypatch):
+    queued = []
+    monkeypatch.setattr(course_prep, "_enqueue", queued.append)
+    course_prep.request(COURSE)
+    module_id, lesson_id = first_lessons()[0]
+    course_prep._write(COURSE, module_id, lesson_id, state=course_prep.GENERATING, job_id="gone")
+    queued.clear()
+    course_prep.request(COURSE)
+    assert course_prep.lesson_states(COURSE)[(module_id, lesson_id)]["state"] == "QUEUED"
+    assert (COURSE, module_id, lesson_id) in queued

@@ -257,9 +257,17 @@ def request(course_id):
     queued = 0
     for module_id, lesson, position in lessons_of(course):
         row = states[(module_id, lesson["id"])]
+        key = (course_id, module_id, lesson["id"])
+        if row["state"] in WORKING:
+            with _lock:
+                orphaned = key not in _pending
+            if orphaned:
+                # left in the middle by a process that stopped: queued again
+                _write(*key, state=QUEUED, job_id=None)
+                row = {**row, "state": QUEUED}
         if row["state"] in (READY, QUEUED, *WORKING):
             if row["state"] != READY:
-                _enqueue((course_id, module_id, lesson["id"]))
+                _enqueue(key)
             continue
         if row["state"] == FAILED and row.get("attempts", 0) >= MAX_ATTEMPTS:
             attempts = 0                       # asked again by an administrator: a fresh set of attempts

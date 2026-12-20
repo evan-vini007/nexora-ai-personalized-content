@@ -88,7 +88,9 @@ def main():
     course = sys.argv[1] if len(sys.argv) > 1 else "ui-ux-design"
     folder = tempfile.mkdtemp(prefix="nexora-mixed-")
     env = {**os.environ, "NEXORA_FASTAPI_PORT": str(PORT), "NEXORA_HISTORY_PATH": os.path.join(folder, "h.db"),
-           "NEXORA_LEARNERS_PATH": os.path.join(folder, "l.db"), "NEXORA_SECRET_KEY": "mixed-" + "x" * 40}
+           "NEXORA_LEARNERS_PATH": os.path.join(folder, "l.db"), "NEXORA_SECRET_KEY": "mixed-" + "x" * 40,
+           # the course job starts when this test asks for it, after the baseline
+           "NEXORA_COURSE_PREP": "0"}
     log = open(os.path.join(folder, "server.log"), "w")
     server = subprocess.Popen([sys.executable, os.path.join(ROOT, "backend", "fastapi_app.py")], env=env,
                               stdout=log, stderr=subprocess.STDOUT)

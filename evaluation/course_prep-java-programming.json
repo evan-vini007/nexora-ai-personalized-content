@@ -1,0 +1,1216 @@
+{
+  "course": "java-programming",
+  "state": "PREPARING",
+  "published": false,
+  "lessons_total": 29,
+  "lessons_ready": 23,
+  "counts": {
+    "READY": 23,
+    "FAILED": 2,
+    "QUEUED": 4
+  },
+  "requested_at": "2026-12-20T07:13:10+00:00",
+  "lessons": [
+    {
+      "module": "intro",
+      "lesson": "what-is-java",
+      "title": "What Java is and where it is used",
+      "state": "READY",
+      "seconds": 337.7,
+      "attempts": 0,
+      "error": null,
+      "slides": 5,
+      "quiz_questions": 8,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 79,
+          "supported": 12,
+          "contradicted": 0,
+          "insufficient_evidence": 7,
+          "claims": 19,
+          "corrected": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 77,
+          "supported": 13,
+          "contradicted": 0,
+          "insufficient_evidence": 7,
+          "claims": 20,
+          "corrected": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 63,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 15,
+          "claims": 20,
+          "corrected": 0
+        }
+      }
+    },
+    {
+      "module": "intro",
+      "lesson": "jdk-jvm",
+      "title": "The JDK, the JRE and the JVM",
+      "state": "READY",
+      "seconds": 338.9,
+      "attempts": 0,
+      "error": null,
+      "slides": 5,
+      "quiz_questions": 0,
+      "quiz_error": "This answer explains only a few distinct points: most questions written about it asked the same thing, so a quiz could not be made (4 distinct questions; at least 5 are needed).",
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 76,
+          "supported": 13,
+          "contradicted": 0,
+          "insufficient_evidence": 7,
+          "claims": 20,
+          "corrected": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 69,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 12,
+          "claims": 20,
+          "corrected": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 76,
+          "supported": 12,
+          "contradicted": 0,
+          "insufficient_evidence": 8,
+          "claims": 20,
+          "corrected": 0
+        }
+      }
+    },
+    {
+      "module": "intro",
+      "lesson": "first-program",
+      "title": "Your first Java program",
+      "state": "READY",
+      "seconds": 284.0,
+      "attempts": 0,
+      "error": null,
+      "slides": 7,
+      "quiz_questions": 6,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 73,
+          "supported": 6,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 10,
+          "corrected": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 17,
+          "corrected": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 66,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 15,
+          "corrected": 0
+        }
+      }
+    },
+    {
+      "module": "basics",
+      "lesson": "variables",
+      "title": "Variables and primitive data types",
+      "state": "READY",
+      "seconds": 235.3,
+      "attempts": 2,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 3,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 76,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 6,
+          "claims": 10,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 72,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 9,
+          "claims": 19,
+          "corrected": 2,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 73,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "basics",
+      "lesson": "operators",
+      "title": "Arithmetic, comparison and logical operators",
+      "state": "READY",
+      "seconds": 388.4,
+      "attempts": 1,
+      "error": null,
+      "slides": 5,
+      "quiz_questions": 5,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 9,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 19,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 72,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 19,
+          "corrected": 4,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 1
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 62,
+          "supported": 3,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 13,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "basics",
+      "lesson": "casting-input",
+      "title": "Type conversion and reading input",
+      "state": "READY",
+      "seconds": 347.6,
+      "attempts": 0,
+      "error": null,
+      "slides": 0,
+      "quiz_questions": 3,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "unverifiable",
+          "reliability_score": 62,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 13,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "unverifiable",
+          "reliability_score": 56,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 16,
+          "claims": 18,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 53,
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient_evidence": 16,
+          "claims": 16,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "control-flow",
+      "lesson": "if-switch",
+      "title": "if, else and switch",
+      "state": "READY",
+      "seconds": 327.1,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 6,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 72,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 6,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 15,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 76,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 5,
+          "claims": 13,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "control-flow",
+      "lesson": "loops",
+      "title": "for, while and do-while loops",
+      "state": "READY",
+      "seconds": 236.0,
+      "attempts": 1,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 0,
+      "quiz_error": "NEXORA could verify only 0 of the questions the local model wrote for this answer (a quiz needs at least 3). Try again for a new set.",
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 8,
+          "claims": 10,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 2,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 81,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 3,
+          "claims": 7,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 61,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 6,
+          "claims": 8,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 2,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "control-flow",
+      "lesson": "break-continue",
+      "title": "break, continue and nested loops",
+      "state": "READY",
+      "seconds": 402.1,
+      "attempts": 1,
+      "error": null,
+      "slides": 0,
+      "quiz_questions": 5,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 14,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 64,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 15,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 64,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 15,
+          "claims": 19,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "methods",
+      "lesson": "defining-methods",
+      "title": "Defining and calling methods",
+      "state": "READY",
+      "seconds": 243.0,
+      "attempts": 1,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 69,
+          "supported": 3,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 7,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 75,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 5,
+          "claims": 15,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 14,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "methods",
+      "lesson": "overloading-scope",
+      "title": "Method overloading and variable scope",
+      "state": "READY",
+      "seconds": 252.9,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 70,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 5,
+          "claims": 10,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 74,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 8,
+          "claims": 18,
+          "corrected": 2,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 6,
+          "contradicted": 0,
+          "insufficient_evidence": 12,
+          "claims": 18,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "methods",
+      "lesson": "recursion",
+      "title": "Recursion",
+      "state": "READY",
+      "seconds": 255.3,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 6,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 74,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 8,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 6,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 74,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 9,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "classes",
+      "lesson": "classes-objects",
+      "title": "Classes, objects and fields",
+      "state": "READY",
+      "seconds": 375.2,
+      "attempts": 0,
+      "error": null,
+      "slides": 0,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 78,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 7,
+          "claims": 17,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 83,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 14,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 81,
+          "supported": 13,
+          "contradicted": 0,
+          "insufficient_evidence": 6,
+          "claims": 19,
+          "corrected": 2,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "classes",
+      "lesson": "constructors",
+      "title": "Constructors and the this keyword",
+      "state": "READY",
+      "seconds": 265.3,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 6,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 68,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 7,
+          "claims": 11,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 63,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 12,
+          "claims": 17,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 66,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 14,
+          "claims": 19,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "classes",
+      "lesson": "static-members",
+      "title": "Static fields and methods",
+      "state": "READY",
+      "seconds": 358.1,
+      "attempts": 0,
+      "error": null,
+      "slides": 7,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 64,
+          "supported": 6,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 17,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 2,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "unverifiable",
+          "reliability_score": 60,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 15,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 73,
+          "supported": 10,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "inheritance",
+      "lesson": "extends",
+      "title": "Inheritance with extends",
+      "state": "READY",
+      "seconds": 214.5,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 3,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 78,
+          "supported": 3,
+          "contradicted": 0,
+          "insufficient_evidence": 3,
+          "claims": 6,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 6,
+          "claims": 8,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 74,
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient_evidence": 5,
+          "claims": 12,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "inheritance",
+      "lesson": "overriding",
+      "title": "Method overriding",
+      "state": "READY",
+      "seconds": 311.5,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 3,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 85,
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient_evidence": 3,
+          "claims": 10,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 72,
+          "supported": 3,
+          "contradicted": 0,
+          "insufficient_evidence": 5,
+          "claims": 8,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 6,
+          "contradicted": 0,
+          "insufficient_evidence": 8,
+          "claims": 14,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "inheritance",
+      "lesson": "polymorphism",
+      "title": "Polymorphism and dynamic dispatch",
+      "state": "READY",
+      "seconds": 358.0,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 78,
+          "supported": 6,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 10,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 86,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 3,
+          "claims": 11,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 7,
+          "contradicted": 0,
+          "insufficient_evidence": 12,
+          "claims": 19,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "abstraction",
+      "lesson": "encapsulation",
+      "title": "Encapsulation and access modifiers",
+      "state": "READY",
+      "seconds": 316.3,
+      "attempts": 0,
+      "error": null,
+      "slides": 7,
+      "quiz_questions": 3,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 73,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 6,
+          "claims": 14,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 8,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 19,
+          "corrected": 2,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "partially_reliable",
+          "reliability_score": 71,
+          "supported": 9,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "abstraction",
+      "lesson": "abstract-classes",
+      "title": "Abstract classes",
+      "state": "READY",
+      "seconds": 331.9,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 5,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "unverifiable",
+          "reliability_score": 59,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 10,
+          "claims": 12,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 12,
+          "claims": 16,
+          "corrected": 2,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 59,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 15,
+          "claims": 19,
+          "corrected": 0,
+          "publication": "held_back",
+          "held_back": 1,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "abstraction",
+      "lesson": "interfaces",
+      "title": "Interfaces",
+      "state": "READY",
+      "seconds": 321.0,
+      "attempts": 2,
+      "error": null,
+      "slides": 0,
+      "quiz_questions": 4,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 8,
+          "claims": 13,
+          "corrected": 3,
+          "publication": "held_back",
+          "held_back": 2,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 68,
+          "supported": 9,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 58,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 16,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "data",
+      "lesson": "arrays",
+      "title": "Arrays",
+      "state": "FAILED",
+      "seconds": 169.7,
+      "attempts": 3,
+      "error": "the verifier found the beginner level misleading after correction (2 contradicted claims, 0 self-contradictions): “The Java code is valid Java.” (Java code does not compile: line 1: error: statements not expected outside of methods and initializers); “The Java code runs without errors.” (Java code compiled but failed when run: Exception in thread \"main\" java.lang.ArrayIndexOutOfBoundsException: Index 5 out of bounds for length 5)",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "data",
+      "lesson": "strings",
+      "title": "Strings and StringBuilder",
+      "state": "READY",
+      "seconds": 265.9,
+      "attempts": 0,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 5,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "unverifiable",
+          "reliability_score": 58,
+          "supported": 4,
+          "contradicted": 0,
+          "insufficient_evidence": 14,
+          "claims": 18,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "unverifiable",
+          "reliability_score": 63,
+          "supported": 1,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 12,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 55,
+          "supported": 0,
+          "contradicted": 0,
+          "insufficient_evidence": 20,
+          "claims": 20,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    },
+    {
+      "module": "data",
+      "lesson": "collections",
+      "title": "ArrayList, HashMap and HashSet",
+      "state": "FAILED",
+      "seconds": 289.3,
+      "attempts": 3,
+      "error": "the intermediate level had 3 contradicted statements that could not be corrected (at most 2 may be held back from a course lesson): “Examples of operations you might perform on a List include adding, removing, and accessing elements by index.”; “Operations you might perform on a Map include adding, removing, and retrieving elements by key.”; “If you need a collection that stores elements without a key-value relationship, use a List or a Set.”",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "exceptions",
+      "lesson": "try-catch",
+      "title": "try, catch and finally",
+      "state": "QUEUED",
+      "seconds": 152.5,
+      "attempts": 2,
+      "error": "the verifier found the beginner level misleading after correction (1 contradicted claims, 0 self-contradictions): “The Java code is valid Java.” (Java code does not compile: line 20: error: unreported exception Exception; must be caught or declared to be thrown)",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "exceptions",
+      "lesson": "checked-unchecked",
+      "title": "Checked and unchecked exceptions",
+      "state": "QUEUED",
+      "seconds": 246.4,
+      "attempts": 2,
+      "error": "the verifier found the beginner level misleading after correction (1 contradicted claims, 0 self-contradictions): “The Java code is valid Java.” (Java code does not compile: line 1: error: cannot find symbol)",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "exceptions",
+      "lesson": "custom-exceptions",
+      "title": "Throwing and creating exceptions",
+      "state": "QUEUED",
+      "seconds": 166.7,
+      "attempts": 1,
+      "error": "the verifier found the beginner level misleading after correction (2 contradicted claims, 0 self-contradictions): “The Java code runs without errors.” (Java code compiled but failed when run: Exception in thread \"main\" java.lang.NullPointerException: Cannot load from int array because \"<local1>\" is null); “The Java code is valid Java.” (Java code does not compile: line 13: error: unreported exception CustomException; must be caught or declared to be thrown)",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "files",
+      "lesson": "reading-files",
+      "title": "Reading text files",
+      "state": "QUEUED",
+      "seconds": 129.4,
+      "attempts": 1,
+      "error": "the verifier found the beginner level misleading after correction (1 contradicted claims, 0 self-contradictions): “The Java code is valid Java.” (Java code does not compile: line 14: error: cannot find symbol)",
+      "slides": 0,
+      "quiz_questions": 0,
+      "quiz_error": null,
+      "checks": null
+    },
+    {
+      "module": "files",
+      "lesson": "writing-files",
+      "title": "Writing text files",
+      "state": "READY",
+      "seconds": 241.2,
+      "attempts": 1,
+      "error": null,
+      "slides": 6,
+      "quiz_questions": 5,
+      "quiz_error": null,
+      "checks": {
+        "beginner": {
+          "verdict": "partially_reliable",
+          "reliability_score": 67,
+          "supported": 1,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 5,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "intermediate": {
+          "verdict": "partially_reliable",
+          "reliability_score": 65,
+          "supported": 2,
+          "contradicted": 0,
+          "insufficient_evidence": 4,
+          "claims": 6,
+          "corrected": 1,
+          "publication": "corrected",
+          "held_back": 0,
+          "sections_repaired": 0
+        },
+        "advanced": {
+          "verdict": "unverifiable",
+          "reliability_score": 62,
+          "supported": 5,
+          "contradicted": 0,
+          "insufficient_evidence": 11,
+          "claims": 16,
+          "corrected": 0,
+          "publication": "verified",
+          "held_back": 0,
+          "sections_repaired": 0
+        }
+      }
+    }
+  ]
+}

@@ -1,0 +1,374 @@
+[
+  {
+    "text": "correct",
+    "chars": 264,
+    "corrections": false,
+    "seconds": 24.4,
+    "verdict": "partially_reliable",
+    "reliability_score": 0.7,
+    "summary": {
+      "claims": 4,
+      "statuses": {
+        "VERIFIED": 1,
+        "SUPPORTED": 1,
+        "MISLEADING": 0,
+        "CONTRADICTED": 0,
+        "INSUFFICIENT_EVIDENCE": 2
+      },
+      "supported": 2,
+      "contradicted": 0,
+      "misleading": 0,
+      "insufficient_evidence": 2
+    },
+    "timing_ms": {
+      "verification": 24309,
+      "corrections": 0,
+      "total": 24309
+    },
+    "corrections_offered": [],
+    "claims": [
+      {
+        "text": "Photosynthesis is the process by which green plants use sunlight to make food from carbon dioxide and water.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "It takes place mainly in the leaves, inside chloroplasts.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Oxygen is released as a by-product.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python is a programming language created by Guido van Rossum.",
+        "status": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "text": "partly_wrong",
+    "chars": 228,
+    "corrections": false,
+    "seconds": 1.7,
+    "verdict": "fabricated",
+    "reliability_score": 0.51,
+    "summary": {
+      "claims": 4,
+      "statuses": {
+        "VERIFIED": 2,
+        "SUPPORTED": 0,
+        "MISLEADING": 0,
+        "CONTRADICTED": 2,
+        "INSUFFICIENT_EVIDENCE": 0
+      },
+      "supported": 2,
+      "contradicted": 2,
+      "misleading": 0,
+      "insufficient_evidence": 0
+    },
+    "timing_ms": {
+      "verification": 1563,
+      "corrections": 0,
+      "total": 1563
+    },
+    "corrections_offered": [],
+    "claims": [
+      {
+        "text": "Java was created by Microsoft in 1991 and is always faster than C.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "Java programs are compiled to bytecode that runs on the Java Virtual Machine.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "The Moon is larger than the Earth.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "Water boils at 100 degrees Celsius at sea level.",
+        "status": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "text": "long",
+    "chars": 1826,
+    "corrections": false,
+    "seconds": 3.7,
+    "verdict": "misleading",
+    "reliability_score": 0.5,
+    "summary": {
+      "claims": 12,
+      "statuses": {
+        "VERIFIED": 2,
+        "SUPPORTED": 2,
+        "MISLEADING": 0,
+        "CONTRADICTED": 3,
+        "INSUFFICIENT_EVIDENCE": 5
+      },
+      "supported": 4,
+      "contradicted": 3,
+      "misleading": 0,
+      "insufficient_evidence": 5
+    },
+    "timing_ms": {
+      "verification": 3707,
+      "corrections": 0,
+      "total": 3707
+    },
+    "corrections_offered": [],
+    "claims": [
+      {
+        "text": "The Python programming language was first released in 1991.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python uses indentation to define blocks of code.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "A list in Python can hold items of different types.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python is a compiled language that never uses an interpreter.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "The Earth orbits the Sun once every year.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "Mount Everest is the highest mountain above sea level.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "The human heart has four chambers.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "Light travels faster than sound.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "Photosynthesis takes place in the mitochondria of plant cells.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "The Pacific Ocean is the largest ocean on Earth.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "Sorting algorithms such as merge sort divide a list into halves.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "A binary search works only on sorted data.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      }
+    ]
+  },
+  {
+    "text": "correct",
+    "chars": 264,
+    "corrections": true,
+    "seconds": 0.9,
+    "verdict": "partially_reliable",
+    "reliability_score": 0.7,
+    "summary": {
+      "claims": 4,
+      "statuses": {
+        "VERIFIED": 1,
+        "SUPPORTED": 1,
+        "MISLEADING": 0,
+        "CONTRADICTED": 0,
+        "INSUFFICIENT_EVIDENCE": 2
+      },
+      "supported": 2,
+      "contradicted": 0,
+      "misleading": 0,
+      "insufficient_evidence": 2
+    },
+    "timing_ms": {
+      "verification": 866,
+      "corrections": 0,
+      "total": 866
+    },
+    "corrections_offered": [],
+    "claims": [
+      {
+        "text": "Photosynthesis is the process by which green plants use sunlight to make food from carbon dioxide and water.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "It takes place mainly in the leaves, inside chloroplasts.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Oxygen is released as a by-product.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python is a programming language created by Guido van Rossum.",
+        "status": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "text": "partly_wrong",
+    "chars": 228,
+    "corrections": true,
+    "seconds": 4.4,
+    "verdict": "fabricated",
+    "reliability_score": 0.51,
+    "summary": {
+      "claims": 4,
+      "statuses": {
+        "VERIFIED": 2,
+        "SUPPORTED": 0,
+        "MISLEADING": 0,
+        "CONTRADICTED": 2,
+        "INSUFFICIENT_EVIDENCE": 0
+      },
+      "supported": 2,
+      "contradicted": 2,
+      "misleading": 0,
+      "insufficient_evidence": 0
+    },
+    "timing_ms": {
+      "verification": 1141,
+      "corrections": 3204,
+      "total": 4346
+    },
+    "corrections_offered": [
+      {
+        "claim": "Java was created by Microsoft in 1991 and is always faster than C.",
+        "kind": "evidence",
+        "text": null,
+        "verified": false
+      },
+      {
+        "claim": "The Moon is larger than the Earth.",
+        "kind": "evidence",
+        "text": null,
+        "verified": false
+      }
+    ],
+    "claims": [
+      {
+        "text": "Java was created by Microsoft in 1991 and is always faster than C.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "Java programs are compiled to bytecode that runs on the Java Virtual Machine.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "The Moon is larger than the Earth.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "Water boils at 100 degrees Celsius at sea level.",
+        "status": "VERIFIED"
+      }
+    ]
+  },
+  {
+    "text": "long",
+    "chars": 1826,
+    "corrections": true,
+    "seconds": 6.3,
+    "verdict": "misleading",
+    "reliability_score": 0.5,
+    "summary": {
+      "claims": 12,
+      "statuses": {
+        "VERIFIED": 2,
+        "SUPPORTED": 2,
+        "MISLEADING": 0,
+        "CONTRADICTED": 3,
+        "INSUFFICIENT_EVIDENCE": 5
+      },
+      "supported": 4,
+      "contradicted": 3,
+      "misleading": 0,
+      "insufficient_evidence": 5
+    },
+    "timing_ms": {
+      "verification": 2193,
+      "corrections": 4099,
+      "total": 6292
+    },
+    "corrections_offered": [
+      {
+        "claim": "Python is a compiled language that never uses an interpreter.",
+        "kind": "rewrite",
+        "text": "Python is an interpreted language that does not require compilation before running.",
+        "verified": true
+      },
+      {
+        "claim": "Photosynthesis takes place in the mitochondria of plant cells.",
+        "kind": "evidence",
+        "text": null,
+        "verified": false
+      },
+      {
+        "claim": "Sorting algorithms such as merge sort divide a list into halves.",
+        "kind": "evidence",
+        "text": null,
+        "verified": false
+      }
+    ],
+    "claims": [
+      {
+        "text": "The Python programming language was first released in 1991.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python uses indentation to define blocks of code.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "A list in Python can hold items of different types.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "Python is a compiled language that never uses an interpreter.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "The Earth orbits the Sun once every year.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "Mount Everest is the highest mountain above sea level.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      },
+      {
+        "text": "The human heart has four chambers.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "Light travels faster than sound.",
+        "status": "SUPPORTED"
+      },
+      {
+        "text": "Photosynthesis takes place in the mitochondria of plant cells.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "The Pacific Ocean is the largest ocean on Earth.",
+        "status": "VERIFIED"
+      },
+      {
+        "text": "Sorting algorithms such as merge sort divide a list into halves.",
+        "status": "CONTRADICTED"
+      },
+      {
+        "text": "A binary search works only on sorted data.",
+        "status": "INSUFFICIENT_EVIDENCE"
+      }
+    ]
+  }
+]
