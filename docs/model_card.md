@@ -1,102 +1,164 @@
 # NEXORA model and technique card
 
-All models run locally. No paid or third-party AI API is called at any point.
+All models run locally. No paid or third-party AI API is called at any point
+(`docs/security.md`, S1-S2). Every number below names the file it comes from;
+`TODO(orchestrator)` marks a number to be measured or refreshed after the
+compliance phase is integrated. Results on our own test sets are **internal
+results**: the official PS2 benchmark and PS4 dataset were not available
+(`NEXORA_COMPLIANCE_AUDIT.md`, "Environment").
 
-## Models
+## 1. Models
 
-| Component | Model / technique | Size | Runs on | Licence |
+| Component | Model / technique | Configuration | Runs on | Licence |
 |---|---|---|---|---|
-| Content generation, question classification, claim splitting, quiz writing | **qwen2.5:3b** (Q4, via Ollama); llama3.2:3b supported | 1.9 GB on disk; ~2.2 GB GPU memory with a 4096-token context | GPU (4 GB) or CPU | Qwen Research License (non-commercial) |
-| Claim verification, contradiction detection, quiz key check | **DeBERTa-v3-base NLI** (`nli-deberta-v3-base-mnli-fever-anli`) | 363 MB on disk | GPU or CPU (automatic fallback) | MIT |
-| Evidence retrieval | BM25 over SQLite FTS5 | index 513 MB (curated notes + 157k Simple English Wikipedia articles) | CPU | Wikipedia: CC BY-SA |
-| Content representation (PS4) | TF-IDF over topic names, aliases, outcomes, resource titles | < 1 MB in memory | CPU | — |
-| Mastery (PS4) | recency-weighted mean of scores with a level prior | — | CPU | — |
-| Recommendation ranking (PS4) | candidate filtering + weighted linear scoring of 9 features | — | CPU | — |
+| Content generation, question classification, claim splitting (app), quiz and lesson writing | **qwen2.5:3b**, 4-bit (Q4) via Ollama | `NEXORA_LLM_MODEL=qwen2.5:3b`; temperature 0.3 by default; context 4096 tokens (`NEXORA_LLM_NUM_CTX`); keep-alive 30 min; timeouts in `backend/config.py` | GPU (4 GB) or CPU, in the Ollama process | Qwen Research License (research / non-commercial) |
+| Alternative answer model (evaluated, not default) | llama3.2:3b (Q4) | `NEXORA_LLM_MODEL=llama3.2:3b` | as above | Llama 3.2 Community License |
+| Claim verification, contradiction detection, quiz key check | **MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli** (folder `models/nli-deberta-v3-base-mnli-fever-anli/`) | cross-encoder, labels read from its `config.json`; max 384 tokens per pair, batches of 32 (`backend/nli.py`); fp16 on GPU, fp32 on CPU; `NEXORA_NLI_DEVICE=auto/cpu/cuda` | in the NEXORA process | MIT |
+| Evidence retrieval | BM25 over SQLite FTS5 (Porter stemming) | curated notes (`knowledge/curated/`), uploads (`knowledge/user/`), optional Simple English Wikipedia (`tools/build_index.py`) | CPU | Wikipedia text: CC BY-SA |
+| Topic mapping (PS4) | TF-IDF over topic names, aliases, outcomes and resource titles (`content_index.py`) | deterministic | CPU | — |
+| Content embedding (PS4, added in this phase) | TF-IDF over each resource's text and metadata, reduced with truncated SVD (`content_embedding.py`, numpy only) | dims, items and build time reported by `content_embedding.info()`: TODO(orchestrator) | CPU | — |
+| Mastery (PS4) | recency-weighted mean of scores shrunk to a level prior (`mastery.py`) | `DECAY=0.7`, `PRIOR_WEIGHT=0.5`, priors 0.3 / 0.5 / 0.7 | CPU | — |
+| Recommendation ranking (PS4) | candidate filtering + weighted linear scoring; weights fitted from interactions with the hand-set weights as the prior (`ranking_model.py`, added in this phase) | see section 3 | CPU | — |
 
-## PS2: hallucination detection and reliability
+Model files: `models/README.md` (where to download, which files). The
+language model is pulled with `ollama pull qwen2.5:3b` (or by the compose
+`ollama` service on its first start).
 
-1. **Claim extraction** (`claims.py`): sentences of the response are split into
-   atomic factual claims by rules (headings, code, questions, opinions and
-   instructions are set aside). `/api/v1/verify` uses rules only (fast); the
-   app may refine claims with the language model.
-2. **Source verification** (`verification.py`): for each claim, evidence
-   passages from the request's `source_context` and the local knowledge base are
-   narrowed to the sentences about the claim's subject, and the NLI model scores
-   entailment / contradiction. A contradiction must hold in **both directions**
-   (claim vs passage and passage vs claim): one-way "contradictions" between
-   related but different concepts were measured as the main false-positive
-   source.
-3. **Verdicts per claim**: supported, likely supported, uncertain, contradicted,
-   or not verified (no evidence). Conflicting evidence is never resolved towards
-   "supported".
-4. **Self-consistency** (`check_consistency`): claims about the same subject are
+## 2. PS2: hallucination detection and reliability
+
+Approach (details and thresholds: `RELIABILITY.md`):
+
+1. **Claim extraction** (`claims.py`): sentences, list items and table rows
+   become atomic factual claims by rules; headings, code, questions,
+   opinions, predictions and instructions are set aside with a reason.
+   `/api/v1/verify` uses rules only; the app may refine claims with the
+   language model. **Claim kind** (`claim_kinds.py`, added in this phase):
+   fact / assumption / opinion / inference / citation / unverifiable; only
+   facts are judged true or false.
+2. **Citation check** (`citations.py`, added in this phase): URL, DOI,
+   author-year, numeric and attribution citations; format validated and
+   existence checked against the source context and the local knowledge base.
+   Offline, "not found" is *unverified*, never *fabricated* on its own.
+3. **Evidence**: passages from `source_context` and the knowledge base,
+   narrowed to sentence windows about the claim's subject.
+4. **NLI verdict** per claim: supported (entailment ≥ 0.80), likely
+   supported (≥ 0.50), contradicted (contradiction ≥ 0.70 in **both**
+   directions and above entailment), uncertain, not verified
+   (`verification.py`: `SUPPORTED_MIN`, `LIKELY_MIN`, `CONTRADICTED_MIN`).
+   Exposed as `verification_verdict` SUPPORTED / CONTRADICTED / UNCERTAIN.
+   A conflict never resolves towards "supported".
+5. **Self-consistency** (`check_consistency`): claims about the same subject
    checked against each other with the same two-way rule.
-5. **Reliability** (`reliability.py`): expected share of correct claims;
-   supported claims count with their entailment probability, contradicted ones
-   with 1 - contradiction probability, unknown ones 0.5; contradicting pairs are
-   capped to sum to at most 1. **Confidence** is the share of the response the
-   evidence decided.
-6. **Validation report** (`trust.py`): hallucination probability
-   = 1 - prod(1 - p) over contradicted claims and self-contradictions (unverified
-   claims add nothing: unverified is not false); verdict trustworthy /
-   partially_reliable / misleading / fabricated / unverifiable; decision accept /
-   review / reject; flagged spans with character offsets, reason and evidence.
-7. **Self-correction** (app only): contradicted, self-contradictory and
-   unsupported absolute sentences are rewritten by the language model and
-   re-verified; a rewrite is kept only if it verifies better.
+6. **Reliability** (`reliability.py`): expected share of correct claims;
+   **confidence**: the share of the response the evidence decided.
+7. **Report** (`trust.py`): hallucination probability = 1 − Π(1 − p) over
+   contradicted claims and self-contradictions (unverified claims add
+   nothing); `verdict` in the official enum (trustworthy / partially_reliable /
+   misleading / fabricated) and `classification` adding `unverifiable`;
+   decision accept / review / reject; flagged spans with offsets, reason,
+   evidence, source reference, explanation and confidence.
+8. **Self-correction** (app only): contradicted or unsupported absolute
+   sentences are rewritten from the evidence and re-verified.
 
-Thresholds and the reasoning behind each are in `RELIABILITY.md`.
+The scores are **heuristic and not calibrated** (`methodology.calibrated:
+false` in every report). Calibration on internal sets: TODO(orchestrator,
+from Agent 5's evaluation).
 
-## PS4: recommendation
+Internal results (our own labelled sets, not the official benchmark):
 
-* **Mastery** per topic (0-1): `(0.5 * prior + sum(w_i * s_i)) / (0.5 + sum(w_i))`,
-  `w_i = 0.7^(later attempts)`, prior from the declared level (0.3 / 0.5 / 0.7).
-  States: gap < 0.6 <= developing < 0.8 <= mastered (assessed topics only).
-* **Candidates**: catalog resources not completed; removed when a prerequisite
-  topic is clearly not ready (readiness < 0.35) or when they are easy material
-  on a mastered topic.
-* **Features** (each 0-1) and weights: mastery gap 0.28, relevance to the current
-  topic on the prerequisite graph 0.22, difficulty fit (mastery + 0.1) 0.14,
-  prerequisite readiness 0.12, reinforcement after a failed assessment 0.08,
-  preferred format 0.06, fits available time 0.04, learning goal 0.03,
-  popularity 0.03. Prerequisites of a goal that are not ready rank first;
-  resources unrelated to a named goal only fill remaining places; at most 2
-  resources per topic.
-* **Explanation**: the strongest factors, stated with the learner's numbers.
-* Weights are set by hand (documented above), not learned: with no real
-  interaction data available they could only be fitted to synthetic data, which
-  would just reproduce the simulator. `tools/eval_recommender.py` is the harness
-  for re-tuning them on the official dataset.
+| Set | Result | Source |
+|---|---|---|
+| 54 responses (`ps2_responses_v2`), first independent run | precision 1.00, recall 0.875, FPR 0.00 | `evaluation/README.md` (2026-10-20 table), `evaluation/ps2_responses_v2_baseline.md` |
+| same set after fixes tuned on it | precision 1.00, recall 0.958, F1 0.979, FPR 0.00; latency p50 0.47 s, p95 0.98 s, max 1.34 s (NLI on GPU) | `evaluation/ps2_responses_v2.md` |
+| 24 responses (`ps2_responses_v1`), first run, not used for tuning | precision 1.00, recall 0.86, FPR 0.00; span P/R 0.95 / 0.84; latency p95 3.4 s | `evaluation/ps2_responses_v1.md`, `evaluation/README.md` |
+| 40 held-out claims (`verification_holdout_v2`), first run | supported precision 94 % (17/18), contradicted precision 100 % (11/11), contradicted recall 65 % | `evaluation/README.md` |
+| After the compliance phase (citations, claim kinds) | TODO(orchestrator) | `evaluation/` (Agent 5) |
 
-## Quiz
+## 3. PS4: recommendation
 
-5-8 multiple-choice questions on distinct facts of the answer (analogies last);
-local normalization and validation; duplicate detection on content words,
-options and answers; keys checked by the NLI model and a blind re-answer;
-invalid questions replaced once. See `backend/quiz.py`.
+* **Mastery** per topic (0-1): `(0.5 · prior + Σ w_i · s_i) / (0.5 + Σ w_i)`,
+  `w_i = 0.7^(number of later attempts)`, prior from the declared level
+  (beginner 0.3, intermediate 0.5, advanced 0.7; none 0.3). States: gap
+  < 0.6 ≤ developing < 0.8 ≤ mastered (assessed topics only).
+* **Candidates**: catalog resources not completed; removed when a
+  prerequisite topic is clearly not ready (readiness < 0.35) or when they are
+  easy material on a mastered topic.
+* **Features** (each 0-1) and the hand-set weights (`recommender.WEIGHTS`):
+  mastery gap 0.28, relevance to the current topic on the prerequisite graph
+  0.22, difficulty fit (mastery + 0.1) 0.14, prerequisite readiness 0.12,
+  reinforcement after a failed assessment 0.08, preferred format 0.06, fits
+  available time 0.04, learning goal 0.03, popularity 0.03. Added in this
+  phase: content-embedding similarity and engagement per format (exact
+  feature list and weights: TODO(orchestrator, from `ranking_model.py`)).
+* **How the weights are justified** (`ranking_model.py`, added in this
+  phase): the hand-set weights are the documented **prior**. When enough
+  logged interactions exist (completions after a recommendation versus
+  items shown and not taken), weights are fitted by a regularised
+  learning-to-rank model that is pulled towards the prior; with little or
+  no data the prior is used unchanged. The response says which in
+  `ranking: {model, version}`. Fitting on synthetic learners only reproduces
+  the simulator, so the synthetic results are a harness check, not proof of
+  learning gains. Ablation: TODO(orchestrator, Agent 5).
+* **Explanation**: every recommendation has a non-empty reason naming its
+  strongest factors with the learner's own numbers, plus `factors`
+  (contribution per feature).
+* **Adaptive plan** (`adaptive.py`, added in this phase): diagnostic topics
+  when there is no evidence, gaps, and a prerequisite-ordered sequence with
+  learn / reinforce / skip / advance.
 
-## Resource footprint (measured on the development laptop: i5-13420H, 16 GB RAM, RTX 3050 4 GB)
+Internal results (synthetic learners, not the official dataset):
 
-| What | Measured |
-|---|---|
-| Recommender process memory (store + catalog + ranking, no models) | 23 MB RSS |
-| Recommendation latency, 100 learners, live path | p50 9-11 ms, p95 15-52 ms (target < 1 s) |
-| `/api/v1/verify` latency, 24 benchmark responses, NLI on GPU | p50 1.9 s, p95 3.4 s, max 4.2 s (target < 10 s) |
-| `/api/v1/verify` on generated answers, NLI on CPU | 5.8 s (259 words), **11.6 s** (157 words, 7 claims, more evidence passages): over the 10 s target on CPU; run the verifier on the GPU for the target |
-| Language model | ~2.2 GB GPU memory (Ollama), 1.9 GB on disk |
-| NLI model | 363 MB on disk |
-| Full answer, all three levels, with verification (qwen2.5:3b, NLI on CPU while another NEXORA server shared the GPU) | 210-278 s (the chosen level appears first, after a few seconds of streaming) |
-| MCQ quiz (5 questions written and checked) | 42-84 s typical; 73 s in the end-to-end run |
+| Set | Result | Source |
+|---|---|---|
+| 300 synthetic learners, temporal split, before this phase | NDCG@10 0.493 vs mastery-gap 0.225, popularity 0.096, random 0.073; P@5 0.338 vs 0.159 | `evaluation/ps4_recommender_synthetic.md` |
+| latency, in process, 100 learners | p50 11 ms, p95 52 ms | `evaluation/ps4_recommender_synthetic.md` |
+| After this phase (embedding, learned weights), with ablation and HTTP latency | TODO(orchestrator) | `evaluation/` (Agent 5) |
 
-The PS4 limit (model footprint <= 4 GB RAM, CPU only) applies to the
-recommender, which uses no neural model. The generator and verifier are the
-PS2/content side and are listed separately.
+## 4. Resource footprint
 
-## Known limitations
+The PS4 requirement (model footprint ≤ 4 GB RAM, CPU-only acceptable) concerns
+the recommender: it uses **no neural model** (TF-IDF, SVD, a linear ranker).
+The generator and the NLI verifier serve PS2 and the content side and are
+listed separately. **GPU memory (VRAM) is not RAM**: figures measured with
+the models on the GPU say nothing about RAM.
 
-* Verification is only as broad as the local knowledge base; unknown claims stay
-  unverified (by design, not counted as hallucinations).
-* The NLI model judges sentences; subtle numerical or multi-hop errors can pass.
-* Recommender weights are hand-set; evaluation so far is on synthetic learners.
-* The quiz needs an answer with at least 5 distinct facts; short, analogy-heavy
-  answers may not support a 5-question quiz.
+| What | Value | Source |
+|---|---|---|
+| Recommender process memory (store + catalog + ranking, no models), before this phase | 23.1 MB | `evaluation/ps4_recommender_synthetic.md` |
+| Recommend-only process RSS after this phase (with embeddings) | TODO(orchestrator) | — |
+| Full NEXORA server RSS, NLI on CPU, idle and after `/api/v1/verify` | TODO(orchestrator) | — |
+| Ollama with qwen2.5:3b, RAM when run on CPU | TODO(orchestrator) | — |
+| qwen2.5:3b on disk | 1.9 GB | `models/README.md` |
+| NLI model on disk | 369 MB | `models/README.md` |
+| `/api/v1/verify` latency, NLI on GPU, 54 responses | p50 0.47 s, p95 0.98 s, max 1.34 s | `evaluation/ps2_responses_v2.md` |
+| `/api/v1/verify` latency over HTTP, warm / cold, CPU (Docker path) | TODO(orchestrator) | — |
+| `/api/v1/recommend` latency over HTTP, p95 | TODO(orchestrator) | — |
+| One answer level with qwen2.5:3b (5 questions) | median 47.5 s (39-70 s) | `evaluation/README.md` (2026-12-16 performance audit) |
+| Container caps (Docker) | nexora 4 GB, ollama 4 GB (`docker-compose.yml`, not yet verified by a run) | `docker-compose.yml` |
+
+Measured on the development laptop (i5-13420H, 16 GB RAM, RTX 3050 4 GB)
+unless stated otherwise.
+
+## 5. Known limitations
+
+* Verification is only as broad as the local knowledge base; claims it does
+  not cover stay uncertain / not verified (by design, never counted as
+  hallucinations). Retrieval is lexical (BM25): paraphrases with no shared
+  words are missed.
+* The NLI model judges sentences: some name and date swaps are missed
+  ("Python was created by James Gosling ..." stayed unverifiable:
+  `evaluation/fastapi_checks.md`, Test 7), and multi-hop inferences are
+  not drawn.
+* Reliability and hallucination probability are heuristic, not calibrated
+  probabilities.
+* Offline, a citation can be shown to be malformed or contradicted, but its
+  existence on the web cannot be confirmed: "not found locally" is
+  unverified.
+* The official PS2 benchmark and PS4 dataset were not available; all
+  results are on our own sets (PS4: synthetic learners).
+* Ranking weights fitted from few interactions stay close to the hand-set
+  prior; real learning gains are not demonstrated.
+* qwen2.5:3b is slow on a 4 GB GPU and does not always follow length or
+  style instructions (`evaluation/README.md`, 2026-10-02 runs). The CPU-only
+  path (Docker) is much slower.
+* The quiz needs an answer with at least 5 distinct facts.

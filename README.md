@@ -34,11 +34,163 @@ question → understanding → evidence → answer (streamed live)
          → quiz → mastery → recommendations
 ```
 
-Documents: [architecture](docs/architecture.md) ·
+Documents: [quick start](#quick-start) ·
+[official endpoints](#official-endpoints) ·
+[architecture](docs/architecture.md) ([diagram](docs/architecture.png)) ·
 [model and technique card](docs/model_card.md) ·
 [API (OpenAPI)](docs/openapi.yaml) · [deployment](docs/deployment.md) ·
-[demo script](docs/demo_script.md) · [one-page summary](docs/project_summary.md) ·
-[evaluation](evaluation/README.md)
+[security and privacy](docs/security.md) · [one-page summary](docs/summary.md) ·
+[judge guide](NEXORA_JUDGE_GUIDE.md) · [demo script](docs/demo_script.md) ·
+[evaluation](evaluation/README.md) · [compliance audit](NEXORA_COMPLIANCE_AUDIT.md)
+
+## Quick start
+
+### Requirements
+
+* Windows, macOS or Linux, Python 3.12
+* [Ollama](https://ollama.com) for the answer model (or Docker, which runs it for you)
+* Optional, for code checks: a JDK (`javac`, `java`) and Node.js
+* 16 GB RAM; an NVIDIA GPU with 4 GB is enough (the answer model and the
+  verifier share it). CPU-only works, more slowly. Close other heavy
+  applications for a demo.
+
+### 1. Setup (native)
+
+```bash
+python -m venv .venv
+.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt   # see the file for the CUDA build of torch
+pip install psutil pyyaml         # Operations page metrics
+
+ollama pull qwen2.5:3b            # the answer model, about 1.9 GB
+```
+
+**Verification model** (required for PS2; about 369 MB) into
+`models/nli-deberta-v3-base-mnli-fever-anli/`, as listed in
+[models/README.md](models/README.md). A one-time download, for example:
+
+```bash
+python -c "from huggingface_hub import snapshot_download; snapshot_download('MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli', local_dir='models/nli-deberta-v3-base-mnli-fever-anli', allow_patterns=['config.json','model.safetensors','tokenizer.json','tokenizer_config.json','special_tokens_map.json','added_tokens.json','spm.model'])"
+```
+
+**Knowledge index**: curated notes and your documents are indexed
+automatically on start. Simple English Wikipedia is optional but strongly
+recommended (about 10 minutes):
+
+```bash
+# https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles.xml.bz2
+python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-articles.xml.bz2
+```
+
+**Demo learners** (optional, PS4): synthetic learners and four personas
+(`demo-new`, `demo-weak`, `demo-intermediate`, `demo-advanced`), loaded
+through the ingestion pipeline and labelled `synthetic`:
+
+```bash
+python tools/make_demo_learners.py --load
+```
+
+### 2. Run (native)
+
+```powershell
+# PowerShell, in the project folder (the venv activated or not)
+.\.venv\Scripts\python.exe backend\fastapi_app.py     # http://127.0.0.1:8000   (API docs: /docs)
+```
+
+macOS/Linux: `.venv/bin/python backend/fastapi_app.py`. The Flask app alone
+(`backend/app.py`, port 5000) is a fallback without the typed endpoints.
+
+Open http://127.0.0.1:8000. The bottom of the sidebar shows **Loading
+local models…** for up to about a minute after start, then **Ready ·
+qwen2.5:3b**. Wait for "Ready" before the first question.
+
+### 3. Run with Docker (one command)
+
+```bash
+# once: the NLI model in ./models (step 1); optionally the index in ./data/index
+docker compose up --build
+```
+
+Starts `ollama` (pulls qwen2.5:3b on the first start; healthy once the model
+is installed) and `nexora` (FastAPI on http://127.0.0.1:8000, 4 GB RAM cap,
+`./models` and `./data` mounted). Details, variants (host Ollama, offline,
+GPU) and the verification status of the Docker setup:
+[docs/deployment.md](docs/deployment.md).
+
+### 4. Real learner data (PS4)
+
+```bash
+python tools/ingest_learning_data.py --students students.csv --assessments assessment_scores.csv \
+    --engagement engagement_logs.csv --content content_catalog.csv --source amypo
+```
+
+Formats and column aliases are in the script; any subset of files may be
+given (`--topics` adds a prerequisite graph; `topic_mastery.csv` of the
+official set is a reference for evaluation, never a substitute for computed
+mastery). The data stays in `data/learners.db`; delete it
+after the evaluation ([docs/security.md](docs/security.md), S8).
+
+Settings are environment variables; the main ones are under
+[Configuration](#configuration).
+
+## Official endpoints
+
+The contract is [docs/openapi.yaml](docs/openapi.yaml); the running server
+documents itself at http://127.0.0.1:8000/docs. Examples (bash; in
+PowerShell use `curl.exe` and escape the inner quotes, or `Invoke-RestMethod`):
+
+**PS2: `POST /api/v1/verify`** → `reliability_score`, `hallucination_probability`,
+`verdict` (trustworthy / partially_reliable / misleading / fabricated),
+`flagged_spans` (text, reason, classification, evidence, source reference,
+explanation), `claims`, `citations`.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/verify -H "Content-Type: application/json" \
+     -d '{"response_text": "Water boils at 50 degrees Celsius at sea level.", "source_context": ["At sea level, water boils at 100 degrees Celsius."]}'
+```
+
+**PS4: `POST /api/v1/recommend`** → ranked `recommendations` (content_id,
+title, score, reason, kind, factors) and `ranking` {model, version}.
+
+```bash
+curl -s -X POST http://127.0.0.1:8000/api/v1/recommend -H "Content-Type: application/json" \
+     -d '{"student_id": "demo-weak", "top_k": 5, "context": {"current_topic": "recursion"}}'
+```
+
+**PS4: mastery and the adaptive plan**
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/students/demo-weak/mastery
+curl -s "http://127.0.0.1:8000/api/v1/students/demo-weak/adaptive-plan?goal=recursion"   # added in this phase
+```
+
+**Health**
+
+```bash
+curl -s http://127.0.0.1:8000/api/v1/health
+```
+
+`POST /analyze/content` (FastAPI) runs the same check as `/api/v1/verify`;
+the official endpoint is `/api/v1/verify`. The full list of `/api/v1`
+routes is under [API v1](#api-v1).
+
+## Measured results
+
+All results are on **our own test sets** (internal results); the official
+PS2 benchmark and PS4 dataset were not available. Details:
+[evaluation/README.md](evaluation/README.md) and
+[docs/model_card.md](docs/model_card.md).
+
+| Measure | Result | Source |
+|---|---|---|
+| PS2 detection on 54 responses (P / R / FPR) | TODO(orchestrator): refresh after integration (before this phase: 1.00 / 0.958 / 0.00, tuned on the set; first run 1.00 / 0.875 / 0.00) | `evaluation/ps2_responses_v2.md` |
+| PS2 citation checks | TODO(orchestrator) | `evaluation/` |
+| PS2 `/api/v1/verify` latency over HTTP, p95 (GPU / CPU) | TODO(orchestrator) | `evaluation/` |
+| PS4 NDCG@10 / P@5, synthetic learners, vs baselines | TODO(orchestrator) (before this phase: 0.493 / 0.338 vs popularity 0.096 / 0.062) | `evaluation/ps4_recommender_synthetic.md` |
+| PS4 `/api/v1/recommend` latency over HTTP, p95 | TODO(orchestrator) | `evaluation/` |
+| PS4 recommend-only process RSS (limit 4 GB) | TODO(orchestrator) (before this phase: 23.1 MB in process) | `evaluation/ps4_recommender_synthetic.md` |
+| Full server RSS, NLI on CPU | TODO(orchestrator) | — |
+| Automated tests | TODO(orchestrator) (1116 passing at `51f1fa4`) | `pytest` |
 
 ## What it does
 
@@ -109,68 +261,6 @@ the new one.
 |---|---|
 | `POST /generate/cancel` with `{"job_id"}` | stop a running generation (the id is the first event of `/generate/stream`; closing the stream stops it too) |
 | `POST /visuals` with `{"interaction_id", "level"}` | a visual explanation for one level of a saved answer, made from the saved text and saved with it; `{diagram, saved}` (`saved: true` when it was already there). 404 for another learner's answer, 409 for a level that has no answer |
-
-## Requirements
-
-* Windows, macOS or Linux, Python 3.12
-* [Ollama](https://ollama.com) for the answer model
-* Optional, for code checks: a JDK (`javac`, `java`) and Node.js
-* 16 GB RAM; an NVIDIA GPU with 4 GB is enough (the answer model and the
-  verifier share it). Close other heavy applications for a demo.
-
-## Setup
-
-```bash
-python -m venv .venv
-.venv\Scripts\activate            # macOS/Linux: source .venv/bin/activate
-pip install -r requirements.txt   # see the file for the CUDA build of torch
-
-ollama pull qwen2.5:3b
-```
-
-Download the verification model into
-`models/nli-deberta-v3-base-mnli-fever-anli/` as described in
-[models/README.md](models/README.md).
-
-Build the evidence index (curated notes and your documents are indexed
-automatically on start; Wikipedia is optional but strongly recommended):
-
-```bash
-# https://dumps.wikimedia.org/simplewiki/latest/simplewiki-latest-pages-articles.xml.bz2
-python tools/build_index.py --wikipedia data/dumps/simplewiki-latest-pages-articles.xml.bz2
-```
-
-## Run
-
-Either server serves the whole app. The FastAPI one adds the typed,
-documented API (see [FastAPI server](#fastapi-server)):
-
-```powershell
-# PowerShell, in D:\AI-Personalized-Content (the venv activated or not)
-.\.venv\Scripts\python.exe backend\fastapi_app.py     # FastAPI:  http://127.0.0.1:8000  (API docs: /docs)
-.\.venv\Scripts\python.exe backend\app.py             # Flask:    http://127.0.0.1:5000
-```
-
-Optional, for the PS4 demo: synthetic learners and four personas
-(`demo-new`, `demo-weak`, `demo-intermediate`, `demo-advanced`), loaded
-through the ingestion pipeline and labelled `synthetic`:
-
-```bash
-python tools/make_demo_learners.py --load
-```
-
-Real learner data (for example the official anonymized dataset) is loaded
-with `python tools/ingest_learning_data.py --students ... --assessments ...
---engagement ... --content ... --topics ...` (formats in the script).
-
-With Docker: `docker compose up --build` (see [docs/deployment.md](docs/deployment.md)).
-
-Open http://127.0.0.1:5000. The bottom of the sidebar shows **Loading
-local models…** for up to about a minute after start, then **Ready ·
-qwen2.5:3b**. Wait for "Ready" before the first question.
-
-Settings are environment variables; the main ones are under
-[Configuration](#configuration).
 
 ## Using NEXORA
 
@@ -255,6 +345,9 @@ model and the verifier run locally, and the only outgoing requests are
 the ones you make (model downloads).
 
 ## Security
+
+The full static review, with severities, open items and the PS4
+data-handling procedure, is [docs/security.md](docs/security.md).
 
 * Every record belongs to one learner (an account, a guest, or the
   pre-account learner of this computer) and is read and changed only by
@@ -411,6 +504,7 @@ through it with `NEXORA_TEST_SERVER=fastapi`.
 | `POST /api/v1/verify` | `{"response_text", "source_context": [...]}` → reliability_score, hallucination_probability, verdict, decision, flagged_spans, claims |
 | `POST /api/v1/recommend` | `{"student_id", "top_k", "context": {"current_topic"}}` → ranked recommendations, each with score and reason, plus the learning path |
 | `GET /api/v1/students/{id}/mastery` | topic mastery, gaps, mastered topics |
+| `GET /api/v1/students/{id}/adaptive-plan?goal=` | adaptive plan: diagnostic, gaps, sequence (learn / reinforce / skip / advance), next recommendations (added in this phase) |
 | `PUT /api/v1/students/{id}` | learner profile |
 | `POST /api/v1/students/{id}/assessments` | record a score; mastery is recomputed |
 | `POST /api/v1/students/{id}/engagement` | record content accessed |
@@ -432,7 +526,7 @@ through it with `NEXORA_TEST_SERVER=fastapi`.
 Full specification: [docs/openapi.yaml](docs/openapi.yaml).
 
 ```bash
-curl -s -X POST http://127.0.0.1:5000/api/v1/recommend -H "Content-Type: application/json" \
+curl -s -X POST http://127.0.0.1:8000/api/v1/recommend -H "Content-Type: application/json" \
      -d '{"student_id": "demo-weak", "top_k": 5, "context": {"current_topic": "recursion"}}'
 ```
 
@@ -1163,10 +1257,11 @@ or column is changed or dropped, so older databases keep working.
 * The primary buttons use the palette's #43BD75 to #238B50 gradient with
   #111111 text: 4.39:1 at the darkest end of the gradient (WCAG AA asks
   4.5:1 for small text) and above 4.5:1 over most of the button.
-* The Docker image was built and run (tests pass inside it), but the
-  compose file's own `ollama` service was not: the container used the
-  host's Ollama (see docs/deployment.md). The image has no Node, so it does
-  not run JavaScript in answers.
+* An earlier Docker image (Flask, port 5000) was built and run (tests
+  passed inside it) against the host's Ollama. The current compose setup
+  (FastAPI on 8000, the `ollama` service with its model healthcheck, memory
+  caps) is not yet verified by a run (see docs/deployment.md, "Status"). The
+  image has no Node, so it does not run JavaScript in answers.
 * Preparing a course takes the local model hours (about 5 to 6 minutes per
   lesson here, measured); only the courses that were prepared open. Course
   lessons are prepared once, with the default style and no interests; a

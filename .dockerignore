@@ -1,14 +1,38 @@
+# Kept out of the build context: environments, caches, model weights, and
+# above all learner data and secrets, which must never be baked into an image.
+# (docker-compose.yml mounts ./models and ./data at run time instead.)
+
+# environments, caches, version control, agent worktrees
 .venv/
+venv/
 __pycache__/
 *.pyc
-.git/
 .pytest_cache/
-data/history.db
-data/learners.db
+.git/
+.claude/
+.env
+.env.*
+node_modules/
+
+# model weights (mounted read-only from ./models)
+models/
+
+# learner data, databases, backups, keys, generated indexes and dumps
+data/*.db
+data/*.db-journal
+data/*.db-wal
+data/*.db-shm
+data/secret.key
+data/backups/
 data/index/
 data/dumps/
 data/eval/
 data/demo/
-models/
-tools/ui_test/shots/
+data/official/
+*.csv
+
+# documents and logs that are not part of the app
+*.pdf
 evaluation/*.log
+tools/ui_test/shots/
+tools/ui_test/server.log
