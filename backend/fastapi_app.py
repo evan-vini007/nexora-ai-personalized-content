@@ -14,7 +14,13 @@
 #                                /analyze/content
 #   the web app (app.py)         every other route - the pages, streamed
 #                                answers, accounts, courses, quizzes,
-#                                certificates - mounted unchanged
+#                                certificates, the public API /api/v1
+#                                (PS2, PS4) - mounted unchanged; /docs
+#                                also shows /api/v1 from docs/openapi.yaml
+#
+# Who answers what: /health is the typed endpoint here (it runs app.py's
+# /health view); /api/v1/health, /api/v1/verify, /api/v1/recommend and
+# every other /api/v1 path are answered only by api_v1.py through the mount.
 #
 # The typed endpoints validate the request here and then run the same code
 # as the web app (app.py's views, called in-process), so the pipeline exists
@@ -344,6 +350,57 @@ def analyze_content(body: ContentAnalysisRequest, request: Request):
     probability and the flagged spans (the same check as `POST /api/v1/verify`).
     """
     return call_web_app(request, "POST", "/api/v1/verify", body.model_dump())
+
+
+# ------------------------------------------------------------
+# /docs: THE PUBLIC API v1 TOO
+# ------------------------------------------------------------
+# /api/v1/* (PS2 /verify, PS4 /recommend, mastery, adaptive plan, health,
+# ...) is answered by the Flask blueprint through the mount below: one
+# handler per path, the same errors ({"error": ...}, 400 on a bad body) on
+# both servers. FastAPI would not see those routes, so /docs would not show
+# them; their specification is docs/openapi.yaml, merged here into the
+# generated schema (paths and components; FastAPI's own entries win a name
+# clash). Without the file or pyyaml, /docs shows the typed endpoints only.
+
+OPENAPI_YAML = os.path.join(os.path.dirname(BACKEND), "docs", "openapi.yaml")
+
+
+def documented_v1():
+    """(paths, components) of docs/openapi.yaml for /api/v1, or ({}, {})."""
+    try:
+        import yaml
+        with open(OPENAPI_YAML, encoding="utf-8") as handle:
+            spec = yaml.safe_load(handle) or {}
+    except Exception as exc:  # noqa: BLE001 - documentation never stops the server
+        log.warning("docs/openapi.yaml not merged into /docs: %s", exc)
+        return {}, {}
+    paths = {p: item for p, item in (spec.get("paths") or {}).items() if p.startswith("/api/v1/")}
+    return paths, spec.get("components") or {}
+
+
+def openapi_schema():
+    if api.openapi_schema:
+        return api.openapi_schema
+    from fastapi.openapi.utils import get_openapi
+    schema = get_openapi(title=api.title, version=api.version, description=api.description,
+                         routes=api.routes, tags=api.openapi_tags)
+    paths, components = documented_v1()
+    for path, item in paths.items():
+        schema["paths"].setdefault(path, item)
+    for section, entries in components.items():
+        target = schema.setdefault("components", {}).setdefault(section, {})
+        for name, value in (entries or {}).items():
+            target.setdefault(name, value)
+    api.openapi_schema = schema
+    return schema
+
+
+api.openapi = openapi_schema
+api.openapi_tags = api.openapi_tags + [
+    {"name": "PS2", "description": "Hallucination detection: POST /api/v1/verify (docs/openapi.yaml)."},
+    {"name": "PS4", "description": "Personalised recommendations: /api/v1/recommend, mastery, adaptive plan."},
+]
 
 
 # everything else: the web app, unchanged (pages, streamed answers, accounts, courses, ...)
