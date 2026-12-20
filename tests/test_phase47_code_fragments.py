@@ -41,3 +41,48 @@ def test_a_real_error_is_still_an_error():
 def test_one_placeholder_word_alone_does_not_excuse_broken_code():
     result = code_check.check_code(blocks("int update = 5\nSystem.out.println(update);"), execute=False)[0]
     assert result["status"] == "failed"
+
+
+def test_a_claim_too_long_for_the_verifier_is_shortened_not_an_error():
+    # found preparing Java: a lesson level failed on the tokenizer's
+    # "Sequence to truncate too short to respect the provided max_length"
+    import nli
+
+    class Encoded(dict):
+        def to(self, device):
+            return self
+
+    class Tokenizer:
+        calls = []
+
+        def __call__(self, premises, claims, truncation, **kwargs):
+            self.calls.append(truncation)
+            if truncation == "only_first":
+                raise Exception("Sequence to truncate too short to respect the provided max_length")
+            return Encoded()
+
+    class Logits:
+        def float(self):
+            return self
+
+    class Model:
+        def __call__(self, **kwargs):
+            return type("Out", (), {"logits": Logits()})()
+
+    class Torch:
+        @staticmethod
+        def inference_mode():
+            import contextlib
+            return contextlib.nullcontext()
+
+        @staticmethod
+        def softmax(logits, dim):
+            return type("P", (), {"cpu": lambda self: type("L", (), {"tolist": lambda s: [[0.1, 0.8, 0.1]]})()})()
+
+    model = nli.NLIModel.__new__(nli.NLIModel)
+    model.tokenizer, model.model, model._torch = Tokenizer(), Model(), Torch()
+    model.batch_size, model.max_length, model.device = 32, 384, "cpu"
+    model.labels = {0: "entailment", 1: "neutral", 2: "contradiction"}
+    assert model._predict([("premise", "a very long claim")]) == [{"entailment": 0.1, "neutral": 0.8,
+                                                                    "contradiction": 0.1}]
+    assert Tokenizer.calls == ["only_first", "longest_first"]

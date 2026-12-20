@@ -163,20 +163,30 @@ class NLIModel:
             cancellation.check()
             batch = pairs[start:start + self.batch_size]
 
-            encoded = self.tokenizer(
-                [p for p, _ in batch],
-                [h for _, h in batch],
-                padding=True,
-                # Lengths rounded up to a multiple of 64 leave only a few
-                # input shapes. The GPU prepares kernels for each new
-                # shape on first use, which made the first verification
-                # 4x slower than later ones (5.8 s vs 1.5 s for 70 pairs).
-                pad_to_multiple_of=PAD_MULTIPLE,
+            def encode(truncation):
+                return self.tokenizer(
+                    [p for p, _ in batch],
+                    [h for _, h in batch],
+                    padding=True,
+                    # Lengths rounded up to a multiple of 64 leave only a few
+                    # input shapes. The GPU prepares kernels for each new
+                    # shape on first use, which made the first verification
+                    # 4x slower than later ones (5.8 s vs 1.5 s for 70 pairs).
+                    pad_to_multiple_of=PAD_MULTIPLE,
+                    truncation=truncation,
+                    max_length=self.max_length,
+                    return_tensors="pt"
+                ).to(self.device)
+
+            try:
                 # Only the premise is shortened; the claim stays whole.
-                truncation="only_first",
-                max_length=self.max_length,
-                return_tensors="pt"
-            ).to(self.device)
+                encoded = encode("only_first")
+            except Exception as error:  # noqa: BLE001 - the tokenizer raises a plain Exception
+                if "too short to respect the provided max_length" not in str(error):
+                    raise
+                # A claim too long to fit beside any premise (found preparing a
+                # course: a lesson level failed on it): both sides are shortened.
+                encoded = encode("longest_first")
 
             with torch.inference_mode():
                 logits = self.model(**encoded).logits.float()
