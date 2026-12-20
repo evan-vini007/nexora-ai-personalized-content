@@ -1,0 +1,204 @@
+{
+ "data": "integrated f488006",
+ "status": "SYNTHETIC",
+ "run_at": "2026-12-20T16:15:28+00:00",
+ "db": "data\\eval\\learners_synthetic.db",
+ "split": {
+  "mode": "cutoff",
+  "cutoff": "2026-09-01T00:00:00+00:00",
+  "holdout_share": null
+ },
+ "students_evaluated": 300,
+ "catalog_items": 119,
+ "bootstrap_rounds": 1000,
+ "seed": 42,
+ "results": {
+  "nexora": {
+   "p5": 0.3687,
+   "r5": 0.4142,
+   "ndcg10": 0.5128,
+   "hit5": 0.87
+  },
+  "random": {
+   "p5": 0.0453,
+   "r5": 0.0522,
+   "ndcg10": 0.0725,
+   "hit5": 0.2067
+  },
+  "popularity": {
+   "p5": 0.062,
+   "r5": 0.0684,
+   "ndcg10": 0.0957,
+   "hit5": 0.2533
+  },
+  "mastery_gap": {
+   "p5": 0.1587,
+   "r5": 0.1787,
+   "ndcg10": 0.2247,
+   "hit5": 0.4533
+  }
+ },
+ "results_ci95": {
+  "nexora": {
+   "p5": [
+    0.3427,
+    0.3967
+   ],
+   "r5": [
+    0.3847,
+    0.445
+   ],
+   "ndcg10": [
+    0.4837,
+    0.5421
+   ],
+   "hit5": [
+    0.8333,
+    0.9067
+   ]
+  },
+  "random": {
+   "p5": [
+    0.0347,
+    0.0573
+   ],
+   "r5": [
+    0.0398,
+    0.0658
+   ],
+   "ndcg10": [
+    0.059,
+    0.0879
+   ],
+   "hit5": [
+    0.1633,
+    0.2567
+   ]
+  },
+  "popularity": {
+   "p5": [
+    0.0487,
+    0.0753
+   ],
+   "r5": [
+    0.0541,
+    0.084
+   ],
+   "ndcg10": [
+    0.0798,
+    0.112
+   ],
+   "hit5": [
+    0.2033,
+    0.3033
+   ]
+  },
+  "mastery_gap": {
+   "p5": [
+    0.136,
+    0.182
+   ],
+   "r5": [
+    0.1511,
+    0.2054
+   ],
+   "ndcg10": [
+    0.1917,
+    0.256
+   ],
+   "hit5": [
+    0.3933,
+    0.51
+   ]
+  }
+ },
+ "simulated_engagement_lift_vs_random": 10.875,
+ "simulated_engagement_lift_vs_popularity": 3.561,
+ "engagement_replay": {
+  "k": 5,
+  "static_state": false,
+  "students": 300,
+  "methods": {
+   "nexora": {
+    "opportunities": 1353,
+    "matched": 609,
+    "rewards": 609,
+    "captured_completion_rate": 0.4501,
+    "captured_ci95": [
+     0.4191,
+     0.4779
+    ],
+    "match_rate": 0.4501,
+    "replay_completion_rate": 1.0
+   },
+   "random": {
+    "opportunities": 1353,
+    "matched": 56,
+    "rewards": 56,
+    "captured_completion_rate": 0.0414,
+    "captured_ci95": [
+     0.0307,
+     0.0528
+    ],
+    "match_rate": 0.0414,
+    "replay_completion_rate": 1.0
+   },
+   "popularity": {
+    "opportunities": 1353,
+    "matched": 171,
+    "rewards": 171,
+    "captured_completion_rate": 0.1264,
+    "captured_ci95": [
+     0.1067,
+     0.1457
+    ],
+    "match_rate": 0.1264,
+    "replay_completion_rate": 1.0
+   },
+   "mastery_gap": {
+    "opportunities": 1353,
+    "matched": 246,
+    "rewards": 246,
+    "captured_completion_rate": 0.1818,
+    "captured_ci95": [
+     0.1554,
+     0.2087
+    ],
+    "match_rate": 0.1818,
+    "replay_completion_rate": 1.0
+   }
+  },
+  "lift": {
+   "random": {
+    "lift": 10.875,
+    "ci95": [
+     8.5362,
+     14.7073
+    ],
+    "bootstrap_rounds_with_zero_baseline": 0,
+    "difference": 0.4087
+   },
+   "popularity": {
+    "lift": 3.561,
+    "ci95": [
+     3.0192,
+     4.2703
+    ],
+    "bootstrap_rounds_with_zero_baseline": 0,
+    "difference": 0.3237
+   }
+  },
+  "seconds": 20.4
+ },
+ "lift_vs_best_baseline_ndcg10": 2.28,
+ "reference_mastery": null,
+ "ingest": null,
+ "latency_ms": {
+  "live_p50": 14.5,
+  "live_p95": 22.7,
+  "eval_p95": 17.3,
+  "eval_max": 78.0
+ },
+ "ranking_seconds": 5.2,
+ "process_rss_mb": 44.3
+}
