@@ -226,3 +226,17 @@ def test_an_answer_with_problems_is_not_cached_so_asking_again_tries_again():
     answering._cache_put(("q", "beginner", "simple", (), (), (), None), {"x": 1})
     answering.forget("Q")
     assert answering._cache == {}
+
+
+
+def test_a_held_back_table_row_is_removed_whole():
+    content = ("## Access modifiers\n| Modifier | Access |\n| --- | --- |\n| public | Accessible everywhere |\n"
+               "| private | Accessible from the moon |\n")
+    row = claim("t1", "private | Accessible from the moon", "CONTRADICTED", "Access modifiers",
+                {"text": "Private members are accessible only inside their class."})
+    row["block"] = "table_row"
+    result = result_with([row], content=content)
+    record = decide(result, llm=None)
+    assert record["status"] == "held_back"
+    assert "moon" not in result["content"] and "| public | Accessible everywhere |" in result["content"]
+    assert result["content"].count("|") == content.count("|") - 3

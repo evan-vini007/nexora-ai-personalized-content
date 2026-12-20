@@ -315,15 +315,20 @@ def publishable(body, question):
         validation = (variant.get("reliability") or {}).get("validation") or {}
         verdict = validation.get("verdict")
         if verdict in ("misleading", "fabricated"):
-            counts = verification.get("counts") or {}
+            # every contradicted claim: the verifier's, and the code and maths checks' (a code
+            # example that does not compile or run is one)
+            bad = [c for c in (variant.get("claims") or {}).get("claims", []) if c.get("status") == "CONTRADICTED"]
+            shown = "; ".join(f"“{c.get('text', '')[:90]}” ({str(c.get('reason') or '')[:160]})" for c in bad[:2])
             return False, (f"the verifier found the {level} level {verdict} after correction "
-                           f"({counts.get('CONTRADICTED', 0)} contradicted claims, "
-                           f"{len(variant.get('consistency') or [])} self-contradictions)")
+                           f"({len(bad)} contradicted claims, {len(variant.get('consistency') or [])} "
+                           f"self-contradictions){': ' + shown if shown else ''}")
         published = variant.get("publication") or {}
         held = len(published.get("held_back") or [])
         if held > publication.COURSE_HELD_BACK_MAX:
+            shown = "; ".join(f"“{h['sentence'][:120]}”" for h in published["held_back"][:3])
             return False, (f"the {level} level had {held} contradicted statements that could not be corrected "
-                           f"(at most {publication.COURSE_HELD_BACK_MAX} may be held back from a course lesson)")
+                           f"(at most {publication.COURSE_HELD_BACK_MAX} may be held back from a course lesson): "
+                           f"{shown}")
         counts = verification.get("counts") or {}
         correction = variant.get("correction") or {}
         checks[level] = {"verdict": verdict, "reliability_score": variant.get("reliability_score"),

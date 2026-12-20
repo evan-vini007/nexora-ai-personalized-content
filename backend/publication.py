@@ -123,6 +123,25 @@ def acceptable(new, old, evidence, subject):
     return problems
 
 
+def remove(markdown, claim):
+    """
+    The answer without the claim's sentence; a table row is removed whole
+    (taking text out of one cell would break the table). None when the
+    text cannot be found.
+    """
+    sentence = claim.get("source_sentence") or claim["text"]
+    if claim.get("block") == "table_row":
+        lines = markdown.split("\n")
+        cells = [c.strip() for c in sentence.split("|") if c.strip()]
+        for index, line in enumerate(lines):
+            plain = strip_inline_markdown(line)
+            if line.lstrip().startswith("|") and cells and all(c in plain for c in cells):
+                del lines[index]
+                return "\n".join(lines)
+        return None
+    return correction.replace_sentence(markdown, sentence, "")
+
+
 def _counts(claims):
     counts = {s: 0 for s in ("SUPPORTED", "LIKELY_SUPPORTED", "UNCERTAIN", "CONTRADICTED", "NOT_VERIFIED")}
     for claim in claims:
@@ -205,7 +224,7 @@ def decide(result, subject, question_evidence, llm, nli, search=None):
     # ---- hold back what is still contradicted ----
     for claim in contradicted():
         sentence = claim.get("source_sentence") or claim["text"]
-        new_markdown = correction.replace_sentence(markdown, sentence, "")
+        new_markdown = remove(markdown, claim)
         if new_markdown is None:
             continue
         markdown = new_markdown
@@ -232,7 +251,7 @@ def decide(result, subject, question_evidence, llm, nli, search=None):
         hold = [c for c in pair if c not in supported] if len(supported) == 1 else             (pair if not supported else [pair[1]])
         for claim in hold:
             sentence = claim.get("source_sentence") or claim["text"]
-            new_markdown = correction.replace_sentence(markdown, sentence, "")
+            new_markdown = remove(markdown, claim)
             if new_markdown is None:
                 continue
             markdown = new_markdown

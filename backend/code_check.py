@@ -217,6 +217,12 @@ def _java_class_name(code):
 
 JAVA_IMPORT = re.compile(r"^\s*import\s+[\w.*]+\s*;\s*$", re.MULTILINE)
 JAVA_TYPE = re.compile(r"\b(class|interface|enum|record)\s+\w+")
+# placeholder words of a syntax template ("for (initialization; condition; update)",
+# "dataType variableName = value;"): shown to teach the form, not to be compiled
+JAVA_PLACEHOLDER = re.compile(
+    r"\b(initiali[sz]ation|update|condition|dataType|data_type|variableName|variable_name|returnType|return_type|"
+    r"methodName|method_name|ClassName|parameterList|parameters|expression|statement|statements|value1|value2|"
+    r"code to (?:be )?execute[ds]?|code block)\b|\.\.\.|<[a-z][a-z ]+>")
 JAVA_METHOD = re.compile(r"^\s*(?:(?:public|private|protected|static|final|abstract)\s+)*"
                          r"[\w<>\[\],\s]+\s+\w+\s*\([^)]*\)\s*(?:throws[\w\s,]+)?\{", re.MULTILINE)
 
@@ -286,8 +292,19 @@ def _javac(javac, folder, source, offset, earlier=()):
     return code_ == 0, detail, seconds, err
 
 
-def _check_java(code, folder, execute, earlier=()):
-    """earlier: the answer's earlier Java blocks that compiled as programs."""
+def is_template(code):
+    """A syntax template: two or more different placeholders (see JAVA_PLACEHOLDER)."""
+    found = {m.group(0).lower() for m in JAVA_PLACEHOLDER.finditer(code)}
+    return len(found) >= 2
+
+
+def _check_java(code, folder, execute, earlier=(), fragments=()):
+    """
+    earlier: the answer's earlier Java blocks that compiled as programs;
+    fragments: the statements of its earlier blocks that compiled as
+    statements (a lesson often declares a variable in one block and uses it
+    in the next).
+    """
 
     result = {"syntax": None, "compiled": None, "executed": None}
     javac = shutil.which("javac")
@@ -314,6 +331,26 @@ def _check_java(code, folder, execute, earlier=()):
         ok, detail, seconds, err = _javac(javac, folder, source, offset, earlier)
         with_earlier = ok
 
+    # Statements using a variable declared in an earlier block of the lesson
+    # compile with those blocks' statements before them.
+    with_fragments = False
+    if not ok and fragments and not JAVA_TYPE.search(code) and "cannot find symbol" in (first_error[1] or ""):
+        imports = "\n".join(JAVA_IMPORT.findall(code) + [i for f in fragments for i in JAVA_IMPORT.findall(f)])
+        body = "\n".join([JAVA_IMPORT.sub("", f) for f in fragments] + [JAVA_IMPORT.sub("", code)])
+        head = (imports + "\n") if imports else ""
+        source = (f"{head}class Snippet {{\npublic static void main(String[] args) throws Exception {{\n"
+                  f"{body}\n}}\n}}\n")
+        ok, detail, seconds, err = _javac(javac, folder, source, head.count("\n") + 2)
+        if ok:
+            label, with_fragments = "statements", True
+
+    if not ok and is_template(code):
+        # a syntax template is not a program: neither valid nor invalid
+        result["compiled"] = {"ok": None, "detail": "a syntax template with placeholders, not a program to compile"}
+        result["program"] = None
+        result["fragment"] = None
+        return result
+
     if not ok:
         detail, err = first_error
 
@@ -322,10 +359,12 @@ def _check_java(code, folder, execute, earlier=()):
         "ok": ok, "seconds": seconds,
         "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")
                    + (", together with the classes of the earlier code blocks" if with_earlier else "")
+                   + (", after the statements of the earlier code blocks" if with_fragments else "")
                    ) if ok else detail,
         "wrapped": wrapped if ok else None,
     }
     result["program"] = source if ok and not wrapped else None
+    result["fragment"] = code if ok and label == "statements" and not with_fragments else None
     result["syntax"] = {"ok": ok or "error:" not in (err or ""), "detail": result["compiled"]["detail"]}
 
     if not ok or not execute:
@@ -544,6 +583,7 @@ def check_code(markdown, execute=True):
 
     results = []
     java_programs = []          # earlier Java blocks that compiled as programs
+    java_fragments = []         # earlier Java blocks that compiled as statements
 
     for index, (tag, code) in enumerate(CODE_FENCE.findall(markdown or "")):
         language = LANGUAGES.get(tag.lower())
@@ -557,10 +597,14 @@ def check_code(markdown, execute=True):
 
         try:
             if language == "java":
-                checked = _check_java(code, folder, execute and reason is None, earlier=tuple(java_programs))
+                checked = _check_java(code, folder, execute and reason is None, earlier=tuple(java_programs),
+                                      fragments=tuple(java_fragments))
                 program = checked.pop("program", None)
+                fragment = checked.pop("fragment", None)
                 if program:
                     java_programs.append(program)
+                if fragment:
+                    java_fragments.append(fragment)
             else:
                 checked = CHECKERS[language](code, folder, execute and reason is None)
         finally:
