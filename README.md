@@ -132,6 +132,49 @@ mastery). The data stays in `data/learners.db`; `--purge` deletes the
 dataset's learners and rows and compacts the file
 ([docs/security.md](docs/security.md), S8).
 
+### 5. Event edition (on by default)
+
+Fully preparing a course with the local model takes hours, so for live
+demonstrations NEXORA runs in **event mode** (`NEXORA_EVENT_MODE=1`, the
+default):
+
+* Every course in the catalogue can be started now. A lesson has content
+  when it was prepared and verified by the pipeline, or when it has a
+  **curated** lesson in `data/curated/<course>.json` (written by the team,
+  stored locally and labelled *Curated, not AI-verified*). Lessons without
+  either show as **Coming soon** and cannot be opened.
+* Opening a prepared or curated lesson makes **no model call**: the text,
+  slides and activity are read from disk and the databases.
+* Lessons with content open in any order. To complete one, the learner
+  views all its slides (when it has any) and answers its learning activity
+  correctly (a prepared lesson takes it from its verified quiz). Progress is
+  saved in `data/learners.db` and survives a refresh or restart.
+* Background course preparation stays paused (`NEXORA_COURSE_PREP=0`);
+  queued jobs are kept. Set `NEXORA_COURSE_PREP=1` to resume it after the
+  event.
+* The catalogue API reports these courses as `EVENT_READY`; a course is
+  `FULLY_PREPARED` (published) only when every lesson passed the pipeline.
+  Curated content never counts toward that.
+
+| Course | Lessons | With content | With slides |
+|---|---|---|---|
+| Java Programming | 29 | 26 (25 prepared + 1 curated) | 20 |
+| Python Programming | 25 | 6 curated | 2 |
+| C Programming | 21 | 6 curated | 1 |
+| C++ Programming | 23 | 6 curated | 0 |
+| DBMS | 20 | 6 curated | 1 |
+| Full-Stack Development | 23 | 6 curated | 2 |
+| Object-Oriented Programming | 17 | 6 curated | 1 |
+| Operating Systems | 22 | 6 curated | 2 |
+| UI/UX Design | 20 | 6 curated | 3 |
+
+Start it as in step 2 (`.\.venv\Scripts\python.exe backend\fastapi_app.py`).
+Ask AI, quizzes and Content Verification still use Ollama; when the model
+is not running they show a message, and the course pages keep working.
+`NEXORA_EVENT_MODE=0` restores the strict rule (a course opens only when
+every lesson is prepared, lessons in order). The browser check of the event
+journey is `python tools/ui_test/event_scenarios.py`.
+
 Settings are environment variables; the main ones are under
 [Configuration](#configuration).
 
@@ -327,7 +370,8 @@ Environment variables, all optional:
 | `NEXORA_MAX_JOBS_PER_LEARNER` / `NEXORA_MAX_JOBS_PER_ADDRESS` | `2` / `4` | answers one learner / one network address may have waiting or being written at once (they are written one at a time); more get "wait". Behind a reverse proxy every request has the proxy's address: raise the second, or `0` for no limit |
 | `NEXORA_HISTORY_PATH`, `NEXORA_LEARNERS_PATH`, `NEXORA_COURSES_PATH` | `data/*.db` | where the databases live |
 | `NEXORA_REQUIRE_PREPARED_COURSES` | `1` | a course opens only when every lesson is prepared and verified; `0` (tests of the earlier flow only) writes unprepared lessons on open |
-| `NEXORA_COURSE_PREP` | `1` | `0`: the server does not resume queued course preparation at start-up (jobs stay queued) |
+| `NEXORA_EVENT_MODE` | `1` | event edition: courses open in the lessons that have prepared or curated content, others are "coming soon" ([5. Event edition](#5-event-edition-on-by-default)); `0`: the strict rule |
+| `NEXORA_COURSE_PREP` | `0` in event mode, else `1` | `1`: the server resumes queued course preparation at start-up; `0`: jobs stay queued |
 | `NEXORA_ADMIN_TOKEN` | none | the Operations page and `/api/v1/admin/*` answer requests from this computer, or with the header `X-Nexora-Admin` set to this token |
 | `NEXORA_DEBUG` | `0` | Flask debug mode (never on a shared network) |
 

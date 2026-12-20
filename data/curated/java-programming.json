@@ -1,0 +1,87 @@
+{
+  "course_id": "java-programming",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Java lessons are prepared and verified by NEXORA's pipeline. This file adds learning activities for prepared lessons without a verified quiz, and a curated lesson for one lesson whose preparation did not pass verification. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "intro",
+      "lesson_id": "jdk-jvm",
+      "activity": {
+        "question": "Which component runs Java bytecode?",
+        "options": [
+          "The Java compiler (javac)",
+          "The Java Virtual Machine (JVM)",
+          "The text editor",
+          "The operating system's file manager"
+        ],
+        "answer_index": 1,
+        "explanation": "javac compiles source code into bytecode; the JVM runs that bytecode. The JDK contains both the compiler and the runtime."
+      }
+    },
+    {
+      "module_id": "control-flow",
+      "lesson_id": "loops",
+      "activity": {
+        "question": "How many times does the body of for (int i = 0; i < 3; i++) run?",
+        "options": [
+          "2",
+          "3",
+          "4",
+          "It runs forever"
+        ],
+        "answer_index": 1,
+        "explanation": "i takes the values 0, 1 and 2; when i becomes 3 the condition i < 3 is false and the loop stops."
+      }
+    },
+    {
+      "module_id": "data",
+      "lesson_id": "arrays",
+      "title": "Arrays",
+      "intro": "An array stores a fixed number of values of the same type, each reached by its index.",
+      "objectives": [
+        "Create and traverse one- and two-dimensional arrays",
+        "Avoid index-out-of-bounds errors"
+      ],
+      "explanation": "An array is declared with square brackets after the type and created with `new` and a size: `int[] marks = new int[5];` creates an array of five `int` values, all initially `0`. You can also create and fill it at once: `int[] marks = {72, 85, 90};`.\n\nElements are numbered from **0**, so the first element is `marks[0]` and the last is `marks[marks.length - 1]`. `length` is a field (no parentheses) that holds the number of elements.\n\nThe size of an array is fixed once it is created. If you need a collection that can grow, use an `ArrayList` instead.\n\nJava checks every index at run time. Using an index below 0 or greater than or equal to `length` throws an `ArrayIndexOutOfBoundsException`. Loop with `i < marks.length`, or use the enhanced for loop `for (int m : marks)` when you do not need the index.\n\nA **two-dimensional array** is an array of arrays, useful for grids and tables: `int[][] grid = new int[3][4];` has 3 rows and 4 columns, and `grid[1][2]` is the element in row 1, column 2. `grid.length` is the number of rows and `grid[0].length` the number of columns in the first row. Traverse it with two nested loops.",
+      "key_points": [
+        "An array holds a fixed number of elements of one type.",
+        "Indexes run from 0 to length - 1.",
+        "length is a field: marks.length.",
+        "An invalid index throws ArrayIndexOutOfBoundsException.",
+        "A 2D array int[][] is an array of rows; use grid[row][col] and nested loops."
+      ],
+      "examples": [
+        {
+          "title": "Average of an array",
+          "text": "The enhanced for loop visits every element.",
+          "language": "java",
+          "code": "int[] marks = {72, 85, 90, 64};\nint total = 0;\nfor (int m : marks) {\n    total += m;\n}\ndouble average = (double) total / marks.length;\nSystem.out.println(average);   // 77.75"
+        },
+        {
+          "title": "Traversing a 2D array",
+          "text": "The outer loop visits rows, the inner loop the columns of each row.",
+          "language": "java",
+          "code": "int[][] grid = {{1, 2, 3}, {4, 5, 6}};\nint sum = 0;\nfor (int r = 0; r < grid.length; r++) {\n    for (int c = 0; c < grid[r].length; c++) {\n        sum += grid[r][c];\n    }\n}\nSystem.out.println(sum);   // 21"
+        }
+      ],
+      "application": "Arrays store fixed-size data such as the days of a week, the pixels of an image row or the scores of a game level, and they are the basis of many other data structures.",
+      "summary": [
+        "Create arrays with new type[size] or with { } values.",
+        "Index from 0 to length - 1.",
+        "Use ArrayList when the size must change."
+      ],
+      "activity": {
+        "question": "For int[] a = new int[4];, which index is the last valid one?",
+        "options": [
+          "4",
+          "3",
+          "5",
+          "0"
+        ],
+        "answer_index": 1,
+        "explanation": "An array of length 4 has indexes 0, 1, 2 and 3; a[4] would throw ArrayIndexOutOfBoundsException."
+      }
+    }
+  ]
+}

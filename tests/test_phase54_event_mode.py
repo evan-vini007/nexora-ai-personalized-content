@@ -73,6 +73,11 @@ def test_every_curated_file_is_well_formed_and_matches_the_catalogue():
             assert (item["module_id"], item["lesson_id"]) in known, (path, item["lesson_id"])
             a = item.get("activity")
             if item.get("explanation"):
+                # the lesson page shows the course's title and objectives above the content
+                official = next(l for m in course["modules_detail"] for l in m["lessons"]
+                                if (m["id"], l["id"]) == (item["module_id"], item["lesson_id"]))
+                assert item["title"] == official["title"], item["lesson_id"]
+                assert item["objectives"] == official["objectives"], item["lesson_id"]
                 for field in ("title", "intro", "objectives", "key_points", "summary"):
                     assert item.get(field), (path, item["lesson_id"], field)
                 assert a, (path, item["lesson_id"], "activity")
@@ -121,7 +126,7 @@ def test_the_event_journey_open_activity_complete_and_progress_is_kept():
     assert reply.status_code == 409 and reply.get_json()["reason"] == "activity_not_done"
 
     activity = client().get(url(m, l, "activity")).get_json()["activity"]
-    assert "answer_index" not in activity and not activity["completed"]
+    assert "answer_index" not in activity and not activity["completed"] and activity["required"] is True
     item = curated.lesson(PY, m, l)
     wrong = (item["activity"]["answer_index"] + 1) % len(item["activity"]["options"])
     result = client().post(url(m, l, "activity"), json={"choice": wrong}).get_json()
@@ -176,3 +181,13 @@ def test_a_prepared_lesson_takes_its_activity_from_its_verified_quiz(monkeypatch
     found = curated.activity("java-programming", "inheritance", "extends", quiz)
     assert found["source"] == "prepared_quiz" and found["answer_index"] == 1
     assert "answer_index" not in curated.public(found)
+
+
+def test_outside_event_rules_the_activity_is_offered_but_not_required(monkeypatch):
+    # the lesson page shows Complete without the activity when the server does not require it
+    assert client().post(f"/api/v1/courses/{PY}/enroll").status_code in (200, 201)
+    m, l = "collections", "lists"
+    assert client().post(url(m, l, "open"), json={}).status_code == 200
+    assert client().get(url(m, l, "activity")).get_json()["activity"]["required"] is True
+    monkeypatch.setattr(progress, "event_rules", lambda course_id: False)
+    assert client().get(url(m, l, "activity")).get_json()["activity"]["required"] is False

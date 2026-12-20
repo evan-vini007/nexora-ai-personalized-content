@@ -1,0 +1,448 @@
+{
+  "course_id": "ui-ux-design",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "ui-vs-ux",
+      "title": "UI, UX and the design process",
+      "intro": "UI and UX are related but different: one is what people see and touch, the other is how the whole experience feels.",
+      "objectives": [
+        "Distinguish UI and UX",
+        "Describe a human-centred design process"
+      ],
+      "explanation": "**User interface (UI)** design is about the parts of a product people interact with: screens, buttons, icons, colours, typography and layout. **User experience (UX)** design is broader: it covers how easy, useful and pleasant the whole product is to use, from the first visit to reaching a goal.\n\nA beautiful interface can still give a poor experience (for example, a confusing checkout), so good products need both.\n\nUX work follows a **human-centred design process**, which is iterative:\n\n1. **Empathise / research**: learn who the users are and what they need.\n2. **Define**: state the problem clearly.\n3. **Ideate**: generate many possible solutions.\n4. **Prototype**: build quick, cheap versions of the best ideas.\n5. **Test**: try them with real users, learn, and go back to earlier steps.",
+      "key_points": [
+        "UI is the visual and interactive layer; UX is the whole experience.",
+        "A good-looking interface does not guarantee a good experience.",
+        "Human-centred design starts from users' needs, not from features.",
+        "The process is a loop: test results feed back into research and ideas."
+      ],
+      "examples": [
+        {
+          "title": "UI versus UX in a food-delivery app",
+          "text": "UI: the colour of the Order button, the photos and the font. UX: how many steps it takes to order, whether delivery time is clear, and what happens when a payment fails."
+        }
+      ],
+      "application": "Product teams use this process to design apps, websites and services; designers, researchers and developers all work in the same loop.",
+      "summary": [
+        "UI = what users see and interact with; UX = how the whole journey works and feels.",
+        "Design with users through research, definition, ideas, prototypes and tests.",
+        "Iterate: each test teaches you something for the next version."
+      ],
+      "activity": {
+        "question": "Which of these is mainly a UX concern rather than a UI concern?",
+        "options": [
+          "The exact shade of green used for buttons",
+          "The number of steps a user needs to complete a purchase",
+          "The font size of headings",
+          "The style of the icons"
+        ],
+        "answer_index": 1,
+        "explanation": "How many steps a task takes is about the overall experience (UX); colours, fonts and icon styles are interface (UI) details."
+      },
+      "slides": [
+        {
+          "kind": "title",
+          "title": "UI, UX and the design process"
+        },
+        {
+          "kind": "comparison",
+          "title": "UI and UX side by side",
+          "table": {
+            "header": [
+              "",
+              "UI",
+              "UX"
+            ],
+            "rows": [
+              [
+                "Focus",
+                "Screens, controls, visuals",
+                "The whole experience"
+              ],
+              [
+                "Question",
+                "How does it look and respond?",
+                "Is it useful, easy and pleasant?"
+              ],
+              [
+                "Example",
+                "Button colour and size",
+                "Steps to complete a purchase"
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": "The human-centred design process",
+          "caption": "the process is a loop: testing leads back to research and new ideas",
+          "visual": {
+            "kind": "cycle",
+            "visual": {
+              "steps": [
+                "Empathise / research",
+                "Define the problem",
+                "Ideate",
+                "Prototype",
+                "Test"
+              ]
+            }
+          }
+        },
+        {
+          "kind": "revision",
+          "title": "Quick revision",
+          "points": [
+            "UI = what users see and interact with; UX = how the whole journey works and feels.",
+            "Design with users through research, definition, ideas, prototypes and tests.",
+            "Iterate: each test teaches you something for the next version."
+          ]
+        }
+      ]
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "principles",
+      "title": "Hierarchy, contrast, alignment and consistency",
+      "intro": "Four visual principles make an interface easy to scan and understand at a glance.",
+      "objectives": [
+        "Apply visual hierarchy",
+        "Recognise inconsistent design"
+      ],
+      "explanation": "**Visual hierarchy** shows what matters most. Size, weight, colour and position tell the eye where to look first: a page title is larger than body text, and the main action button stands out more than secondary links.\n\n**Contrast** makes elements distinguishable. Text needs enough contrast with its background to be readable (WCAG recommends at least 4.5:1 for normal text), and important elements can contrast with their surroundings to draw attention.\n\n**Alignment** places elements along shared lines. Aligned content looks organised and is faster to scan; randomly placed elements look careless.\n\n**Consistency** means similar things look and behave the same way everywhere: the same button style for the same kind of action, the same icon for the same meaning, the same position for navigation. Consistency lets users transfer what they learned on one screen to the next.",
+      "key_points": [
+        "Hierarchy guides attention to the most important element first.",
+        "Contrast separates elements and keeps text readable.",
+        "Alignment creates order and speeds up scanning.",
+        "Consistency lets users reuse what they already learned."
+      ],
+      "examples": [
+        {
+          "title": "Fixing a sign-up form",
+          "text": "A form with three equally bright buttons (Sign up, Cancel, Help) has no hierarchy. Making Sign up the only filled button, Cancel an outline button and Help a text link shows users the main action immediately."
+        }
+      ],
+      "application": "Designers apply these principles to every screen, and design systems encode them as reusable rules for type sizes, colours, spacing and components.",
+      "summary": [
+        "Use size, weight and colour to build a clear hierarchy.",
+        "Keep contrast high enough for readability.",
+        "Align elements and keep styles and behaviour consistent."
+      ],
+      "activity": {
+        "question": "A screen shows three buttons with identical size and colour for actions of very different importance. Which principle is mainly missing?",
+        "options": [
+          "Alignment",
+          "Visual hierarchy",
+          "Consistency",
+          "Proximity to the edge of the screen"
+        ],
+        "answer_index": 1,
+        "explanation": "When everything looks equally important, there is no visual hierarchy to show the main action."
+      }
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "usability-heuristics",
+      "title": "Usability heuristics",
+      "intro": "Heuristics are rules of thumb for spotting usability problems quickly, without a full user study.",
+      "objectives": [
+        "Name common usability heuristics",
+        "Evaluate an interface against them"
+      ],
+      "explanation": "The best-known set is Jakob Nielsen's **10 usability heuristics** (1994). Some of the most useful are:\n\n- **Visibility of system status**: always tell users what is happening (a progress bar while uploading).\n- **Match between the system and the real world**: use words and concepts familiar to users, not internal jargon.\n- **User control and freedom**: provide Undo, Back and Cancel so mistakes are easy to reverse.\n- **Consistency and standards**: follow platform conventions; the same action should look the same.\n- **Error prevention**: design to stop errors before they happen (disable Submit until required fields are filled).\n- **Recognition rather than recall**: show options instead of making users remember them.\n- **Help users recognise, diagnose and recover from errors**: error messages should be plain, specific and suggest a fix.\n\nIn a **heuristic evaluation**, a few evaluators review an interface against the list, note every violation and rate how severe it is.",
+      "key_points": [
+        "Heuristics are general principles, not strict rules.",
+        "Nielsen's 10 heuristics are the most widely used set.",
+        "Good error messages explain the problem and how to fix it.",
+        "Heuristic evaluation is quick and cheap but does not replace testing with users."
+      ],
+      "examples": [
+        {
+          "title": "Evaluating an error message",
+          "text": "\"Error 0x80070005\" violates the error-recovery heuristic. \"We couldn't save the file because the folder is read-only. Choose another folder.\" says what went wrong and what to do."
+        }
+      ],
+      "application": "Teams run heuristic evaluations early and often, for example before a release, to catch obvious problems before spending time on user testing.",
+      "summary": [
+        "Heuristics are rules of thumb for usability.",
+        "Key ones: system status, real-world match, user control, consistency, error prevention.",
+        "Evaluate an interface by listing and rating violations."
+      ],
+      "activity": {
+        "question": "A file upload shows nothing until it finishes, so users do not know whether it is working. Which heuristic is violated?",
+        "options": [
+          "Visibility of system status",
+          "Aesthetic and minimalist design",
+          "Flexibility and efficiency of use",
+          "Match with the real world"
+        ],
+        "answer_index": 0,
+        "explanation": "Users should always be informed about what the system is doing; a progress indicator would fix it."
+      }
+    },
+    {
+      "module_id": "personas",
+      "lesson_id": "journey-maps",
+      "title": "User journey maps",
+      "intro": "A journey map tells the story of how a user goes through a task, stage by stage, including what they think and feel.",
+      "objectives": [
+        "Map stages, actions and emotions",
+        "Find pain points and opportunities"
+      ],
+      "explanation": "A **user journey map** visualises the steps a specific user (usually a persona) takes to reach a goal. It is organised into **stages**, such as Discover, Decide, Buy and Use.\n\nFor each stage the map records:\n\n- **Actions**: what the user does.\n- **Touchpoints**: where they interact with the product or company (website, app, email, support call).\n- **Thoughts and emotions**: often drawn as a line going up for positive moments and down for negative ones.\n- **Pain points**: problems and frustrations.\n- **Opportunities**: ideas for improving the experience.\n\nJourney maps should be based on research (interviews, observations, analytics), not on guesses. Their value is that the whole team can see where the experience breaks down and agree on what to fix first.",
+      "key_points": [
+        "A journey map follows one user type through the stages of one goal.",
+        "Each stage lists actions, touchpoints, emotions, pain points and opportunities.",
+        "The emotion line makes the low points easy to spot.",
+        "Maps should come from research, not assumptions."
+      ],
+      "examples": [
+        {
+          "title": "Booking a train ticket",
+          "text": "Search (neutral) → compare fares (frustrated: prices are confusing) → pay (anxious: payment page is slow) → receive ticket (happy). The low points suggest clearer fare labels and a faster payment step."
+        }
+      ],
+      "application": "Product and service teams use journey maps to prioritise improvements, align departments around the customer and design new services.",
+      "summary": [
+        "Journey maps show stages, actions, touchpoints and emotions.",
+        "Low points on the emotion line reveal pain points.",
+        "Pain points become opportunities for design."
+      ],
+      "activity": {
+        "question": "What is the main purpose of the emotion line on a journey map?",
+        "options": [
+          "To show the cost of each stage",
+          "To highlight where the experience feels good or bad for the user",
+          "To list the developers responsible for each screen",
+          "To show the page loading time"
+        ],
+        "answer_index": 1,
+        "explanation": "The emotion line shows how the user feels at each stage, which makes pain points easy to find."
+      },
+      "slides": [
+        {
+          "kind": "title",
+          "title": "User journey maps"
+        },
+        {
+          "kind": "objectives",
+          "title": "What you will learn",
+          "points": [
+            "Map stages, actions and emotions",
+            "Find pain points and opportunities"
+          ]
+        },
+        {
+          "kind": "diagram",
+          "title": "A journey: booking a train ticket",
+          "caption": "the emotion line rises and falls with each stage of the journey",
+          "visual": {
+            "kind": "journey",
+            "visual": {
+              "stages": [
+                {
+                  "name": "Search",
+                  "action": "looks up trains",
+                  "feeling": "neutral"
+                },
+                {
+                  "name": "Compare",
+                  "action": "compares fares",
+                  "feeling": "negative"
+                },
+                {
+                  "name": "Pay",
+                  "action": "enters card details",
+                  "feeling": "negative"
+                },
+                {
+                  "name": "Ticket",
+                  "action": "receives the e-ticket",
+                  "feeling": "positive"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "steps",
+          "title": "What each stage records",
+          "points": [
+            "Actions: what the user does",
+            "Touchpoints: where they interact",
+            "Thoughts and emotions",
+            "Pain points",
+            "Opportunities"
+          ]
+        },
+        {
+          "kind": "revision",
+          "title": "Quick revision",
+          "points": [
+            "Journey maps show stages, actions, touchpoints and emotions.",
+            "Low points on the emotion line reveal pain points.",
+            "Pain points become opportunities for design."
+          ]
+        }
+      ]
+    },
+    {
+      "module_id": "information-architecture",
+      "lesson_id": "ia-basics",
+      "title": "Organising content and navigation",
+      "intro": "Information architecture (IA) is how content is organised, labelled and connected so people can find what they need.",
+      "objectives": [
+        "Group and label content",
+        "Design a navigation structure"
+      ],
+      "explanation": "Information architecture answers three questions: **What content is there? How is it grouped? How do people move between the groups?**\n\nGood IA starts with a **content inventory** (a list of everything the product contains) and groups items the way users think about them, not the way the organisation is structured internally. **Labels** should use the users' words: \"Orders\" is clearer than \"Fulfilment records\".\n\nThe structure is often drawn as a **sitemap**, a tree with the home page at the top and sections and pages beneath it. Common structures are **hierarchical** (sections and subsections), **sequential** (step-by-step flows such as checkout) and **hub-and-spoke** (a central home screen leading to separate tasks, common in mobile apps).\n\n**Navigation** then exposes the structure: a top menu or tab bar for main sections, breadcrumbs to show where you are, and search for large sites. A useful rule is to keep the main navigation to a small number of clear options.",
+      "key_points": [
+        "IA organises, labels and connects content.",
+        "Group content by users' mental models, not by internal departments.",
+        "A sitemap shows the structure as a tree.",
+        "Navigation (menus, breadcrumbs, search) makes the structure usable."
+      ],
+      "examples": [
+        {
+          "title": "A university website",
+          "text": "Instead of grouping pages by department (Registrar, Bursar, IT), group them by student task: Apply, Pay fees, Course registration, Student services. Students find what they need without knowing the org chart."
+        }
+      ],
+      "application": "IA is designed for websites, apps, intranets and documentation; card sorting and tree testing are used to check that users understand the groups and labels.",
+      "summary": [
+        "Inventory the content, then group and label it in users' language.",
+        "Document the structure in a sitemap.",
+        "Expose it with clear navigation and search."
+      ],
+      "activity": {
+        "question": "Which grouping is usually best for a website's main navigation?",
+        "options": [
+          "By the company's internal departments",
+          "By the order in which pages were created",
+          "By the tasks and terms that users recognise",
+          "Alphabetically by page file name"
+        ],
+        "answer_index": 2,
+        "explanation": "Users find content faster when it is grouped and labelled according to their own goals and vocabulary."
+      }
+    },
+    {
+      "module_id": "wireframing",
+      "lesson_id": "wireframes",
+      "title": "Low- and mid-fidelity wireframes",
+      "intro": "A wireframe is a simple sketch of a screen's layout that shows structure and content before visual design begins.",
+      "objectives": [
+        "Sketch layouts quickly",
+        "Decide what a wireframe should and should not show"
+      ],
+      "explanation": "A **wireframe** shows *what* goes on a screen and *where*: headers, navigation, content blocks, images (often drawn as boxes with a cross) and buttons. It deliberately leaves out colours, images and final styling so that discussion stays on layout and functionality.\n\n**Low-fidelity** wireframes are quick sketches on paper or a whiteboard. They are cheap to change, so you can explore many layouts in minutes.\n\n**Mid-fidelity** wireframes are made in a tool (Figma, Balsamiq), with real proportions, grey boxes and sample text.\n\n**High-fidelity** mockups add real content, typography, colour and images, and are close to the final look. Moving to high fidelity too early wastes time, because people start commenting on colours instead of structure.\n\nWireframes are usually connected into a **flow** to show how a user moves from screen to screen, which is the step before an interactive prototype.",
+      "key_points": [
+        "Wireframes show layout and content hierarchy, not visual style.",
+        "Low fidelity is fast and cheap for exploring ideas.",
+        "Higher fidelity adds real content and styling later.",
+        "Linked wireframes show the flow between screens."
+      ],
+      "examples": [
+        {
+          "title": "A login screen wireframe",
+          "text": "Boxes for: logo at the top, an Email field, a Password field, a primary Log in button, a Forgot password link and a Sign up link at the bottom. No colours or fonts yet: the team agrees on what is there first."
+        }
+      ],
+      "application": "Wireframes are used in the early stages of almost every app and website project to agree on structure with stakeholders and developers before investing in visual design.",
+      "summary": [
+        "A wireframe is a layout blueprint for a screen.",
+        "Start low fidelity; add detail only when the structure is agreed.",
+        "Connect wireframes into flows before prototyping."
+      ],
+      "activity": {
+        "question": "Why do designers usually start with low-fidelity wireframes?",
+        "options": [
+          "Because they are required by law",
+          "Because they are quick and cheap to change while exploring layouts",
+          "Because they show the final colours and fonts",
+          "Because users can buy products directly from them"
+        ],
+        "answer_index": 1,
+        "explanation": "Low-fidelity sketches let you explore and discard many layout ideas quickly before committing to detailed design."
+      },
+      "slides": [
+        {
+          "kind": "title",
+          "title": "Low- and mid-fidelity wireframes"
+        },
+        {
+          "kind": "objectives",
+          "title": "What you will learn",
+          "points": [
+            "Sketch layouts quickly",
+            "Decide what a wireframe should and should not show"
+          ]
+        },
+        {
+          "kind": "diagram",
+          "title": "From sketch to mockup",
+          "caption": "fidelity increases step by step as the structure is agreed",
+          "visual": {
+            "kind": "pipeline",
+            "visual": {
+              "inputs": [
+                "Ideas and requirements"
+              ],
+              "steps": [
+                "Low fidelity: paper sketches",
+                "Mid fidelity: grey boxes in a tool",
+                "High fidelity: real content, type and colour"
+              ],
+              "outputs": [
+                "Interactive prototype"
+              ]
+            }
+          }
+        },
+        {
+          "kind": "diagram",
+          "title": "What a login wireframe contains",
+          "caption": "a wireframe lists the parts of the screen from top to bottom",
+          "visual": {
+            "kind": "layers",
+            "visual": {
+              "layers": [
+                {
+                  "name": "Logo",
+                  "detail": "top of the screen"
+                },
+                {
+                  "name": "Email field"
+                },
+                {
+                  "name": "Password field"
+                },
+                {
+                  "name": "Log in button",
+                  "detail": "primary action"
+                },
+                {
+                  "name": "Forgot password / Sign up links",
+                  "detail": "secondary actions"
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "revision",
+          "title": "Quick revision",
+          "points": [
+            "A wireframe is a layout blueprint for a screen.",
+            "Start low fidelity; add detail only when the structure is agreed.",
+            "Connect wireframes into flows before prototyping."
+          ]
+        }
+      ]
+    }
+  ]
+}

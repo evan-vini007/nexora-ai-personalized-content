@@ -1,0 +1,229 @@
+{
+  "course_id": "c-programming",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "what-is-c",
+      "title": "What C is and why it matters",
+      "intro": "C is a general-purpose, compiled programming language that gives programmers close control over memory and hardware.",
+      "objectives": ["Describe where C is used", "Explain what a compiled language is"],
+      "explanation": "C was developed by Dennis Ritchie at Bell Labs in the early 1970s, originally to write the Unix operating system. It is still one of the most widely used languages.\n\nC is a **compiled** language: before a C program can run, a **compiler** translates the whole source code into **machine code** for a particular processor, producing an executable file. This differs from an interpreted language, where the program is translated and run statement by statement each time.\n\nC is often called a **middle-level** language: it has high-level features such as functions, loops and structures, but also low-level access through **pointers** and manual **memory management**. This makes C programs fast and small, but it also means the programmer is responsible for avoiding errors such as reading outside an array.\n\nMany later languages, including C++, Java, C# and JavaScript, borrowed C's syntax, so learning C makes them easier to learn.",
+      "key_points": [
+        "C was created by Dennis Ritchie at Bell Labs in the early 1970s.",
+        "A compiler translates C source code into machine code before it runs.",
+        "C combines high-level structure with low-level memory access.",
+        "C's syntax influenced C++, Java, C# and JavaScript."
+      ],
+      "examples": [
+        {
+          "title": "Hello, world in C",
+          "text": "Every C program starts running in the main function.",
+          "language": "c",
+          "code": "#include <stdio.h>\n\nint main(void) {\n    printf(\"Hello, world!\\n\");\n    return 0;\n}"
+        }
+      ],
+      "application": "C is used for operating systems (the Linux kernel), embedded systems and microcontrollers, device drivers, databases and language runtimes.",
+      "summary": [
+        "C is a fast, compiled, general-purpose language.",
+        "It gives direct control over memory through pointers.",
+        "It is the foundation of systems and embedded programming."
+      ],
+      "activity": {
+        "question": "What does a compiler do with a C program?",
+        "options": [
+          "It runs the program line by line without producing a file",
+          "It translates the source code into machine code before the program runs",
+          "It formats the code to look neat",
+          "It uploads the program to the internet"
+        ],
+        "answer_index": 1,
+        "explanation": "A compiler translates the whole program into machine code, producing an executable that can then be run."
+      }
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "compile-run",
+      "title": "Compiling and running a C program",
+      "intro": "Turning C source code into a running program takes several stages: preprocessing, compiling, assembling and linking.",
+      "objectives": ["Compile a program with gcc", "Describe preprocessing, compiling and linking"],
+      "explanation": "With the GCC compiler, one command builds a program: `gcc hello.c -o hello`, and `./hello` runs it (on Windows, `hello.exe`). Behind that command are four stages:\n\n1. **Preprocessing**: lines starting with `#` are handled. `#include <stdio.h>` inserts the contents of the header file, and `#define` macros are replaced. The output is pure C code.\n2. **Compilation**: the C code is checked for errors and translated into **assembly language** for the target processor.\n3. **Assembly**: the assembler turns assembly into **machine code**, stored in an **object file** (`.o` or `.obj`).\n4. **Linking**: the linker combines object files with library code (for example the code of `printf` from the C standard library) into one **executable**.\n\nErrors can appear at different stages: a missing semicolon is a compile error, while calling a function that is declared but never defined anywhere is a **linker** error.",
+      "key_points": [
+        "gcc file.c -o name compiles and links in one step.",
+        "Preprocessing handles #include and #define.",
+        "Compilation produces assembly; assembly produces object code.",
+        "The linker joins object files and libraries into an executable."
+      ],
+      "examples": [
+        {
+          "title": "Seeing the stages",
+          "text": "GCC can stop after each stage.",
+          "language": "bash",
+          "code": "gcc -E hello.c -o hello.i   # preprocess only\ngcc -S hello.i -o hello.s   # compile to assembly\ngcc -c hello.s -o hello.o   # assemble to object code\ngcc hello.o -o hello        # link into an executable\n./hello"
+        }
+      ],
+      "application": "Build tools such as make and CMake automate these stages for projects with many source files, compiling only the files that changed.",
+      "summary": [
+        "Building C has four stages: preprocess, compile, assemble, link.",
+        "Object files are joined with libraries by the linker.",
+        "Different errors come from different stages."
+      ],
+      "activity": {
+        "question": "Which stage replaces #include <stdio.h> with the contents of the header file?",
+        "options": ["Linking", "Preprocessing", "Assembling", "Running"],
+        "answer_index": 1,
+        "explanation": "The preprocessor handles directives starting with #, such as #include and #define."
+      },
+      "slides": [
+        {"kind": "title", "title": "Compiling and running a C program"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Compile a program with gcc", "Describe preprocessing, compiling and linking"]},
+        {"kind": "diagram", "title": "From source code to executable", "caption": "building a C program passes through four stages in order", "visual": {"kind": "pipeline", "visual": {"inputs": ["hello.c (source code)"], "steps": ["Preprocessor: #include, #define", "Compiler: C to assembly", "Assembler: assembly to object code", "Linker: object code + libraries"], "outputs": ["hello (executable)"]}}},
+        {"kind": "example", "title": "Each stage with gcc", "code": "gcc -E hello.c -o hello.i\ngcc -S hello.i -o hello.s\ngcc -c hello.s -o hello.o\ngcc hello.o -o hello", "points": ["gcc hello.c -o hello does all four stages at once."]},
+        {"kind": "revision", "title": "Quick revision", "points": ["Building C has four stages: preprocess, compile, assemble, link.", "Object files are joined with libraries by the linker.", "Different errors come from different stages."]}
+      ]
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "variables-types",
+      "title": "Variables, data types and printf/scanf",
+      "intro": "In C every variable has a declared type, and printf and scanf use format specifiers to print and read values of each type.",
+      "objectives": ["Declare int, float, double and char variables", "Use printf and scanf format specifiers"],
+      "explanation": "C is **statically typed**: you must declare a variable's type before using it, and the type cannot change.\n\n| Type | Stores | printf/scanf specifier |\n|---|---|---|\n| `int` | whole numbers | `%d` |\n| `float` | single-precision decimals | `%f` |\n| `double` | double-precision decimals | `%f` in printf, `%lf` in scanf |\n| `char` | a single character | `%c` |\n\nThe sizes of types depend on the platform; on most modern systems `int` is 4 bytes, `float` 4 bytes, `double` 8 bytes and `char` 1 byte. `sizeof(type)` tells you the size.\n\n`printf` prints formatted output: `printf(\"Age: %d\\n\", age);`. `scanf` reads input into variables, and needs the **address** of each variable, written with `&`: `scanf(\"%d\", &age);`. Forgetting the `&` is a common bug.\n\nA local variable that is declared but not initialised contains an unpredictable value, so always initialise variables before using them.",
+      "key_points": [
+        "Every variable has a fixed, declared type.",
+        "Format specifiers: %d int, %f float/double, %lf double in scanf, %c char.",
+        "scanf needs variable addresses: &x.",
+        "Uninitialised local variables hold garbage values."
+      ],
+      "examples": [
+        {
+          "title": "Reading and printing values",
+          "text": "%.2f prints a value with two digits after the decimal point.",
+          "language": "c",
+          "code": "#include <stdio.h>\n\nint main(void) {\n    int age = 0;\n    double height = 0.0;\n    char grade = 'A';\n\n    printf(\"Enter age and height: \");\n    scanf(\"%d %lf\", &age, &height);\n    printf(\"Age %d, height %.2f m, grade %c\\n\", age, height, grade);\n    return 0;\n}"
+        }
+      ],
+      "application": "Choosing the right type matters in embedded systems with little memory, and correct format specifiers prevent wrong output in every C program.",
+      "summary": [
+        "Declare variables with a type: int, float, double, char.",
+        "Match format specifiers to the type in printf and scanf.",
+        "Pass addresses (&) to scanf and initialise variables."
+      ],
+      "activity": {
+        "question": "Which call correctly reads an integer into the variable n?",
+        "options": ["scanf(\"%d\", n);", "scanf(\"%d\", &n);", "scanf(\"%c\", &n);", "printf(\"%d\", &n);"],
+        "answer_index": 1,
+        "explanation": "scanf needs the address of the variable (&n) and the %d specifier for an int."
+      }
+    },
+    {
+      "module_id": "operators",
+      "lesson_id": "arithmetic",
+      "title": "Arithmetic and assignment operators",
+      "intro": "C's arithmetic operators behave in a way that surprises beginners, especially integer division.",
+      "objectives": ["Predict the result of integer division and %", "Use compound assignment and ++/--"],
+      "explanation": "The arithmetic operators are `+`, `-`, `*`, `/` and `%`.\n\n**Integer division**: when both operands are integers, `/` gives an integer result and discards the fractional part: `7 / 2` is `3`, not `3.5`. If at least one operand is a floating-point value, the result is floating-point: `7.0 / 2` is `3.5`. A **cast** converts a value: `(double)7 / 2` is `3.5`.\n\nThe **modulus** operator `%` gives the remainder of integer division: `7 % 2` is `1`, and `10 % 5` is `0`. It works only with integers.\n\n**Compound assignment** shortens common updates: `x += 5` means `x = x + 5`; there are also `-=`, `*=`, `/=` and `%=`.\n\n**Increment and decrement**: `x++` and `++x` both add 1 to x. In an expression, `++x` (prefix) gives the new value, while `x++` (postfix) gives the old value and then increments.\n\nOperators follow **precedence**: `*`, `/` and `%` are applied before `+` and `-`, so `2 + 3 * 4` is `14`. Use parentheses to make the order explicit.",
+      "key_points": [
+        "int / int discards the fractional part: 7 / 2 == 3.",
+        "% gives the remainder and works on integers.",
+        "x += y is short for x = x + y.",
+        "++x gives the new value; x++ gives the old value."
+      ],
+      "examples": [
+        {
+          "title": "Predicting results",
+          "text": "The comments show each result.",
+          "language": "c",
+          "code": "int a = 7, b = 2;\nprintf(\"%d\\n\", a / b);            // 3\nprintf(\"%d\\n\", a % b);            // 1\nprintf(\"%.1f\\n\", (double)a / b);  // 3.5\n\nint x = 5;\nint y = x++;   // y = 5, x = 6\nint z = ++x;   // x = 7, z = 7"
+        }
+      ],
+      "application": "Integer division and % are used to split time into hours and minutes, check whether a number is even (n % 2 == 0) and wrap indexes around an array.",
+      "summary": [
+        "Integer division truncates; cast to get a decimal result.",
+        "% gives the remainder.",
+        "Know the difference between prefix and postfix ++."
+      ],
+      "activity": {
+        "question": "In C, what is the value of 17 / 5 when both are ints?",
+        "options": ["3.4", "3", "4", "2"],
+        "answer_index": 1,
+        "explanation": "Integer division discards the fractional part, so 17 / 5 is 3 (and 17 % 5 is 2)."
+      }
+    },
+    {
+      "module_id": "control-flow",
+      "lesson_id": "if-switch",
+      "title": "if, else and switch",
+      "intro": "C makes decisions with if/else for general conditions and switch for choosing among fixed values.",
+      "objectives": ["Write if/else decisions", "Use switch with break"],
+      "explanation": "An `if` statement runs a block when its condition is true. In C, a condition is true when it is **non-zero** and false when it is **zero**. `else if` adds further conditions and `else` handles all remaining cases.\n\nA classic bug is writing `=` (assignment) instead of `==` (comparison): `if (x = 5)` assigns 5 to x and is always true.\n\nA `switch` statement compares one integer or character expression with constant `case` labels. Execution jumps to the matching case and continues **until a `break`**. Without `break`, execution **falls through** into the next case, which is usually a mistake (though sometimes used on purpose to share code between cases). The optional `default` case runs when no case matches.",
+      "key_points": [
+        "Non-zero is true and zero is false in C conditions.",
+        "Use == to compare; = assigns.",
+        "switch jumps to the matching case of an int or char value.",
+        "Each case needs break, or execution falls through."
+      ],
+      "examples": [
+        {
+          "title": "A menu with switch",
+          "text": "Each case ends with break; default handles other input.",
+          "language": "c",
+          "code": "char choice = 'b';\nswitch (choice) {\n    case 'a':\n        printf(\"Add\\n\");\n        break;\n    case 'b':\n        printf(\"Delete\\n\");\n        break;\n    default:\n        printf(\"Unknown option\\n\");\n}"
+        }
+      ],
+      "application": "Decisions appear in every program; switch is common in menu-driven programs, state machines and command interpreters.",
+      "summary": [
+        "if/else handles any condition; switch handles fixed values.",
+        "Avoid = in conditions where you mean ==.",
+        "Use break in switch cases to stop fall-through."
+      ],
+      "activity": {
+        "question": "What happens in a switch if a matching case has no break?",
+        "options": [
+          "The program stops",
+          "Execution continues into the following case(s)",
+          "The default case runs instead",
+          "It causes a compile error"
+        ],
+        "answer_index": 1,
+        "explanation": "Without break, execution falls through into the next case until a break or the end of the switch."
+      }
+    },
+    {
+      "module_id": "control-flow",
+      "lesson_id": "loops",
+      "title": "for, while and do-while",
+      "intro": "Loops repeat a block of code; C has three kinds, each suited to a different situation.",
+      "objectives": ["Write counted and conditional loops", "Use break and continue"],
+      "explanation": "A **for** loop is used when you know how many times to repeat. It has three parts: initialisation, condition and update: `for (int i = 0; i < 5; i++)`.\n\nA **while** loop repeats as long as its condition is true, and checks the condition **before** each repetition, so it may run zero times. It suits loops where the number of repetitions is not known in advance.\n\nA **do-while** loop checks its condition **after** the body, so the body always runs **at least once**. It is useful for menus and input validation. Note the semicolon after `while (condition);`.\n\nInside any loop, `break` exits the loop immediately and `continue` skips the rest of the current repetition and moves to the next one. A loop whose condition never becomes false is an **infinite loop**; make sure something in the body moves the loop towards its end.",
+      "key_points": [
+        "for: known number of repetitions (init; condition; update).",
+        "while: checks first, may run zero times.",
+        "do-while: checks after, always runs at least once.",
+        "break exits a loop; continue skips to the next repetition."
+      ],
+      "examples": [
+        {
+          "title": "Summing even numbers with continue",
+          "text": "Odd numbers are skipped with continue.",
+          "language": "c",
+          "code": "int sum = 0;\nfor (int i = 1; i <= 10; i++) {\n    if (i % 2 != 0) {\n        continue;   // skip odd numbers\n    }\n    sum += i;\n}\nprintf(\"%d\\n\", sum);   // 30"
+        }
+      ],
+      "application": "Loops process arrays, read input until the user quits, retry operations and run the main loop of games and embedded devices.",
+      "summary": [
+        "Choose for, while or do-while by when the condition is checked.",
+        "do-while always runs once.",
+        "break and continue change the flow inside loops."
+      ],
+      "activity": {
+        "question": "Which loop always executes its body at least once?",
+        "options": ["for", "while", "do-while", "None of them"],
+        "answer_index": 2,
+        "explanation": "do-while tests its condition after the body, so the body runs at least once."
+      }
+    }
+  ]
+}

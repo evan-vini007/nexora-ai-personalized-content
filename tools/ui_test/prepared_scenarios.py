@@ -178,7 +178,7 @@ async def main():
     folder = tempfile.mkdtemp()
     browser = Browser()
     server = start_server(os.path.join(folder, "history.db"),
-                          env={"NEXORA_REQUIRE_PREPARED_COURSES": "1", "NEXORA_TEST_PREPARED": JAVA,
+                          env={"NEXORA_REQUIRE_PREPARED_COURSES": "1", "NEXORA_EVENT_MODE": "0", "NEXORA_TEST_PREPARED": JAVA,
                                "NEXORA_TEST_FAKE_QUIZ": "1"})
     try:
         page = await browser.page()

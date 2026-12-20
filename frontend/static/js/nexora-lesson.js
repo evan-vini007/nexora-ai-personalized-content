@@ -530,7 +530,7 @@ const NexoraLesson = (() => {
     }
 
     function activityLeft() {
-        return Boolean(page.activity && !page.activity.completed);
+        return Boolean(page.activity && page.activity.required && !page.activity.completed);
     }
 
     /* ================= SLIDES ================= */

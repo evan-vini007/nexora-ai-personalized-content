@@ -1,0 +1,227 @@
+{
+  "course_id": "cpp-programming",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "what-is-cpp",
+      "title": "What C++ adds to C",
+      "intro": "C++ extends C with classes, stronger type checking and a large standard library, while keeping C's speed.",
+      "objectives": ["Describe what C++ adds to C", "Compile a C++ program with g++"],
+      "explanation": "C++ was created by Bjarne Stroustrup at Bell Labs, starting in 1979 as \"C with Classes\" and renamed C++ in 1983. Most C code is also valid C++, but C++ adds much more:\n\n- **Classes and objects** for object-oriented programming (encapsulation, inheritance, polymorphism).\n- **References**, a safer alternative to pointers in many situations.\n- **Function overloading** and **templates** for generic code.\n- **Exceptions** for error handling.\n- The **Standard Library**, including strings, containers such as `std::vector` and `std::map`, and algorithms.\n- Modern features (C++11 and later) such as `auto`, lambdas and smart pointers.\n\nC++ is compiled like C. With GCC, use `g++`: `g++ main.cpp -o main` and then run `./main`. Standards are selected with flags such as `-std=c++17`.",
+      "key_points": [
+        "C++ was created by Bjarne Stroustrup, starting from C.",
+        "It adds classes, references, overloading, templates and exceptions.",
+        "The Standard Library provides strings, containers and algorithms.",
+        "Compile C++ with g++ (or clang++, MSVC)."
+      ],
+      "examples": [
+        {
+          "title": "Hello, world in C++",
+          "text": "std::cout prints to the console.",
+          "language": "cpp",
+          "code": "#include <iostream>\n\nint main() {\n    std::cout << \"Hello, world!\" << std::endl;\n    return 0;\n}"
+        }
+      ],
+      "application": "C++ is used where performance matters: game engines, browsers, databases, trading systems, embedded software and desktop applications.",
+      "summary": [
+        "C++ = C + classes + many modern features.",
+        "Its standard library saves writing common data structures.",
+        "Compile with g++ main.cpp -o main."
+      ],
+      "activity": {
+        "question": "Which of these is a feature C++ adds to C?",
+        "options": ["The printf function", "Classes and objects", "The int type", "Pointers"],
+        "answer_index": 1,
+        "explanation": "C already has printf, int and pointers; classes and objects are among the main features C++ adds."
+      }
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "io-types",
+      "title": "cin, cout, types and auto",
+      "intro": "C++ uses stream objects for input and output and can deduce variable types with auto.",
+      "objectives": ["Read and print with cin and cout", "Use auto type deduction"],
+      "explanation": "The `<iostream>` header provides **streams**: `std::cout` for output and `std::cin` for input. The **insertion operator** `<<` sends values to `cout`, and the **extraction operator** `>>` reads values from `cin` into variables. Unlike `scanf`, no format specifiers are needed: the stream uses the variable's type.\n\n`std::endl` ends a line and flushes the output; writing `'\\n'` ends the line without forcing a flush, which is faster in loops.\n\n`cin >> name` reads only up to the first whitespace. To read a whole line, use `std::getline(std::cin, line)`.\n\nC++ has the same basic types as C (`int`, `double`, `char`, ...) plus `bool` with the values `true` and `false`. The keyword **`auto`** (C++11) lets the compiler deduce a variable's type from its initial value: `auto count = 10;` makes `count` an `int`. The type is still fixed at compile time; `auto` only saves typing, which is especially useful for long type names.",
+      "key_points": [
+        "cout << prints; cin >> reads; no format specifiers needed.",
+        "cin >> stops at whitespace; getline reads a whole line.",
+        "bool with true/false is a built-in type.",
+        "auto deduces a fixed type from the initial value."
+      ],
+      "examples": [
+        {
+          "title": "Reading a name and age",
+          "text": "The stream operators choose the conversion from each variable's type.",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string name;\n    int age;\n    std::cout << \"Name and age: \";\n    std::cin >> name >> age;\n    auto next = age + 1;          // int\n    std::cout << name << \" will be \" << next << '\\n';\n}"
+        }
+      ],
+      "application": "Console programs, competitive programming solutions and command-line tools use cin and cout; auto is used throughout modern C++ code.",
+      "summary": [
+        "Use << with cout and >> with cin.",
+        "Use getline for full lines of text.",
+        "auto deduces the type but does not make it dynamic."
+      ],
+      "activity": {
+        "question": "What is the type of x in: auto x = 3.5;",
+        "options": ["int", "float", "double", "It changes at run time"],
+        "answer_index": 2,
+        "explanation": "A literal like 3.5 is a double, so auto deduces double; the type is fixed at compile time."
+      }
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "namespaces-strings",
+      "title": "Namespaces and std::string",
+      "intro": "Namespaces keep names from clashing, and std::string is C++'s safe, growable text type.",
+      "objectives": ["Explain what a namespace is for", "Use std::string methods"],
+      "explanation": "A **namespace** groups names (functions, classes, variables) under a common prefix so that names from different libraries do not clash. Everything in the C++ Standard Library is in the namespace `std`, which is why we write `std::cout` and `std::string`. The `::` is the **scope resolution operator**.\n\n`using namespace std;` lets you omit the prefix. It is convenient in small programs but discouraged in headers and large projects because it brings every name from `std` into scope and can cause conflicts. A narrower `using std::cout;` is safer.\n\n**`std::string`** (from `<string>`) stores text and manages its own memory, unlike C's character arrays. Useful operations:\n\n- `s.length()` or `s.size()` gives the number of characters.\n- `+` joins strings; `+=` appends.\n- `s[i]` accesses a character; `s.at(i)` does the same with bounds checking.\n- `s.substr(pos, len)` returns part of a string; `s.find(\"text\")` returns the position of a substring, or `std::string::npos` if not found.\n- Strings can be compared with `==` and `<`.",
+      "key_points": [
+        "Namespaces prevent name clashes; the standard library is in std.",
+        ":: is the scope resolution operator.",
+        "Avoid using namespace std; in headers.",
+        "std::string manages memory and offers size, substr, find and +."
+      ],
+      "examples": [
+        {
+          "title": "Working with strings",
+          "text": "find returns the position of the first match.",
+          "language": "cpp",
+          "code": "#include <iostream>\n#include <string>\n\nint main() {\n    std::string first = \"Ada\";\n    std::string full = first + \" Lovelace\";\n    std::cout << full.size() << '\\n';           // 12\n    std::cout << full.substr(4, 8) << '\\n';     // Lovelace\n    std::cout << full.find(\"Love\") << '\\n';     // 4\n}"
+        }
+      ],
+      "application": "Large projects put their code in their own namespaces; std::string is used for all kinds of text processing, from file names to user input.",
+      "summary": [
+        "Namespaces organise names; std holds the standard library.",
+        "Prefer std:: prefixes or narrow using declarations.",
+        "std::string is safer and easier than C character arrays."
+      ],
+      "activity": {
+        "question": "Why is the C++ standard library placed in the namespace std?",
+        "options": [
+          "To make programs run faster",
+          "To prevent its names from clashing with names in your code or other libraries",
+          "Because std means 'standard data type'",
+          "So that it cannot be used in classes"
+        ],
+        "answer_index": 1,
+        "explanation": "Namespaces group names so that identical names from different libraries do not conflict."
+      }
+    },
+    {
+      "module_id": "functions",
+      "lesson_id": "overloading",
+      "title": "Function overloading and default arguments",
+      "intro": "C++ lets several functions share a name if their parameters differ, and lets parameters have default values.",
+      "objectives": ["Overload functions by parameter list", "Use default arguments"],
+      "explanation": "**Function overloading** means defining several functions with the **same name** but **different parameter lists** (different number or types of parameters). The compiler chooses which one to call by matching the arguments; this is decided at **compile time**.\n\nFunctions cannot be overloaded by return type alone: `int f()` and `double f()` would conflict, because a call `f()` gives no way to choose.\n\n**Default arguments** give parameters a value to use when the caller leaves them out: `void greet(std::string name, std::string greeting = \"Hello\")`. Default arguments must come **after** all parameters without defaults, and are normally written in the function declaration only.\n\nOverloading and default arguments can overlap: if one function has a default argument and another overload matches the shorter call, the call becomes **ambiguous** and will not compile. Use one technique or the other for the same set of calls.",
+      "key_points": [
+        "Overloads share a name but differ in parameter number or types.",
+        "The compiler picks the overload at compile time.",
+        "A different return type alone is not enough to overload.",
+        "Default arguments must be the rightmost parameters."
+      ],
+      "examples": [
+        {
+          "title": "Overloads and a default argument",
+          "text": "The compiler picks area by the argument types; greet works with one or two arguments.",
+          "language": "cpp",
+          "code": "double area(double radius) { return 3.14159 * radius * radius; }\ndouble area(double w, double h) { return w * h; }\n\nvoid greet(const std::string& name, const std::string& greeting = \"Hello\") {\n    std::cout << greeting << \", \" << name << '\\n';\n}\n\narea(2.0);          // circle\narea(3.0, 4.0);     // rectangle\ngreet(\"Asha\");      // Hello, Asha\ngreet(\"Asha\", \"Hi\"); // Hi, Asha"
+        }
+      ],
+      "application": "Libraries overload functions such as std::max, std::to_string and constructors so the same name works naturally with different types.",
+      "summary": [
+        "Overload by changing the parameter list.",
+        "Return type alone cannot distinguish overloads.",
+        "Default arguments simplify calls; avoid ambiguity with overloads."
+      ],
+      "activity": {
+        "question": "Which pair of declarations is NOT a valid overload?",
+        "options": [
+          "void f(int); and void f(double);",
+          "void f(int); and void f(int, int);",
+          "int f(int); and double f(int);",
+          "void f(); and void f(char);"
+        ],
+        "answer_index": 2,
+        "explanation": "Functions that differ only in return type cannot be overloaded, because the call cannot tell them apart."
+      }
+    },
+    {
+      "module_id": "references",
+      "lesson_id": "references",
+      "title": "References and pass by reference",
+      "intro": "A reference is another name for an existing variable; passing by reference lets functions use the caller's variable directly.",
+      "objectives": ["Declare references", "Pass arguments by reference and by const reference"],
+      "explanation": "A **reference** is declared with `&` after the type: `int& r = x;` makes `r` an alias for `x`. Anything done to `r` is done to `x`. A reference must be **initialised** when it is declared and cannot later be made to refer to another variable.\n\nC++ functions can receive arguments in three main ways:\n\n- **By value** (`void f(int n)`): the function gets a copy; changes do not affect the caller.\n- **By reference** (`void f(int& n)`): the function works on the caller's variable and can change it.\n- **By const reference** (`void f(const std::string& s)`): no copy is made, and the function promises not to change the argument. This is the usual way to pass large objects such as strings and vectors efficiently.\n\nCompared with pointers, references cannot be null and need no special syntax to use, which makes code simpler and safer. Pointers are still needed when \"no object\" is a valid value or when what is pointed to must change.",
+      "key_points": [
+        "int& r = x; makes r another name for x.",
+        "A reference must be initialised and cannot be reseated.",
+        "Pass by reference to modify the caller's variable.",
+        "Pass large objects by const reference to avoid copies."
+      ],
+      "examples": [
+        {
+          "title": "Swapping two values",
+          "text": "Because a and b are references, the caller's variables are swapped.",
+          "language": "cpp",
+          "code": "void swapValues(int& a, int& b) {\n    int temp = a;\n    a = b;\n    b = temp;\n}\n\nint x = 1, y = 2;\nswapValues(x, y);   // now x == 2, y == 1"
+        }
+      ],
+      "application": "References are used everywhere in C++: in function parameters, range-based for loops (for (auto& item : list)) and operator overloading.",
+      "summary": [
+        "A reference is an alias for an existing variable.",
+        "By value copies; by reference shares.",
+        "const& gives efficiency without allowing changes."
+      ],
+      "activity": {
+        "question": "A function is declared void update(int& n). What happens to the caller's variable when the function changes n?",
+        "options": [
+          "Nothing: n is a copy",
+          "The caller's variable changes too",
+          "It causes a compile error",
+          "The variable is deleted"
+        ],
+        "answer_index": 1,
+        "explanation": "n is a reference to the caller's variable, so changes to n change that variable."
+      }
+    },
+    {
+      "module_id": "classes",
+      "lesson_id": "classes",
+      "title": "Classes, members and access specifiers",
+      "intro": "A C++ class bundles data and functions and controls which parts other code may use.",
+      "objectives": ["Define a class with private data and public methods", "Separate declaration and definition"],
+      "explanation": "A **class** defines a new type with **data members** (variables) and **member functions** (methods). **Access specifiers** control visibility:\n\n- `private`: accessible only inside the class (the default for `class`).\n- `public`: accessible from anywhere.\n- `protected`: accessible in the class and its derived classes.\n\nThe usual design keeps data `private` and offers `public` member functions, so the class controls how its data changes (encapsulation). A `struct` is the same as a class except that its members are public by default.\n\nIn larger programs, the class **declaration** goes in a header file (`.h`/`.hpp`) and the member function **definitions** go in a source file (`.cpp`), using the scope resolution operator: `double Account::balance() const { ... }`. A member function marked `const` promises not to change the object. Don't forget the semicolon after the closing brace of a class declaration.",
+      "key_points": [
+        "Classes contain data members and member functions.",
+        "Members of a class are private by default; struct members are public.",
+        "Keep data private and expose public functions.",
+        "Declare in a header, define with ClassName:: in a .cpp file."
+      ],
+      "examples": [
+        {
+          "title": "A small class split into declaration and definition",
+          "text": "The header declares; the source file defines.",
+          "language": "cpp",
+          "code": "// account.h\nclass Account {\npublic:\n    void deposit(double amount);\n    double balance() const;\nprivate:\n    double balance_ = 0.0;\n};\n\n// account.cpp\n#include \"account.h\"\nvoid Account::deposit(double amount) {\n    if (amount > 0) balance_ += amount;\n}\ndouble Account::balance() const { return balance_; }"
+        }
+      ],
+      "application": "Classes model the parts of real programs: a Player in a game engine, a Connection in a networking library or a Matrix in a maths library.",
+      "summary": [
+        "A class defines a type with data and behaviour.",
+        "Access specifiers enforce encapsulation.",
+        "Separate headers and source files in larger projects."
+      ],
+      "activity": {
+        "question": "What is the default access level of members declared in a C++ class?",
+        "options": ["public", "protected", "private", "It depends on the compiler"],
+        "answer_index": 2,
+        "explanation": "Class members are private by default; struct members are public by default."
+      }
+    }
+  ]
+}

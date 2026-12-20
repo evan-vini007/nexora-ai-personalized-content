@@ -392,6 +392,28 @@ paths:
       responses:
         "200": {description: "{progress}: the progress through the deck"}
         "400": {description: slide is not a slide number}
+  /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/activity:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
+    get:
+      summary: The lesson's learning activity (the answer only once it is done)
+      responses:
+        "200": {description: "{activity}: question, options, attempts, completed; null when the lesson has none"}
+    post:
+      summary: Answer the learning activity (graded on the server; one correct answer completes it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [choice]
+              properties:
+                choice: {type: integer, minimum: 0}
+      responses:
+        "200": {description: "{correct, activity}"}
+        "400": {description: choice is not one of the options}
+        "404": {description: "Unknown course, or the lesson has no activity (reason)"}
+        "409": {description: "Not enrolled, or the lesson was not opened first (reason)"}
   /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/complete:
     parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
     post:

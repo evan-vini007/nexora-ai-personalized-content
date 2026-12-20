@@ -1,0 +1,214 @@
+{
+  "course_id": "dbms",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "what-is-dbms",
+      "title": "Data, databases and the DBMS",
+      "intro": "A database is an organised collection of related data, and a database management system (DBMS) is the software that stores, retrieves and protects it.",
+      "objectives": ["Explain what a DBMS does", "Compare a DBMS with storing data in files"],
+      "explanation": "Before databases, applications often stored data in separate files. This caused problems:\n\n- **Redundancy and inconsistency**: the same data copied in several files, and copies getting out of step.\n- **Difficult access**: every new question needed a new program.\n- **Integrity problems**: rules such as \"age must be positive\" were scattered through code.\n- **Concurrency problems**: two users updating the same file at once could corrupt it.\n- **Weak security and recovery**.\n\nA **DBMS** (for example MySQL, PostgreSQL, Oracle or SQLite) solves these by managing data centrally. It provides a **query language** (usually SQL) to define and query data, enforces **integrity constraints**, controls **concurrent access** with transactions, manages **security** through users and permissions, and supports **backup and recovery** after failures.",
+      "key_points": [
+        "A database is organised, related data; a DBMS is the software that manages it.",
+        "File systems suffer from redundancy, inconsistency and hard querying.",
+        "A DBMS provides querying, integrity, concurrency control, security and recovery.",
+        "SQL is the standard language for relational databases."
+      ],
+      "examples": [
+        {
+          "title": "A college's records",
+          "text": "If the library and the exam office each keep a file with student addresses, a change of address may be updated in one file only. With one database, the address is stored once and every department sees the same value."
+        }
+      ],
+      "application": "Banks, shops, hospitals, social networks and mobile apps all keep their data in databases managed by a DBMS.",
+      "summary": [
+        "A DBMS manages a database centrally.",
+        "It removes the main problems of file-based storage.",
+        "Key services: queries, integrity, concurrency, security, recovery."
+      ],
+      "activity": {
+        "question": "Which problem of file-based storage does a DBMS address by storing each fact once?",
+        "options": ["Slow network speed", "Data redundancy and inconsistency", "Screen resolution", "Keyboard layout"],
+        "answer_index": 1,
+        "explanation": "Storing data centrally avoids duplicate copies that can become inconsistent."
+      }
+    },
+    {
+      "module_id": "fundamentals",
+      "lesson_id": "architecture",
+      "title": "Schemas, instances and three-level architecture",
+      "intro": "A database has a structure that changes rarely and contents that change constantly; the three-level architecture separates how data is seen from how it is stored.",
+      "objectives": ["Distinguish schema and instance", "Explain logical and physical data independence"],
+      "explanation": "The **schema** is the design of the database: its tables, columns, types and constraints. It changes rarely. An **instance** is the actual data stored at a particular moment; it changes with every insert, update or delete.\n\nThe **three-schema (ANSI/SPARC) architecture** describes a database at three levels:\n\n1. **External level**: different **views** for different users, showing only the data each one needs.\n2. **Conceptual (logical) level**: the whole database's structure: entities, relationships, constraints.\n3. **Internal (physical) level**: how data is actually stored: files, indexes, storage blocks.\n\nThis separation gives **data independence**:\n\n- **Logical data independence**: the conceptual schema can change (for example adding a column) without changing external views or the applications using them.\n- **Physical data independence**: storage details can change (for example adding an index or moving files) without changing the conceptual schema.",
+      "key_points": [
+        "Schema = structure (rarely changes); instance = current data.",
+        "Three levels: external (views), conceptual (logical), internal (physical).",
+        "Logical independence protects views from conceptual changes.",
+        "Physical independence protects the conceptual schema from storage changes."
+      ],
+      "examples": [
+        {
+          "title": "Adding an index",
+          "text": "A database administrator adds an index to speed up searches by email. Queries and applications keep working unchanged: that is physical data independence."
+        }
+      ],
+      "application": "Data independence lets organisations tune and reorganise databases for performance without rewriting their applications.",
+      "summary": [
+        "Distinguish the schema from the instance.",
+        "External, conceptual and internal levels separate concerns.",
+        "Data independence keeps applications stable when the database changes."
+      ],
+      "activity": {
+        "question": "Changing how data is stored on disk without affecting the logical schema is an example of what?",
+        "options": ["Logical data independence", "Physical data independence", "Data redundancy", "Normalisation"],
+        "answer_index": 1,
+        "explanation": "Physical data independence means storage changes do not require changes to the conceptual schema."
+      },
+      "slides": [
+        {"kind": "title", "title": "Three-level architecture"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Distinguish schema and instance", "Explain logical and physical data independence"]},
+        {"kind": "diagram", "title": "The three levels of a database", "caption": "each level hides the details of the level below it", "visual": {"kind": "layers", "visual": {"layers": [{"name": "External level", "detail": "views for different users"}, {"name": "Conceptual level", "detail": "the whole logical structure"}, {"name": "Internal level", "detail": "files, indexes, storage blocks"}]}}},
+        {"kind": "comparison", "title": "Two kinds of data independence", "table": {"header": ["Kind", "What can change", "What stays the same"], "rows": [["Logical", "Conceptual schema", "External views and applications"], ["Physical", "Storage and indexes", "Conceptual schema"]]}},
+        {"kind": "revision", "title": "Quick revision", "points": ["Distinguish the schema from the instance.", "External, conceptual and internal levels separate concerns.", "Data independence keeps applications stable when the database changes."]}
+      ]
+    },
+    {
+      "module_id": "relational-model",
+      "lesson_id": "relations",
+      "title": "Relations, tuples and attributes",
+      "intro": "The relational model stores data in tables called relations, introduced by E. F. Codd in 1970.",
+      "objectives": ["Describe a relation's structure", "Identify domains and attributes"],
+      "explanation": "In the relational model, data is organised into **relations**, which we usually draw as tables.\n\n| Formal term | Table term |\n|---|---|\n| relation | table |\n| tuple | row |\n| attribute | column |\n| domain | the set of allowed values for a column |\n\nThe **degree** of a relation is its number of attributes; its **cardinality** is its number of tuples.\n\nA relation has some important properties: every tuple is **unique** (no two identical rows), the order of rows and of columns does not matter, and each cell holds a single, **atomic** value (no lists inside a cell). A missing or unknown value is represented by **NULL**.\n\nThe **relation schema** is written as the relation name followed by its attributes, for example `Student(roll_no, name, dept, year)`.",
+      "key_points": [
+        "Relation = table, tuple = row, attribute = column.",
+        "A domain is the set of permitted values of an attribute.",
+        "Degree = number of columns; cardinality = number of rows.",
+        "Rows are unique and unordered; values are atomic."
+      ],
+      "examples": [
+        {
+          "title": "A Student relation",
+          "text": "Student(roll_no, name, dept) with rows (101, 'Asha', 'CSE') and (102, 'Ravi', 'ECE') has degree 3 and cardinality 2. The domain of dept might be {'CSE', 'ECE', 'MECH'}."
+        }
+      ],
+      "application": "Relational databases such as MySQL, PostgreSQL, Oracle and SQL Server are built on this model and run most business applications.",
+      "summary": [
+        "Data is stored in relations made of tuples and attributes.",
+        "Each attribute draws values from a domain.",
+        "Relations have unique, unordered rows and atomic values."
+      ],
+      "activity": {
+        "question": "A table has 5 columns and 120 rows. What is its degree?",
+        "options": ["120", "5", "600", "125"],
+        "answer_index": 1,
+        "explanation": "The degree is the number of attributes (columns), so it is 5; the cardinality is 120."
+      }
+    },
+    {
+      "module_id": "relational-model",
+      "lesson_id": "keys",
+      "title": "Primary, candidate and foreign keys",
+      "intro": "Keys identify rows uniquely and connect tables to each other.",
+      "objectives": ["Choose a primary key", "Enforce referential integrity with foreign keys"],
+      "explanation": "A **super key** is any set of attributes that uniquely identifies a row. A **candidate key** is a minimal super key: no attribute can be removed without losing uniqueness. A table can have several candidate keys; for students, both `roll_no` and `email` might be candidate keys.\n\nThe **primary key** is the candidate key chosen as the main identifier. Its values must be **unique** and **not NULL** (entity integrity). The other candidate keys are called **alternate keys**.\n\nA **foreign key** is an attribute in one table that refers to the primary key of another table. It links the tables and enforces **referential integrity**: a foreign key value must either match an existing primary key value in the referenced table or be NULL. The DBMS can reject, cascade or set NULL when a referenced row is deleted.",
+      "key_points": [
+        "Candidate key = minimal set of attributes that identifies a row.",
+        "The primary key is the chosen candidate key: unique and not NULL.",
+        "A foreign key refers to another table's primary key.",
+        "Referential integrity forbids references to rows that do not exist."
+      ],
+      "examples": [
+        {
+          "title": "Students and departments",
+          "text": "dept_id is the primary key of Department and a foreign key in Student.",
+          "language": "sql",
+          "code": "CREATE TABLE Department (\n    dept_id   INT PRIMARY KEY,\n    name      VARCHAR(50) NOT NULL\n);\n\nCREATE TABLE Student (\n    roll_no   INT PRIMARY KEY,\n    email     VARCHAR(100) UNIQUE,\n    dept_id   INT REFERENCES Department(dept_id)\n);"
+        }
+      ],
+      "application": "Keys keep data consistent in every relational application, for example making sure an order always belongs to an existing customer.",
+      "summary": [
+        "Super key ⊇ candidate key; one candidate becomes the primary key.",
+        "Primary keys are unique and not NULL.",
+        "Foreign keys link tables and enforce referential integrity."
+      ],
+      "activity": {
+        "question": "What does referential integrity require of a foreign key value?",
+        "options": [
+          "It must be unique in its own table",
+          "It must match an existing primary key value in the referenced table, or be NULL",
+          "It must always be a number",
+          "It must be the same as the row number"
+        ],
+        "answer_index": 1,
+        "explanation": "A foreign key may not point to a row that does not exist; it either matches a referenced key or is NULL."
+      }
+    },
+    {
+      "module_id": "er-diagrams",
+      "lesson_id": "entities-relationships",
+      "title": "Entities, attributes and relationships",
+      "intro": "The entity-relationship (ER) model describes a database's design as entities, their attributes and the relationships between them.",
+      "objectives": ["Draw entities with their attributes", "Show relationships between entities"],
+      "explanation": "The **ER model**, proposed by Peter Chen in 1976, is used to design a database before creating tables.\n\n- An **entity** is a real-world thing with its own identity, such as a student or a course. An **entity set** is a collection of similar entities and is drawn as a **rectangle**.\n- An **attribute** is a property of an entity, drawn as an **ellipse**. The **key attribute** is underlined. Attributes can be *composite* (name = first + last), *multivalued* (phone numbers, double ellipse) or *derived* (age from date of birth, dashed ellipse).\n- A **relationship** is an association between entities, drawn as a **diamond**, such as Student *enrols in* Course. Relationships can have their own attributes, for example the grade of an enrolment.\n\nA **weak entity** cannot be identified by its own attributes alone and depends on another entity; it is drawn with a double rectangle.",
+      "key_points": [
+        "Entity sets are rectangles; attributes are ellipses; relationships are diamonds.",
+        "Key attributes are underlined.",
+        "Attributes can be composite, multivalued or derived.",
+        "A weak entity depends on another entity for its identity."
+      ],
+      "examples": [
+        {
+          "title": "Students and courses",
+          "text": "Entities: Student (roll_no, name) and Course (course_id, title). Relationship: Enrols, with the attribute grade. A student can enrol in many courses and a course can have many students."
+        }
+      ],
+      "application": "Designers draw ER diagrams to agree on a database design with stakeholders and then convert them into tables.",
+      "summary": [
+        "ER diagrams show entities, attributes and relationships.",
+        "Use standard shapes: rectangle, ellipse, diamond.",
+        "Relationships can carry attributes of their own."
+      ],
+      "activity": {
+        "question": "In an ER diagram, which shape represents a relationship?",
+        "options": ["Rectangle", "Ellipse", "Diamond", "Double ellipse"],
+        "answer_index": 2,
+        "explanation": "Relationships are drawn as diamonds; entity sets are rectangles and attributes are ellipses."
+      }
+    },
+    {
+      "module_id": "er-diagrams",
+      "lesson_id": "cardinality",
+      "title": "Cardinality and participation",
+      "intro": "Cardinality and participation constraints say how many entities can take part in a relationship and whether they must.",
+      "objectives": ["Model one-to-one, one-to-many and many-to-many", "Show total and partial participation"],
+      "explanation": "**Cardinality** (mapping cardinality) says how many entities of one set can be associated with entities of another:\n\n- **One-to-one (1:1)**: each person has at most one passport, and each passport belongs to one person.\n- **One-to-many (1:N)**: one department has many employees, but each employee works in one department.\n- **Many-to-many (M:N)**: a student takes many courses, and a course has many students.\n\n**Participation** says whether every entity must take part:\n\n- **Total participation**: every entity participates (every employee must belong to a department). Drawn with a double line.\n- **Partial participation**: some entities may not participate (not every employee manages a department). Drawn with a single line.\n\nThese constraints matter when converting to tables: a 1:N relationship becomes a foreign key on the \"many\" side, while an M:N relationship needs a separate table.",
+      "key_points": [
+        "Cardinality: 1:1, 1:N or M:N.",
+        "Total participation (double line): every entity must participate.",
+        "Partial participation (single line): participation is optional.",
+        "M:N relationships become their own table when mapped."
+      ],
+      "examples": [
+        {
+          "title": "Departments and employees",
+          "text": "Department 1:N Employee with total participation on the Employee side: each employee belongs to exactly one department, and a department can have many employees."
+        }
+      ],
+      "application": "Cardinality decisions determine where foreign keys go and whether linking tables are needed in the final schema.",
+      "summary": [
+        "Cardinality limits how many entities are related.",
+        "Participation says whether taking part is required.",
+        "These constraints guide the conversion to tables."
+      ],
+      "activity": {
+        "question": "Students take many courses and each course has many students. What is the cardinality?",
+        "options": ["One-to-one", "One-to-many", "Many-to-one", "Many-to-many"],
+        "answer_index": 3,
+        "explanation": "Many entities on each side can be associated with many on the other: a many-to-many relationship."
+      }
+    }
+  ]
+}

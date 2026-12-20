@@ -1,0 +1,340 @@
+{
+  "course_id": "object-oriented-programming",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier. Examples use Java syntax.",
+  "lessons": [
+    {
+      "module_id": "classes-objects",
+      "lesson_id": "why-oop",
+      "title": "Why object-oriented programming",
+      "intro": "Object-oriented programming (OOP) organises a program around objects that combine data with the operations on that data.",
+      "objectives": [
+        "Compare procedural and object-oriented code",
+        "Explain state and behaviour"
+      ],
+      "explanation": "In **procedural** programming, data and the functions that work on it are kept separate: a program is a sequence of procedures that receive and change data passed to them. This works well for small programs, but in large ones it becomes hard to know which functions may change which data.\n\nIn **object-oriented** programming, related data and behaviour are bundled into **objects**. An object has:\n\n- **State**: the data it holds, stored in fields (a bank account's balance).\n- **Behaviour**: the operations it offers, written as methods (deposit, withdraw).\n\nOther code asks an object to do something by calling its methods instead of changing its data directly. OOP is built on four main ideas that later lessons cover: **encapsulation**, **abstraction**, **inheritance** and **polymorphism**. Together they make large programs easier to understand, change and reuse.",
+      "key_points": [
+        "Procedural code separates data from the functions that change it.",
+        "OOP bundles state (fields) and behaviour (methods) into objects.",
+        "Objects are used through their methods, which protects their data.",
+        "The four pillars: encapsulation, abstraction, inheritance, polymorphism."
+      ],
+      "examples": [
+        {
+          "title": "A bank account as an object",
+          "text": "The account keeps its own balance and only changes it through its methods.",
+          "language": "java",
+          "code": "class Account {\n    private double balance;              // state\n\n    void deposit(double amount) {        // behaviour\n        if (amount > 0) balance += amount;\n    }\n\n    double getBalance() { return balance; }\n}"
+        }
+      ],
+      "application": "Most large applications (games, banking systems, mobile apps, GUI frameworks) are written in object-oriented languages such as Java, C++, C# and Python.",
+      "summary": [
+        "Objects combine state and behaviour.",
+        "Code talks to objects through their methods.",
+        "OOP helps manage complexity in large programs."
+      ],
+      "activity": {
+        "question": "In OOP, what does an object's state refer to?",
+        "options": [
+          "The methods it provides",
+          "The data it holds in its fields",
+          "The class it was created from",
+          "The file it is saved in"
+        ],
+        "answer_index": 1,
+        "explanation": "State is the data an object holds; behaviour is what its methods do."
+      }
+    },
+    {
+      "module_id": "classes-objects",
+      "lesson_id": "classes-objects",
+      "title": "Classes, objects, fields and methods",
+      "intro": "A class is a blueprint; objects are the individual things built from it.",
+      "objectives": [
+        "Distinguish a class from its objects",
+        "Give an object state and behaviour"
+      ],
+      "explanation": "A **class** describes what its objects will have and do. It declares **fields** (the data each object stores) and **methods** (the operations each object can perform). A class by itself does not hold any particular data.\n\nAn **object** (or *instance*) is created from a class, in Java with the keyword `new`. Each object gets its **own copy** of the fields, so two `Car` objects can have different colours and speeds while sharing the same methods.\n\nInside a method, the keyword `this` refers to the object the method was called on. You call a method on an object with dot notation: `myCar.accelerate(10)`.",
+      "key_points": [
+        "A class is a blueprint; an object is an instance of it.",
+        "Fields hold each object's data; methods define its behaviour.",
+        "Each object has its own field values.",
+        "Objects are created with new and used with dot notation."
+      ],
+      "examples": [
+        {
+          "title": "Two objects from one class",
+          "text": "Both objects share the class's methods but have their own speed.",
+          "language": "java",
+          "code": "class Car {\n    String colour;\n    int speed;\n\n    void accelerate(int amount) {\n        this.speed += amount;\n    }\n}\n\nCar a = new Car();\nCar b = new Car();\na.accelerate(30);   // a.speed is 30\nb.accelerate(50);   // b.speed is 50, a is unchanged"
+        }
+      ],
+      "application": "In a school management system there is one Student class, and one Student object for each enrolled student, each with its own name and marks.",
+      "summary": [
+        "Classes define fields and methods.",
+        "Objects are instances with their own state.",
+        "Call methods on objects with object.method()."
+      ],
+      "activity": {
+        "question": "Two objects are created from the same class. Which statement is true?",
+        "options": [
+          "They must always have the same field values",
+          "They share the class's methods but each has its own field values",
+          "Changing one object's field changes the other's",
+          "Only the first object can call methods"
+        ],
+        "answer_index": 1,
+        "explanation": "Each object has its own copy of the fields; the methods are defined once in the class."
+      }
+    },
+    {
+      "module_id": "constructors",
+      "lesson_id": "constructors",
+      "title": "Constructors and initialisation",
+      "intro": "A constructor runs when an object is created and makes sure it starts in a valid state.",
+      "objectives": [
+        "Write constructors that leave objects valid",
+        "Overload constructors"
+      ],
+      "explanation": "A **constructor** is a special method with the same name as the class and no return type. It runs automatically when `new` creates an object, and its job is to **initialise the fields** so the object is usable from the first moment.\n\nIf you write no constructor, Java provides a **default constructor** with no parameters that sets fields to default values (0, false or null). As soon as you write any constructor yourself, that default one is no longer added.\n\nA class can have several constructors with different parameter lists; this is **constructor overloading**. One constructor can call another with `this(...)` to avoid repeating code. Constructors are a good place to **validate** arguments, so that an invalid object (for example a rectangle with a negative width) can never exist.",
+      "key_points": [
+        "A constructor has the class's name and no return type.",
+        "It runs once, when the object is created with new.",
+        "Overloaded constructors offer different ways to create an object.",
+        "Validate arguments in the constructor to keep objects valid."
+      ],
+      "examples": [
+        {
+          "title": "Overloaded constructors",
+          "text": "The second constructor reuses the first with this(...).",
+          "language": "java",
+          "code": "class Rectangle {\n    private final double width, height;\n\n    Rectangle(double width, double height) {\n        if (width <= 0 || height <= 0)\n            throw new IllegalArgumentException(\"sizes must be positive\");\n        this.width = width;\n        this.height = height;\n    }\n\n    Rectangle(double side) {     // a square\n        this(side, side);\n    }\n}"
+        }
+      ],
+      "application": "Constructors set up objects such as database connections, game characters with starting health, or orders with a creation date and an empty item list.",
+      "summary": [
+        "Constructors initialise new objects.",
+        "Without your own constructor, Java adds a default one.",
+        "Overload constructors and use this(...) to share code."
+      ],
+      "activity": {
+        "question": "What is the main job of a constructor?",
+        "options": [
+          "To delete an object when it is no longer needed",
+          "To initialise a new object so it starts in a valid state",
+          "To print the object's fields",
+          "To compare two objects"
+        ],
+        "answer_index": 1,
+        "explanation": "A constructor runs when an object is created and sets up its fields."
+      }
+    },
+    {
+      "module_id": "encapsulation",
+      "lesson_id": "information-hiding",
+      "title": "Information hiding and access control",
+      "intro": "Encapsulation hides an object's internal data and lets other code use it only through a controlled interface.",
+      "objectives": [
+        "Hide fields behind methods",
+        "Keep an object's invariants true"
+      ],
+      "explanation": "**Encapsulation** means keeping an object's data private and exposing only the operations other code needs. In Java this is done with **access modifiers**:\n\n| Modifier | Visible to |\n|---|---|\n| `private` | the class itself only |\n| (none) | classes in the same package |\n| `protected` | the package and subclasses |\n| `public` | every class |\n\nFields are usually `private`, and access goes through **methods** such as getters and setters, or better, meaningful operations like `withdraw(amount)`. Because every change passes through the class's own methods, the class can enforce its **invariants**: rules that must always be true, such as \"the balance is never negative\".\n\nEncapsulation also lets you change the internal representation later without breaking code that uses the class.",
+      "key_points": [
+        "Make fields private; expose behaviour through public methods.",
+        "Access modifiers control which code can see a member.",
+        "Methods can validate changes and protect invariants.",
+        "Hidden internals can change without affecting other code."
+      ],
+      "examples": [
+        {
+          "title": "Protecting an invariant",
+          "text": "The balance can only change through withdraw and deposit, which refuse invalid amounts.",
+          "language": "java",
+          "code": "class Account {\n    private double balance;\n\n    public boolean withdraw(double amount) {\n        if (amount <= 0 || amount > balance) return false;\n        balance -= amount;\n        return true;\n    }\n\n    public double getBalance() { return balance; }\n}"
+        }
+      ],
+      "application": "Libraries and frameworks expose a small public interface and keep everything else private, so they can be improved internally without breaking applications that use them.",
+      "summary": [
+        "Encapsulation = private data + public behaviour.",
+        "Use access modifiers deliberately.",
+        "Methods guard the object's rules (invariants)."
+      ],
+      "activity": {
+        "question": "Which access modifier restricts a field to its own class only?",
+        "options": [
+          "public",
+          "protected",
+          "private",
+          "No modifier"
+        ],
+        "answer_index": 2,
+        "explanation": "A private member is visible only inside the class that declares it."
+      }
+    },
+    {
+      "module_id": "inheritance",
+      "lesson_id": "inheritance",
+      "title": "Subclasses and superclasses",
+      "intro": "Inheritance lets a new class reuse and extend an existing one, modelling an is-a relationship.",
+      "objectives": [
+        "Model an is-a relationship",
+        "Reuse and extend a superclass"
+      ],
+      "explanation": "With **inheritance**, a **subclass** (child) is created from a **superclass** (parent). In Java you write `class Dog extends Animal`. The subclass automatically has the superclass's accessible fields and methods, and it can:\n\n- **add** new fields and methods, and\n- **override** inherited methods to behave differently.\n\nInheritance should model an **is-a** relationship: a Dog *is an* Animal, a SavingsAccount *is an* Account. If the relationship is really *has-a* (a Car *has an* Engine), use composition instead.\n\nThe subclass constructor must initialise the superclass part first, by calling `super(...)`; if you do not write this call, Java inserts a call to the superclass's no-argument constructor. In Java a class can extend only **one** class (single inheritance), and every class ultimately inherits from `Object`.",
+      "key_points": [
+        "extends creates a subclass that inherits from a superclass.",
+        "Subclasses can add members and override methods.",
+        "Use inheritance only for genuine is-a relationships.",
+        "super(...) runs the superclass constructor first."
+      ],
+      "examples": [
+        {
+          "title": "Animals",
+          "text": "Dog reuses Animal's name field and overrides speak().",
+          "language": "java",
+          "code": "class Animal {\n    protected String name;\n    Animal(String name) { this.name = name; }\n    String speak() { return \"...\"; }\n}\n\nclass Dog extends Animal {\n    Dog(String name) { super(name); }\n    @Override\n    String speak() { return name + \" says Woof\"; }\n}"
+        }
+      ],
+      "application": "GUI frameworks use inheritance heavily: a custom button extends a general Button class and changes only what is different.",
+      "summary": [
+        "A subclass inherits from one superclass in Java.",
+        "It can add new members and override existing methods.",
+        "Is-a means inheritance; has-a means composition."
+      ],
+      "activity": {
+        "question": "Which pair is the best fit for inheritance?",
+        "options": [
+          "Car and Engine",
+          "Library and Book",
+          "Manager and Employee",
+          "House and Door"
+        ],
+        "answer_index": 2,
+        "explanation": "A Manager is an Employee (is-a). The other pairs are has-a relationships, better modelled with composition."
+      },
+      "slides": [
+        {
+          "kind": "title",
+          "title": "Subclasses and superclasses"
+        },
+        {
+          "kind": "objectives",
+          "title": "What you will learn",
+          "points": [
+            "Model an is-a relationship",
+            "Reuse and extend a superclass"
+          ]
+        },
+        {
+          "kind": "diagram",
+          "title": "An inheritance hierarchy",
+          "caption": "each subclass inherits the superclass's members and adds its own",
+          "visual": {
+            "kind": "hierarchy",
+            "visual": {
+              "parent": {
+                "name": "Animal",
+                "members": [
+                  "name",
+                  "speak()"
+                ]
+              },
+              "children": [
+                {
+                  "name": "Dog",
+                  "members": [
+                    "speak() → Woof",
+                    "fetch()"
+                  ]
+                },
+                {
+                  "name": "Cat",
+                  "members": [
+                    "speak() → Meow",
+                    "climb()"
+                  ]
+                }
+              ]
+            }
+          }
+        },
+        {
+          "kind": "comparison",
+          "title": "Is-a or has-a?",
+          "table": {
+            "header": [
+              "Relationship",
+              "Example",
+              "Use"
+            ],
+            "rows": [
+              [
+                "is-a",
+                "A Dog is an Animal",
+                "Inheritance"
+              ],
+              [
+                "has-a",
+                "A Car has an Engine",
+                "Composition"
+              ]
+            ]
+          }
+        },
+        {
+          "kind": "revision",
+          "title": "Quick revision",
+          "points": [
+            "A subclass inherits from one superclass in Java.",
+            "It can add new members and override existing methods.",
+            "Is-a means inheritance; has-a means composition."
+          ]
+        }
+      ]
+    },
+    {
+      "module_id": "polymorphism",
+      "lesson_id": "overriding-dispatch",
+      "title": "Overriding and dynamic dispatch",
+      "intro": "Polymorphism lets one piece of code work with objects of different classes, each responding in its own way.",
+      "objectives": [
+        "Explain runtime polymorphism",
+        "Use polymorphism to remove type checks"
+      ],
+      "explanation": "A subclass **overrides** a method when it defines a method with the same name, parameters and return type as one it inherited. In Java the `@Override` annotation asks the compiler to check that you really are overriding.\n\nA variable of the superclass type can refer to an object of any subclass: `Animal a = new Dog(\"Rex\");`. When you call `a.speak()`, Java looks at the **actual object** at run time, not the variable's declared type, and runs `Dog`'s version. This is **dynamic dispatch** (or late binding).\n\nBecause of this, code written against the superclass, such as a loop over a list of `Animal` objects, automatically uses each subclass's own behaviour, and new subclasses can be added without changing that code.\n\nOverriding is different from **overloading**, which means several methods with the same name but different parameter lists in the same class; overloading is resolved at compile time.\n\nPolymorphism also **removes type checks**. Code such as `if (shape instanceof Circle) ... else if (shape instanceof Square) ...` must be edited for every new subclass. Instead, give the superclass an `area()` method, override it in each subclass, and simply call `shape.area()`: each object computes its own area.",
+      "key_points": [
+        "Overriding replaces an inherited method in a subclass.",
+        "The object's actual class decides which method runs (dynamic dispatch).",
+        "Code using the superclass type works with all subclasses.",
+        "Overloading (different parameters) is chosen at compile time.",
+        "Replace instanceof chains with an overridden method called through the superclass."
+      ],
+      "examples": [
+        {
+          "title": "One loop, many behaviours",
+          "text": "The same call runs different code for each object.",
+          "language": "java",
+          "code": "List<Animal> pets = List.of(new Dog(\"Rex\"), new Cat(\"Tom\"));\nfor (Animal p : pets) {\n    System.out.println(p.speak());\n}\n// Rex says Woof\n// Tom says Meow"
+        }
+      ],
+      "application": "Payment systems call pay() on a general PaymentMethod; card, UPI and wallet classes each implement it differently, and new methods can be added without changing the checkout code.",
+      "summary": [
+        "Override to customise inherited behaviour.",
+        "Dynamic dispatch picks the method from the real object's class.",
+        "Polymorphism makes code extensible."
+      ],
+      "activity": {
+        "question": "Given Animal a = new Dog(); and Dog overrides speak(), which speak() runs when you call a.speak()?",
+        "options": [
+          "Animal's speak()",
+          "Dog's speak()",
+          "Both, one after the other",
+          "It does not compile"
+        ],
+        "answer_index": 1,
+        "explanation": "With dynamic dispatch, the actual object's class (Dog) decides which overridden method runs."
+      }
+    }
+  ]
+}

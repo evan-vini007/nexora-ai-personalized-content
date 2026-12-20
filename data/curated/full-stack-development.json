@@ -1,0 +1,226 @@
+{
+  "course_id": "full-stack-development",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "html",
+      "lesson_id": "how-the-web-works",
+      "title": "How the web works: browsers, servers and HTTP",
+      "intro": "Every web page you open is the result of a request from your browser and a response from a server, exchanged using HTTP.",
+      "objectives": ["Describe a request-response cycle", "Explain what HTTP methods and status codes are"],
+      "explanation": "When you type a URL such as `https://example.com/about`:\n\n1. The browser uses **DNS** to translate the domain name into the server's IP address.\n2. It opens a connection to the server (with **HTTPS**, the connection is encrypted with TLS).\n3. It sends an **HTTP request**: a method, a path, headers and sometimes a body.\n4. The server processes the request and sends back an **HTTP response**: a status code, headers and a body (for example HTML).\n5. The browser renders the HTML, then requests the CSS, JavaScript and images it refers to.\n\nCommon **HTTP methods**: `GET` (read data), `POST` (create or submit data), `PUT`/`PATCH` (update) and `DELETE` (remove).\n\n**Status codes** are grouped by their first digit: **2xx** success (`200 OK`, `201 Created`), **3xx** redirection (`301 Moved Permanently`), **4xx** client errors (`400 Bad Request`, `404 Not Found`) and **5xx** server errors (`500 Internal Server Error`).\n\nHTTP is **stateless**: each request is independent, so sites use cookies or tokens to remember who you are.",
+      "key_points": [
+        "DNS turns a domain name into an IP address.",
+        "A browser sends a request; the server returns a response.",
+        "Methods say what to do: GET, POST, PUT/PATCH, DELETE.",
+        "Status codes: 2xx success, 3xx redirect, 4xx client error, 5xx server error."
+      ],
+      "examples": [
+        {
+          "title": "A simple HTTP exchange",
+          "text": "The request asks for a page; the response returns it with status 200.",
+          "language": "http",
+          "code": "GET /about HTTP/1.1\nHost: example.com\n\nHTTP/1.1 200 OK\nContent-Type: text/html\n\n<!DOCTYPE html><html>...</html>"
+        }
+      ],
+      "application": "Understanding requests, responses and status codes is essential for building and debugging any web application or API.",
+      "summary": [
+        "The web runs on HTTP requests and responses.",
+        "DNS finds the server; HTTPS encrypts the connection.",
+        "Methods and status codes describe the action and its result."
+      ],
+      "activity": {
+        "question": "A browser requests a page that does not exist on the server. Which status code is returned?",
+        "options": ["200", "301", "404", "500"],
+        "answer_index": 2,
+        "explanation": "404 Not Found is a client error meaning the requested resource does not exist."
+      },
+      "slides": [
+        {"kind": "title", "title": "How the web works"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Describe a request-response cycle", "Explain what HTTP methods and status codes are"]},
+        {"kind": "diagram", "title": "From URL to page", "caption": "opening a page is a chain of steps from the address to the rendered page", "visual": {"kind": "pipeline", "visual": {"inputs": ["You type https://example.com/about"], "steps": ["DNS finds the server's IP address", "The browser sends an HTTP request", "The server returns an HTTP response", "The browser renders HTML, CSS and JS"], "outputs": ["The page on your screen"]}}},
+        {"kind": "comparison", "title": "Status code families", "table": {"header": ["Code", "Meaning", "Example"], "rows": [["2xx", "Success", "200 OK"], ["3xx", "Redirection", "301 Moved Permanently"], ["4xx", "Client error", "404 Not Found"], ["5xx", "Server error", "500 Internal Server Error"]]}},
+        {"kind": "revision", "title": "Quick revision", "points": ["The web runs on HTTP requests and responses.", "DNS finds the server; HTTPS encrypts the connection.", "Methods and status codes describe the action and its result."]}
+      ]
+    },
+    {
+      "module_id": "html",
+      "lesson_id": "html-structure",
+      "title": "HTML elements and document structure",
+      "intro": "HTML (HyperText Markup Language) describes the structure and content of a web page with elements.",
+      "objectives": ["Write a valid HTML document", "Use headings, lists, links and images"],
+      "explanation": "An HTML document is made of **elements**, written with tags: `<p>Hello</p>` is a paragraph element with an opening tag, content and a closing tag. Some elements are empty and have no closing tag, such as `<img>` and `<br>`. Elements can have **attributes** that give extra information, like `href` for a link's destination.\n\nEvery page has the same basic structure: `<!DOCTYPE html>` declares HTML5, `<html>` wraps everything, `<head>` holds information about the page (title, character set, links to CSS) and `<body>` holds the visible content.\n\nCommon elements:\n\n- Headings `<h1>` to `<h6>` (use one `<h1>` for the main title).\n- Paragraphs `<p>`.\n- Lists: `<ul>` (bulleted) or `<ol>` (numbered) with `<li>` items.\n- Links: `<a href=\"https://example.com\">text</a>`.\n- Images: `<img src=\"photo.jpg\" alt=\"description\">`; the `alt` text is read by screen readers and shown if the image fails to load.",
+      "key_points": [
+        "Elements are written with tags and can have attributes.",
+        "A document has a doctype, html, head and body.",
+        "Use headings in order, starting with one h1.",
+        "Images need alt text for accessibility."
+      ],
+      "examples": [
+        {
+          "title": "A minimal page",
+          "text": "A complete, valid HTML5 document.",
+          "language": "html",
+          "code": "<!DOCTYPE html>\n<html lang=\"en\">\n<head>\n    <meta charset=\"utf-8\">\n    <title>My first page</title>\n</head>\n<body>\n    <h1>Welcome</h1>\n    <p>This is my page.</p>\n    <ul>\n        <li><a href=\"about.html\">About me</a></li>\n    </ul>\n    <img src=\"logo.png\" alt=\"Site logo\">\n</body>\n</html>"
+        }
+      ],
+      "application": "Every website, web app and HTML email is built on HTML; frameworks such as React still produce HTML in the end.",
+      "summary": [
+        "HTML gives a page its structure.",
+        "head holds metadata; body holds visible content.",
+        "Use semantic tags and alt text."
+      ],
+      "activity": {
+        "question": "Which part of an HTML document contains the visible page content?",
+        "options": ["<head>", "<title>", "<body>", "<meta>"],
+        "answer_index": 2,
+        "explanation": "Visible content goes in <body>; <head> contains metadata such as the title and character set."
+      }
+    },
+    {
+      "module_id": "css",
+      "lesson_id": "selectors-box-model",
+      "title": "Selectors, the cascade and the box model",
+      "intro": "CSS styles HTML: selectors choose which elements to style, the cascade decides which rule wins, and the box model controls size and spacing.",
+      "objectives": ["Target elements with selectors", "Explain margin, border, padding and content"],
+      "explanation": "A CSS **rule** has a selector and declarations: `p { color: navy; }`.\n\nCommon **selectors**: type (`p`), class (`.card`), ID (`#header`), descendant (`nav a`), and pseudo-classes (`a:hover`).\n\nWhen several rules set the same property on an element, the **cascade** decides: rules marked `!important` win; otherwise the rule with higher **specificity** wins (ID > class > type), and if specificity is equal, the rule that comes **later** wins. Some properties, such as colour and font, are **inherited** by child elements.\n\nEvery element is a rectangular **box** made of four layers, from the inside out: **content**, **padding** (space inside the border), **border**, and **margin** (space outside the border, separating it from other boxes). By default, `width` sets only the content width; with `box-sizing: border-box`, it includes padding and border, which makes layouts easier to reason about.",
+      "key_points": [
+        "Selectors pick elements: type, .class, #id, descendant, :pseudo-class.",
+        "Specificity: ID beats class beats type; later rules win ties.",
+        "Box model layers: content, padding, border, margin.",
+        "box-sizing: border-box includes padding and border in the width."
+      ],
+      "examples": [
+        {
+          "title": "Styling a card",
+          "text": "With border-box, the card is exactly 300px wide including padding and border.",
+          "language": "css",
+          "code": ".card {\n    box-sizing: border-box;\n    width: 300px;\n    padding: 16px;\n    border: 1px solid #ccc;\n    margin: 12px;\n}\n.card:hover {\n    border-color: #238b50;\n}"
+        }
+      ],
+      "application": "Every visual detail of a website, from spacing to colours to hover effects, is controlled with CSS selectors and the box model.",
+      "summary": [
+        "Selectors choose elements; declarations style them.",
+        "The cascade resolves conflicts by importance, specificity and order.",
+        "Spacing comes from padding (inside) and margin (outside)."
+      ],
+      "activity": {
+        "question": "Which part of the box model is the space between an element's border and its neighbours?",
+        "options": ["Padding", "Content", "Margin", "Outline"],
+        "answer_index": 2,
+        "explanation": "Margin is outside the border; padding is inside it, around the content."
+      },
+      "slides": [
+        {"kind": "title", "title": "The CSS box model"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Target elements with selectors", "Explain margin, border, padding and content"]},
+        {"kind": "diagram", "title": "The layers of a box, from outside in", "caption": "every element is drawn as nested layers around its content", "visual": {"kind": "layers", "visual": {"layers": [{"name": "Margin", "detail": "space outside the border"}, {"name": "Border", "detail": "the visible edge"}, {"name": "Padding", "detail": "space inside the border"}, {"name": "Content", "detail": "text, images, children"}]}}},
+        {"kind": "comparison", "title": "Which rule wins?", "table": {"header": ["Selector", "Specificity"], "rows": [["#header", "highest (ID)"], [".card", "medium (class)"], ["p", "lowest (type)"]]}},
+        {"kind": "revision", "title": "Quick revision", "points": ["Selectors choose elements; declarations style them.", "The cascade resolves conflicts by importance, specificity and order.", "Spacing comes from padding (inside) and margin (outside)."]}
+      ]
+    },
+    {
+      "module_id": "css",
+      "lesson_id": "flexbox-grid",
+      "title": "Flexbox and Grid layouts",
+      "intro": "Flexbox and CSS Grid are the modern tools for laying out elements: Flexbox in one direction, Grid in two.",
+      "objectives": ["Lay out a row of items with Flexbox", "Build a page layout with Grid"],
+      "explanation": "**Flexbox** arranges items along one axis, a row or a column. Set `display: flex` on the container; its children become flex items.\n\n- `flex-direction`: `row` (default) or `column`.\n- `justify-content`: alignment along the main axis (`flex-start`, `center`, `space-between`).\n- `align-items`: alignment on the cross axis (`stretch`, `center`).\n- `gap`: space between items; `flex: 1` lets an item grow to fill space.\n\n**CSS Grid** arranges items in rows **and** columns. Set `display: grid` and define tracks:\n\n- `grid-template-columns: 200px 1fr` creates a fixed sidebar and a flexible main column (`fr` is a fraction of the free space).\n- `repeat(3, 1fr)` creates three equal columns.\n- Items can span tracks with `grid-column: 1 / 3`.\n\nA common rule of thumb: use Grid for the overall page layout and Flexbox for components inside it, such as a navigation bar or a row of buttons.",
+      "key_points": [
+        "Flexbox: one-dimensional layout in a row or column.",
+        "justify-content aligns along the main axis; align-items across it.",
+        "Grid: two-dimensional layout with rows and columns.",
+        "The fr unit shares the available space."
+      ],
+      "examples": [
+        {
+          "title": "A navigation bar and a page layout",
+          "text": "Flexbox spreads the nav items; Grid creates a sidebar and content area.",
+          "language": "css",
+          "code": "nav {\n    display: flex;\n    justify-content: space-between;\n    align-items: center;\n    gap: 16px;\n}\n\n.page {\n    display: grid;\n    grid-template-columns: 240px 1fr;\n    gap: 24px;\n}"
+        }
+      ],
+      "application": "Almost every modern website uses Flexbox and Grid for navigation bars, card galleries, dashboards and responsive layouts.",
+      "summary": [
+        "Use Flexbox to align items in one direction.",
+        "Use Grid for rows and columns together.",
+        "Combine them: Grid for pages, Flexbox for components."
+      ],
+      "activity": {
+        "question": "Which CSS layout system is designed for two-dimensional layouts with rows and columns?",
+        "options": ["Flexbox", "Grid", "Floats", "Inline blocks"],
+        "answer_index": 1,
+        "explanation": "CSS Grid controls rows and columns together; Flexbox works along one axis at a time."
+      }
+    },
+    {
+      "module_id": "javascript",
+      "lesson_id": "js-basics",
+      "title": "JavaScript basics: values, functions and objects",
+      "intro": "JavaScript is the programming language of the web browser; it makes pages interactive.",
+      "objectives": ["Use let, const, functions and objects", "Work with arrays and their methods"],
+      "explanation": "Declare variables with `const` for values that will not be reassigned and `let` for values that will; avoid the older `var`.\n\nJavaScript's basic types include **number**, **string**, **boolean**, **null**, **undefined** and **object**. Use `===` (strict equality), which does not convert types, instead of `==`.\n\n**Functions** can be declared with `function` or written as **arrow functions**: `const add = (a, b) => a + b;`.\n\n**Objects** group related data as key-value pairs: `const user = { name: 'Asha', age: 20 };` and you access a property with `user.name`.\n\n**Arrays** are ordered lists: `const nums = [1, 2, 3];`. Useful methods take a function:\n\n- `map` creates a new array by transforming each item,\n- `filter` keeps the items that pass a test,\n- `reduce` combines all items into one value,\n- `forEach` runs a function for each item.",
+      "key_points": [
+        "Prefer const, use let when reassigning; avoid var.",
+        "Use === for comparisons.",
+        "Arrow functions are a short way to write functions.",
+        "map, filter and reduce process arrays without manual loops."
+      ],
+      "examples": [
+        {
+          "title": "Working with an array of objects",
+          "text": "filter keeps the passing students; map extracts their names.",
+          "language": "javascript",
+          "code": "const students = [\n    { name: 'Asha', score: 82 },\n    { name: 'Ravi', score: 45 },\n    { name: 'Meera', score: 91 }\n];\n\nconst passed = students\n    .filter(s => s.score >= 50)\n    .map(s => s.name);\n\nconsole.log(passed);   // ['Asha', 'Meera']"
+        }
+      ],
+      "application": "JavaScript runs in every browser for interactivity, and with Node.js it also runs on servers, so one language can cover the whole stack.",
+      "summary": [
+        "const and let declare variables; === compares strictly.",
+        "Functions and objects are the core building blocks.",
+        "Array methods transform and filter data concisely."
+      ],
+      "activity": {
+        "question": "What does [1, 2, 3].map(x => x * 2) return?",
+        "options": ["[1, 2, 3]", "[2, 4, 6]", "12", "[3, 4, 5]"],
+        "answer_index": 1,
+        "explanation": "map applies the function to each item and returns a new array: [2, 4, 6]."
+      }
+    },
+    {
+      "module_id": "javascript",
+      "lesson_id": "dom-events",
+      "title": "The DOM and events",
+      "intro": "JavaScript changes a web page through the DOM, and reacts to the user through events.",
+      "objectives": ["Select and change page elements", "Respond to user events"],
+      "explanation": "When a browser loads HTML, it builds the **DOM (Document Object Model)**: a tree of objects, one for each element. JavaScript reads and changes the page by working with this tree.\n\n**Selecting** elements: `document.querySelector('.card')` returns the first match of a CSS selector; `document.querySelectorAll('li')` returns all matches; `document.getElementById('title')` finds an element by its id.\n\n**Changing** elements: set `element.textContent` to change text, `element.classList.add('active')` to add a class, `element.style.color = 'red'` for inline styles, and `document.createElement` with `append` to add new elements. Prefer `textContent` over `innerHTML` for user-provided text, to avoid script injection.\n\n**Events** are things that happen, such as `click`, `input`, `submit` or `keydown`. You react with `element.addEventListener('click', handler)`. In a form's submit handler, `event.preventDefault()` stops the browser from reloading the page.",
+      "key_points": [
+        "The DOM is a tree of objects representing the page.",
+        "querySelector selects elements with CSS selectors.",
+        "textContent and classList change content and styling safely.",
+        "addEventListener runs code when an event happens."
+      ],
+      "examples": [
+        {
+          "title": "A click counter",
+          "text": "Each click updates the text on the page.",
+          "language": "html",
+          "code": "<button id=\"btn\">Click me</button>\n<p id=\"count\">0 clicks</p>\n<script>\n    let clicks = 0;\n    const button = document.getElementById('btn');\n    const label = document.getElementById('count');\n    button.addEventListener('click', () => {\n        clicks += 1;\n        label.textContent = clicks + ' clicks';\n    });\n</script>"
+        }
+      ],
+      "application": "Form validation, drop-down menus, image sliders and live search boxes all work by changing the DOM in response to events.",
+      "summary": [
+        "The DOM lets JavaScript read and change the page.",
+        "Select with querySelector, change with textContent and classList.",
+        "Listen for events with addEventListener."
+      ],
+      "activity": {
+        "question": "Which method runs a function whenever a button is clicked?",
+        "options": ["button.onload()", "button.addEventListener('click', fn)", "document.write(fn)", "button.querySelector('click')"],
+        "answer_index": 1,
+        "explanation": "addEventListener('click', fn) registers fn to run on every click."
+      }
+    }
+  ]
+}

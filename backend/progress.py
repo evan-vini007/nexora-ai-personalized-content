@@ -643,8 +643,9 @@ def activity_for(learner, course_id, module_id, lesson_id):
     shown = curated.public(found)
     if done:
         shown = {**shown, "answer_index": found["answer_index"], "explanation": found.get("explanation", "")}
+    # required: completing the lesson waits for it (event rules only)
     return {**shown, "attempts": row["attempts"] if row else 0, "completed": done,
-            "completed_at": row["completed_at"] if row else None}
+            "completed_at": row["completed_at"] if row else None, "required": event_rules(course_id)}
 
 
 def answer_activity(learner, course_id, module_id, lesson_id, choice):

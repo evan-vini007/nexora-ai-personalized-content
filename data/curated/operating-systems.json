@@ -1,0 +1,226 @@
+{
+  "course_id": "operating-systems",
+  "source": "curated",
+  "verification": "not_verified",
+  "note": "Concise foundation lessons written and reviewed by the NEXORA team for event use. Not checked by NEXORA's verifier.",
+  "lessons": [
+    {
+      "module_id": "introduction",
+      "lesson_id": "what-is-os",
+      "title": "What an operating system does",
+      "intro": "The operating system (OS) is the software layer that manages the computer's hardware and provides services to programs.",
+      "objectives": ["Describe the main functions of an OS", "Explain user mode and kernel mode"],
+      "explanation": "An operating system sits between application programs and the hardware. Its main jobs are:\n\n- **Process management**: creating, scheduling and ending running programs.\n- **Memory management**: giving each program memory and keeping programs from overwriting each other.\n- **File management**: organising data on storage into files and directories.\n- **Device management**: controlling input/output devices through drivers.\n- **Protection and security**: controlling who can access what.\n\nThe core part of the OS is the **kernel**. Modern CPUs run in at least two modes. In **kernel mode** code can execute every instruction and access all hardware; the kernel runs in this mode. In **user mode** some instructions are not allowed, and ordinary applications run here. If a user program needs something only the kernel may do, such as reading a file, it asks the kernel through a **system call**. This separation stops a faulty or malicious program from crashing the whole system.",
+      "key_points": [
+        "The OS manages processes, memory, files, devices and security.",
+        "The kernel is the core of the OS and runs in kernel mode.",
+        "Applications run in user mode with restricted privileges.",
+        "Programs request kernel services through system calls."
+      ],
+      "examples": [
+        {
+          "title": "Opening a document",
+          "text": "When you open a file in a text editor, the editor (user mode) makes a system call; the kernel checks permissions, asks the disk driver for the data, and returns it to the editor."
+        }
+      ],
+      "application": "Windows, Linux, macOS, Android and iOS are operating systems; servers, phones, cars and even washing machines run one.",
+      "summary": [
+        "An OS manages hardware and provides services to programs.",
+        "Kernel mode has full access; user mode is restricted.",
+        "System calls are the gateway from programs to the kernel."
+      ],
+      "activity": {
+        "question": "Why do applications run in user mode instead of kernel mode?",
+        "options": [
+          "Because user mode is faster for every instruction",
+          "So that a faulty program cannot directly damage the system or other programs",
+          "Because kernel mode cannot display windows",
+          "Because user mode has more memory"
+        ],
+        "answer_index": 1,
+        "explanation": "Restricting applications to user mode protects the hardware, the kernel and other programs from faulty or malicious code."
+      },
+      "slides": [
+        {"kind": "title", "title": "What an operating system does"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Describe the main functions of an OS", "Explain user mode and kernel mode"]},
+        {"kind": "diagram", "title": "Where the OS sits", "caption": "the OS is a layer between applications and hardware", "visual": {"kind": "layers", "visual": {"layers": [{"name": "Applications", "detail": "user mode: browser, editor, games"}, {"name": "System calls", "detail": "the interface to the kernel"}, {"name": "Kernel", "detail": "kernel mode: processes, memory, files, devices"}, {"name": "Hardware", "detail": "CPU, memory, disks, devices"}]}}},
+        {"kind": "steps", "title": "The main functions of an OS", "points": ["Process management", "Memory management", "File management", "Device management", "Protection and security"]},
+        {"kind": "revision", "title": "Quick revision", "points": ["An OS manages hardware and provides services to programs.", "Kernel mode has full access; user mode is restricted.", "System calls are the gateway from programs to the kernel."]}
+      ]
+    },
+    {
+      "module_id": "introduction",
+      "lesson_id": "system-calls",
+      "title": "System calls and OS structure",
+      "intro": "System calls are how programs ask the kernel for services; the way the kernel itself is organised differs between operating systems.",
+      "objectives": ["Explain how a program requests OS services", "Compare monolithic kernels and microkernels"],
+      "explanation": "A **system call** is a controlled entry into the kernel. A program places the call number and arguments where the kernel expects them and executes a special trap instruction; the CPU switches to kernel mode, the kernel performs the service, and control returns to the program in user mode. Programs usually call system calls through library functions, such as `printf` in C, which eventually calls the `write` system call.\n\nCommon groups of system calls are **process control** (`fork`, `exit`), **file management** (`open`, `read`, `write`, `close`), **device management**, **information maintenance** (getting the time) and **communication** (pipes, sockets).\n\nKernels are structured differently. A **monolithic kernel** runs most OS services (file systems, drivers, networking) in kernel space as one large program; it is fast but a bug anywhere can crash the system (Linux is largely monolithic, with loadable modules). A **microkernel** keeps only the essentials (scheduling, memory, communication) in the kernel and runs other services as user-space processes; it is more robust but has more overhead from message passing (MINIX, QNX).",
+      "key_points": [
+        "A system call switches the CPU into kernel mode in a controlled way.",
+        "Library functions usually wrap system calls.",
+        "Monolithic kernels put most services in kernel space: fast but less isolated.",
+        "Microkernels move services to user space: more robust, more overhead."
+      ],
+      "examples": [
+        {
+          "title": "Reading a file in C",
+          "text": "open, read and close are system calls on Unix-like systems.",
+          "language": "c",
+          "code": "int fd = open(\"notes.txt\", O_RDONLY);\nchar buffer[100];\nssize_t n = read(fd, buffer, sizeof buffer);\nclose(fd);"
+        }
+      ],
+      "application": "Every file save, network request and new process in any program ends up as one or more system calls; tools like strace (Linux) show them.",
+      "summary": [
+        "System calls are the only way into kernel services.",
+        "They are grouped into process, file, device, information and communication calls.",
+        "Monolithic and microkernel designs trade speed against isolation."
+      ],
+      "activity": {
+        "question": "What is the main advantage of a microkernel over a monolithic kernel?",
+        "options": [
+          "It is always faster",
+          "A failing service such as a driver is less likely to crash the whole system",
+          "It needs no system calls",
+          "It can only run one program at a time"
+        ],
+        "answer_index": 1,
+        "explanation": "Microkernels run most services in user space, so a fault in one service is isolated from the kernel."
+      }
+    },
+    {
+      "module_id": "processes",
+      "lesson_id": "processes",
+      "title": "Processes and the process control block",
+      "intro": "A process is a program in execution, and the OS keeps a record of each one in a process control block.",
+      "objectives": ["Distinguish a program from a process", "Describe what a PCB stores"],
+      "explanation": "A **program** is a passive file of instructions stored on disk. A **process** is an active instance of a program running in memory. One program can have several processes at the same time, for example two windows of the same text editor.\n\nA process's memory is usually divided into the **text** section (the code), the **data** section (global variables), the **heap** (memory allocated while running) and the **stack** (function calls and local variables).\n\nThe OS represents each process with a **process control block (PCB)**, which stores:\n\n- the process ID (PID) and state,\n- the program counter (the next instruction to run) and CPU registers,\n- scheduling information such as priority,\n- memory-management information,\n- accounting information and the list of open files.\n\nWhen the OS switches the CPU from one process to another, it saves the current process's registers in its PCB and loads the next one's, so each process can continue exactly where it stopped.",
+      "key_points": [
+        "A program is passive; a process is a running instance of it.",
+        "Process memory: text, data, heap and stack.",
+        "The PCB holds the PID, state, program counter, registers and more.",
+        "PCBs let the OS pause and resume processes."
+      ],
+      "examples": [
+        {
+          "title": "Seeing processes",
+          "text": "Task Manager on Windows or the ps command on Linux lists running processes with their PIDs; opening a second browser window can create new processes from the same program."
+        }
+      ],
+      "application": "The process model is how every multitasking OS runs many programs at once and isolates them from each other.",
+      "summary": [
+        "A process is a program in execution.",
+        "Its memory has text, data, heap and stack sections.",
+        "The PCB stores everything needed to resume the process."
+      ],
+      "activity": {
+        "question": "Which item is stored in a process control block?",
+        "options": ["The source code comments", "The program counter and CPU registers", "The computer's screen resolution", "The user's password"],
+        "answer_index": 1,
+        "explanation": "The PCB saves the program counter and registers so the process can resume after a context switch."
+      }
+    },
+    {
+      "module_id": "processes",
+      "lesson_id": "process-states",
+      "title": "Process states and context switching",
+      "intro": "A process moves through a series of states during its life, and the OS switches the CPU between processes.",
+      "objectives": ["Trace a process through its states", "Explain the cost of a context switch"],
+      "explanation": "A process is in one of these states:\n\n- **New**: being created.\n- **Ready**: waiting for the CPU.\n- **Running**: its instructions are executing.\n- **Waiting (blocked)**: waiting for an event such as I/O completion.\n- **Terminated**: finished.\n\nTypical transitions: New → Ready when admitted; Ready → Running when the scheduler dispatches it; Running → Ready when its time slice ends (an interrupt); Running → Waiting when it requests I/O; Waiting → Ready when the I/O completes; Running → Terminated when it exits. Note that a waiting process goes back to **Ready**, not straight to Running.\n\nSwitching the CPU from one process to another is a **context switch**: the OS saves the old process's state in its PCB and loads the new one's. A context switch is pure **overhead**, since no user work is done during it, and it can also make caches less effective. That is why time slices should not be too short.",
+      "key_points": [
+        "Five states: new, ready, running, waiting, terminated.",
+        "I/O moves a running process to waiting; completion moves it to ready.",
+        "A context switch saves one PCB and loads another.",
+        "Context switches are overhead: too many slow the system down."
+      ],
+      "examples": [
+        {
+          "title": "A process that reads a file",
+          "text": "Ready → Running (it starts) → Waiting (it asks the disk for data) → Ready (the data arrives) → Running (it continues) → Terminated (it exits)."
+        }
+      ],
+      "application": "Every modern OS uses this state model to share one or more CPUs among hundreds of processes.",
+      "summary": [
+        "Processes move between new, ready, running, waiting and terminated.",
+        "Waiting processes return to ready, then to running.",
+        "Context switches are necessary but cost time."
+      ],
+      "activity": {
+        "question": "A process is waiting for keyboard input and the input arrives. Which state does it move to?",
+        "options": ["Running", "Ready", "Terminated", "New"],
+        "answer_index": 1,
+        "explanation": "When the event it waited for happens, the process becomes ready and waits for the scheduler to give it the CPU."
+      },
+      "slides": [
+        {"kind": "title", "title": "Process states and context switching"},
+        {"kind": "objectives", "title": "What you will learn", "points": ["Trace a process through its states", "Explain the cost of a context switch"]},
+        {"kind": "diagram", "title": "The life of a process that does I/O", "caption": "a process repeatedly runs, waits for I/O and becomes ready again", "visual": {"kind": "cycle", "visual": {"steps": ["Ready: waiting for the CPU", "Running: executing instructions", "Waiting: blocked on I/O", "I/O completes: back to Ready"]}}},
+        {"kind": "comparison", "title": "Transitions", "table": {"header": ["From", "To", "When"], "rows": [["Ready", "Running", "The scheduler dispatches it"], ["Running", "Ready", "Its time slice ends"], ["Running", "Waiting", "It requests I/O"], ["Waiting", "Ready", "The I/O completes"], ["Running", "Terminated", "It exits"]]}},
+        {"kind": "revision", "title": "Quick revision", "points": ["Processes move between new, ready, running, waiting and terminated.", "Waiting processes return to ready, then to running.", "Context switches are necessary but cost time."]}
+      ]
+    },
+    {
+      "module_id": "processes",
+      "lesson_id": "threads",
+      "title": "Threads and multithreading",
+      "intro": "A thread is a single sequence of execution inside a process; one process can run several threads at once.",
+      "objectives": ["Compare processes and threads", "Describe user-level and kernel-level threads"],
+      "explanation": "A **thread** is the basic unit of CPU use. Threads of the same process **share** its code, data, heap and open files, but each thread has its **own** program counter, registers and stack.\n\nBenefits of multithreading:\n\n- **Responsiveness**: a program can keep its interface responsive while another thread does slow work.\n- **Resource sharing**: threads share memory without extra communication mechanisms.\n- **Economy**: creating and switching threads is cheaper than for processes.\n- **Scalability**: threads can run in parallel on multiple CPU cores.\n\nThe cost of sharing is that threads can interfere with each other, so access to shared data must be **synchronised** (covered later).\n\n**User-level threads** are managed by a library without the kernel knowing about them; switching is fast, but if one blocks on I/O the whole process may block. **Kernel-level threads** are managed by the OS, which can schedule them on different cores. Most modern systems, including Windows and Linux, use kernel-level threads.",
+      "key_points": [
+        "Threads share the process's memory and files.",
+        "Each thread has its own stack, registers and program counter.",
+        "Threads are cheaper to create and switch than processes.",
+        "Shared data between threads needs synchronisation."
+      ],
+      "examples": [
+        {
+          "title": "A web browser",
+          "text": "One thread draws the page, another downloads images, and another runs scripts, so the page stays responsive while content loads."
+        }
+      ],
+      "application": "Web servers handle many requests with thread pools; games use separate threads for rendering, physics and audio.",
+      "summary": [
+        "A thread is an execution path within a process.",
+        "Threads share memory but not stacks or registers.",
+        "Kernel threads can run in parallel on multiple cores."
+      ],
+      "activity": {
+        "question": "What do threads of the same process NOT share?",
+        "options": ["The code section", "The heap", "Their stacks", "Open files"],
+        "answer_index": 2,
+        "explanation": "Each thread has its own stack (and registers and program counter); code, heap and open files are shared."
+      }
+    },
+    {
+      "module_id": "scheduling",
+      "lesson_id": "criteria",
+      "title": "Scheduling criteria and preemption",
+      "intro": "The CPU scheduler decides which ready process runs next, and different goals lead to different choices.",
+      "objectives": ["Define waiting, turnaround and response time", "Distinguish preemptive and non-preemptive scheduling"],
+      "explanation": "Schedulers are judged by several **criteria**:\n\n- **CPU utilisation**: keep the CPU as busy as possible.\n- **Throughput**: number of processes completed per unit of time.\n- **Turnaround time**: time from submission to completion (completion time − arrival time).\n- **Waiting time**: total time spent in the ready queue (turnaround time − burst time, for a process without I/O).\n- **Response time**: time from submission until the first response, important for interactive systems.\n\nUsually we want high utilisation and throughput, and low turnaround, waiting and response times; these goals can conflict.\n\nIn **non-preemptive** scheduling, a running process keeps the CPU until it finishes or blocks. In **preemptive** scheduling, the OS can take the CPU away, for example when a time slice ends or a higher-priority process arrives. Preemption gives better response times for interactive users but adds context switches and requires care with shared data.",
+      "key_points": [
+        "Turnaround = completion − arrival.",
+        "Waiting = turnaround − CPU burst (without I/O).",
+        "Response time matters most for interactive systems.",
+        "Preemptive schedulers can interrupt a running process; non-preemptive ones cannot."
+      ],
+      "examples": [
+        {
+          "title": "Computing the times",
+          "text": "A process arrives at time 0, needs 5 ms of CPU and finishes at time 12. Turnaround time = 12 − 0 = 12 ms; waiting time = 12 − 5 = 7 ms."
+        }
+      ],
+      "application": "Desktop systems favour response time so the interface feels quick; batch servers may favour throughput.",
+      "summary": [
+        "Criteria: utilisation, throughput, turnaround, waiting and response time.",
+        "Know the formulas for turnaround and waiting time.",
+        "Preemption improves responsiveness at the cost of more switches."
+      ],
+      "activity": {
+        "question": "A process arrives at time 2, has a CPU burst of 4 and completes at time 10. What is its waiting time?",
+        "options": ["4", "6", "8", "10"],
+        "answer_index": 0,
+        "explanation": "Turnaround = 10 − 2 = 8; waiting = turnaround − burst = 8 − 4 = 4."
+      }
+    }
+  ]
+}
