@@ -12,6 +12,13 @@
    claims were analysed and how each was classified, an explanation for
    every claim, corrections where the evidence supports one, and the
    evidence itself. What each status means is shown with the results.
+
+   PS2 additions (trust.report): the five-way classification (the title
+   uses it, so "could not be verified" stays distinct from "partly
+   reliable"), the citations found and their status (citations.py), the
+   statements set aside as opinions, assumptions or unverifiable, and the
+   credibility tier of each evidence source. Each block is shown only when
+   the result carries it, so older saved checks still render.
    ========================================================= */
 
 const NexoraVerify = (() => {
@@ -32,6 +39,15 @@ const NexoraVerify = (() => {
         unverifiable: ["Could not be verified", "Too little of the text could be checked against evidence."]
     };
     const ORDER = ["CONTRADICTED", "MISLEADING", "INSUFFICIENT_EVIDENCE", "SUPPORTED", "VERIFIED"];
+    const CITATION_LABELS = {
+        verified: "Source found", unverified: "Not found (not judged false)",
+        malformed: "Malformed reference", contradicted: "Source contradicts the text"
+    };
+    const SOURCE_TYPES = {
+        request_context: "your source text", curated_notes: "curated notes", encyclopedia: "encyclopedia",
+        user_upload: "uploaded document", unknown: "unknown source"
+    };
+    const KIND_LABELS = { opinion: "Opinion", assumption: "Assumption", unverifiable: "Unverifiable", inference: "Inference" };
 
     const state = { started: false, running: null, timer: null };
 
@@ -82,7 +98,8 @@ const NexoraVerify = (() => {
                 <div class="vc-fix"><span class="vc-fix-label">What the evidence says instead</span>
                     <p>No correction could be written and verified; read the evidence below.</p></div>` : ""}
                 ${ev ? `
-                <details class="vc-evidence"><summary>Evidence${ev.source ? `: ${esc(ev.source)}` : ""}</summary>
+                <details class="vc-evidence"><summary>Evidence${ev.source ? `: ${esc(ev.source)}` : ""}${ev.source_type
+                    ? ` <span class="lx-muted">(${esc(SOURCE_TYPES[ev.source_type] || ev.source_type)}, credibility ${pct(ev.credibility)})</span>` : ""}</summary>
                     <blockquote>${esc(ev.text)}</blockquote>
                     ${ev.url && /^https?:\/\//i.test(ev.url) ? `<a href="${esc(ev.url)}" target="_blank" rel="noopener noreferrer">Open the source</a>` : ""}
                 </details>` : `<p class="lx-muted vc-noev">No evidence passage was found for this claim.</p>`}
@@ -91,12 +108,15 @@ const NexoraVerify = (() => {
 
     function renderResult(result) {
         const box = $("vcResult");
-        const [title, note] = VERDICTS[result.verdict] || [result.verdict, ""];
+        const shown = result.classification || result.verdict;
+        const [title, note] = VERDICTS[shown] || [shown, ""];
+        const cites = result.citations || [];
+        const aside = result.statements_set_aside || [];
         const s = result.summary;
         const counts = s.statuses;
         const claims = [...result.claims].sort((a, b) => ORDER.indexOf(a.status) - ORDER.indexOf(b.status));
         box.innerHTML = `
-            <div class="card vc-overview vc-v-${esc(result.verdict)}">
+            <div class="card vc-overview vc-v-${esc(shown)}">
                 <div class="vc-verdict">
                     <span class="vc-verdict-label">Overall assessment</span>
                     <strong class="vc-verdict-title">${esc(title)}</strong>
@@ -121,6 +141,13 @@ const NexoraVerify = (() => {
                 <ol class="vc-claims">${claims.map(claimHtml).join("")}</ol>
             </div>` : `<div class="card"><p>No factual claims were found in this text (questions, opinions and
                 instructions are not checked).</p></div>`}
+            ${cites.length ? `<div class="card vc-citations">
+                <h3 class="lx-title">References and citations</h3>
+                <ul class="vc-conflicts">${cites.map(c => `<li><span class="vc-badge vc-cite-${esc(c.status)}">${esc(CITATION_LABELS[c.status] || c.status)}</span>
+                    “${esc(c.text)}” <span class="lx-muted">${esc(c.reason || "")}</span></li>`).join("")}</ul></div>` : ""}
+            ${aside.length ? `<details class="card vc-aside"><summary>Not judged: ${aside.length} opinion, assumption or unverifiable statement${aside.length === 1 ? "" : "s"}</summary>
+                <ul class="vc-conflicts">${aside.map(a => `<li><strong>${esc(KIND_LABELS[a.classification] || a.classification)}</strong>
+                    “${esc(a.text)}”</li>`).join("")}</ul></details>` : ""}
             ${result.self_contradictions && result.self_contradictions.length ? `<div class="card">
                 <h3 class="lx-title">The text contradicts itself</h3>
                 <ul class="vc-conflicts">${result.self_contradictions.map(c =>
