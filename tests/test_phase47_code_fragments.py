@@ -22,7 +22,7 @@ def blocks(*codes):
 def test_a_block_using_an_earlier_blocks_variable_compiles_with_it():
     results = code_check.check_code(blocks("int count = 5;", "System.out.println(count * 2);"), execute=False)
     assert [r["compiled"]["ok"] for r in results] == [True, True]
-    assert "after the statements of the earlier code blocks" in results[1]["compiled"]["detail"]
+    assert "with the statements and methods of the earlier code blocks" in results[1]["compiled"]["detail"]
 
 
 def test_a_syntax_template_is_not_judged_as_code():
@@ -86,3 +86,17 @@ def test_a_claim_too_long_for_the_verifier_is_shortened_not_an_error():
     assert model._predict([("premise", "a very long claim")]) == [{"entailment": 0.1, "neutral": 0.8,
                                                                     "contradiction": 0.1}]
     assert Tokenizer.calls == ["only_first", "longest_first"]
+
+
+
+def test_a_call_to_a_method_defined_in_an_earlier_block_compiles():
+    define = "static int add(int a, int b) {\n    return a + b;\n}"
+    call = "int sum = add(2, 3);\nSystem.out.println(sum);"
+    results = code_check.check_code(blocks(define, call), execute=False)
+    assert [r["compiled"]["ok"] for r in results] == [True, True]
+
+
+def test_statements_and_methods_from_several_earlier_blocks_combine():
+    results = code_check.check_code(blocks("int base = 10;", "static int twice(int x) { return 2 * x; }",
+                                           "System.out.println(twice(base));"), execute=False)
+    assert [r["compiled"]["ok"] for r in results] == [True, True, True]

@@ -301,9 +301,9 @@ def is_template(code):
 def _check_java(code, folder, execute, earlier=(), fragments=()):
     """
     earlier: the answer's earlier Java blocks that compiled as programs;
-    fragments: the statements of its earlier blocks that compiled as
-    statements (a lesson often declares a variable in one block and uses it
-    in the next).
+    fragments: [(kind, code)] of its earlier blocks that compiled as
+    "statements" or as a "method" (a lesson often declares a variable or
+    defines a method in one block and uses it in the next).
     """
 
     result = {"syntax": None, "compiled": None, "executed": None}
@@ -335,14 +335,22 @@ def _check_java(code, folder, execute, earlier=(), fragments=()):
     # compile with those blocks' statements before them.
     with_fragments = False
     if not ok and fragments and not JAVA_TYPE.search(code) and "cannot find symbol" in (first_error[1] or ""):
-        imports = "\n".join(JAVA_IMPORT.findall(code) + [i for f in fragments for i in JAVA_IMPORT.findall(f)])
-        body = "\n".join([JAVA_IMPORT.sub("", f) for f in fragments] + [JAVA_IMPORT.sub("", code)])
+        texts = [f for _, f in fragments] + [code]
+        imports = "\n".join(dict.fromkeys(i for t in texts for i in JAVA_IMPORT.findall(t)))
         head = (imports + "\n") if imports else ""
-        source = (f"{head}class Snippet {{\npublic static void main(String[] args) throws Exception {{\n"
-                  f"{body}\n}}\n}}\n")
-        ok, detail, seconds, err = _javac(javac, folder, source, head.count("\n") + 2)
-        if ok:
-            label, with_fragments = "statements", True
+        members = [JAVA_IMPORT.sub("", f) for kind, f in fragments if kind == "method"]
+        statements = [JAVA_IMPORT.sub("", f) for kind, f in fragments if kind == "statements"]
+        this = JAVA_IMPORT.sub("", code)
+        for as_kind in (("statements", "method") if not JAVA_METHOD.search(this) else ("method", "statements")):
+            m = members + ([this] if as_kind == "method" else [])
+            st = statements + ([this] if as_kind == "statements" else [])
+            source = (f"{head}class Snippet {{\n" + "\n".join(m) +
+                      f"\npublic static void main(String[] args) throws Exception {{\n" + "\n".join(st) +
+                      "\n}\n}\n")
+            ok, detail, seconds, err = _javac(javac, folder, source, head.count("\n") + 2)
+            if ok:
+                label, with_fragments = as_kind, True
+                break
 
     if not ok and is_template(code):
         # a syntax template is not a program: neither valid nor invalid
@@ -359,12 +367,12 @@ def _check_java(code, folder, execute, earlier=(), fragments=()):
         "ok": ok, "seconds": seconds,
         "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")
                    + (", together with the classes of the earlier code blocks" if with_earlier else "")
-                   + (", after the statements of the earlier code blocks" if with_fragments else "")
+                   + (", with the statements and methods of the earlier code blocks" if with_fragments else "")
                    ) if ok else detail,
         "wrapped": wrapped if ok else None,
     }
     result["program"] = source if ok and not wrapped else None
-    result["fragment"] = code if ok and label == "statements" and not with_fragments else None
+    result["fragment"] = (label, code) if ok and label in ("statements", "method") else None
     result["syntax"] = {"ok": ok or "error:" not in (err or ""), "detail": result["compiled"]["detail"]}
 
     if not ok or not execute:
@@ -583,7 +591,7 @@ def check_code(markdown, execute=True):
 
     results = []
     java_programs = []          # earlier Java blocks that compiled as programs
-    java_fragments = []         # earlier Java blocks that compiled as statements
+    java_fragments = []         # earlier Java blocks that compiled as statements or a method: (kind, code)
 
     for index, (tag, code) in enumerate(CODE_FENCE.findall(markdown or "")):
         language = LANGUAGES.get(tag.lower())
