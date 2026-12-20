@@ -106,7 +106,14 @@ def test_statements_and_methods_from_several_earlier_blocks_combine():
 def test_a_fragment_without_its_imports_compiles_but_a_program_without_them_does_not():
     fragment = "List<String> names = new ArrayList<>();\nnames.add(\"Ada\");\nSystem.out.println(names);"
     result = code_check.check_code(blocks(fragment), execute=False)[0]
-    assert result["compiled"]["ok"] is True and "java.util imports" in result["compiled"]["detail"]
+    assert result["compiled"]["ok"] is True and "java.util and java.io imports" in result["compiled"]["detail"]
     program = ("public class Main {\n    public static void main(String[] args) {\n"
                "        List<String> names = new ArrayList<>();\n    }\n}")
     assert code_check.check_code(blocks(program), execute=False)[0]["status"] == "failed"
+
+
+def test_a_fragment_catching_an_io_exception_compiles():
+    fragment = ("try {\n    throw new IOException(\"disk\");\n} catch (IOException e) {\n"
+                "    System.out.println(e.getMessage());\n}")
+    result = code_check.check_code(blocks(fragment), execute=False)[0]
+    assert result["compiled"]["ok"] is True

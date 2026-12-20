@@ -295,7 +295,8 @@ def _javac(javac, folder, source, offset, earlier=()):
 # Teaching fragments often leave out the imports a whole program would have
 # ("List<String> names = new ArrayList<>();"); a fragment is compiled with
 # these too (never a whole program: there a missing import is a real error).
-FRAGMENT_IMPORTS = "import java.util.*;\nimport java.util.function.*;\nimport java.util.stream.*;\n"
+FRAGMENT_IMPORTS = ("import java.util.*;\nimport java.util.function.*;\nimport java.util.stream.*;\n"
+                    "import java.io.*;\n")
 
 
 def is_template(code):
@@ -383,7 +384,7 @@ def _check_java(code, folder, execute, earlier=(), fragments=()):
         "detail": ("compiles" + (f" (as a {label} inside a wrapper class)" if wrapped else "")
                    + (", together with the classes of the earlier code blocks" if with_earlier else "")
                    + (", with the statements and methods of the earlier code blocks" if with_fragments else "")
-                   + (", with the standard java.util imports a fragment leaves out" if with_imports else "")
+                   + (", with the standard java.util and java.io imports a fragment leaves out" if with_imports else "")
                    ) if ok else detail,
         "wrapped": wrapped if ok else None,
     }
