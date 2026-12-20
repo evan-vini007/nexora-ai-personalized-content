@@ -268,6 +268,12 @@ def parse_context(value, separator=None):
     return [text.strip()] if text.strip() else []
 
 
+def _string_list(value):
+    """A labelled list of strings (JSON list, or a JSON string of one); [] otherwise."""
+    value = _maybe_json(value)
+    return [str(v) for v in value if isinstance(v, str) and v.strip()] if isinstance(value, list) else []
+
+
 def parse_spans(value, response_text):
     """Labelled false spans as substrings of the response (offsets are converted)."""
 
@@ -347,7 +353,11 @@ def load_ps2(path, mapping=None, fmt="auto", label_means=None, positive=(), nega
             "id": rid, "response_text": text,
             "source_context": parse_context(row.get(fields["context"]), context_separator)
             if fields["context"] else [],
-            "hallucinated": label, "false_sentences": spans, "conflicting_sentences": [], "set_aside": [],
+            "hallucinated": label, "false_sentences": spans,
+            # labelled lists kept when the file has them (our own sets do):
+            # pairs that contradict each other, statements not to be judged
+            "conflicting_sentences": _string_list(row.get("conflicting_sentences")),
+            "set_aside": _string_list(row.get("set_aside")),
             "acceptable_verdicts": acceptable,
             "category": str(row.get(fields["category"]) or "") or None if fields["category"] else None,
         })

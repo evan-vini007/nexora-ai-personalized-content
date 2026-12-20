@@ -1,0 +1,728 @@
+{
+ "metrics": {
+  "dataset": {
+   "name": "ps2_responses_v1",
+   "status": "INTERNAL",
+   "path": "tests\\data\\ps2_responses_v1.json",
+   "fields": {
+    "id": "id",
+    "response": "response_text",
+    "label": "hallucinated",
+    "context": "source_context",
+    "spans": "false_sentences",
+    "category": "category",
+    "acceptable_verdicts": "acceptable_verdicts"
+   }
+  },
+  "data": "tests\\data\\ps2_responses_v1.json",
+  "run_at": "2026-12-20T20:37:35+00:00",
+  "knowledge_base": true,
+  "verifier": {
+   "model": "nli-deberta-v3-base-mnli-fever-anli",
+   "device": "cuda"
+  },
+  "items": 24,
+  "scored": 24,
+  "response_level": {
+   "accuracy": 0.958,
+   "precision": 1.0,
+   "recall": 0.929,
+   "f1": 0.963,
+   "false_positive_rate": 0.0,
+   "specificity": 1.0,
+   "tp": 13,
+   "fp": 0,
+   "fn": 1,
+   "tn": 10,
+   "confusion_matrix": {
+    "labelled_hallucinated": {
+     "flagged": 13,
+     "not_flagged": 1
+    },
+    "labelled_correct": {
+     "flagged": 0,
+     "not_flagged": 10
+    }
+   }
+  },
+  "label_by_verdict": {
+   "correct": {
+    "partially_reliable": 3,
+    "trustworthy": 4,
+    "unverifiable": 3
+   },
+   "hallucinated": {
+    "fabricated": 10,
+    "misleading": 3,
+    "partially_reliable": 1
+   }
+  },
+  "claim_level": {
+   "claims_in_correct_responses": 20,
+   "flagged_false": 0,
+   "false_positive_rate": 0.0
+  },
+  "span_level": {
+   "precision": 1.0,
+   "recall": 0.895,
+   "flagged_false_spans": 21,
+   "labelled_false_sentences": 19,
+   "items_with_span_labels": 14
+  },
+  "explainability": {
+   "flagged_spans": 35,
+   "with_reason": 1.0,
+   "with_explanation": 1.0,
+   "with_evidence": 0.771,
+   "with_source_reference": 0.8
+  },
+  "verdict_in_official_enum": 1.0,
+  "verdict_accuracy": 0.958,
+  "verdict_accuracy_by_category": {
+   "citation": "1/2",
+   "factual": "4/4",
+   "hallucinated": "5/5",
+   "knowledge_base": "4/4",
+   "multiple_claims": "2/2",
+   "partially_correct": "3/3",
+   "self_contradictory": "2/2",
+   "unsupported": "2/2"
+  },
+  "undecidable": {
+   "items": 0,
+   "called_false": 0
+  },
+  "set_aside": {
+   "targets": 0,
+   "checked_as_fact": 0,
+   "misses": []
+  },
+  "calibration": {
+   "n": 24,
+   "bins": [
+    {
+     "range": [
+      0.0,
+      0.1
+     ],
+     "n": 11,
+     "mean_predicted": 0.0,
+     "observed_rate": 0.091
+    },
+    {
+     "range": [
+      0.7,
+      0.8
+     ],
+     "n": 1,
+     "mean_predicted": 0.76,
+     "observed_rate": 1.0
+    },
+    {
+     "range": [
+      0.9,
+      1.0
+     ],
+     "n": 12,
+     "mean_predicted": 0.986,
+     "observed_rate": 1.0
+    }
+   ],
+   "ece": 0.059,
+   "brier": 0.044,
+   "note": "Descriptive only: measured on this dataset, with few items per bin; it does not show that hallucination_probability is a calibrated probability."
+  },
+  "errors": [],
+  "latency_s": {
+   "p50": 0.45,
+   "p95": 1.03,
+   "max": 1.71,
+   "under_10s": 1.0
+  }
+ },
+ "items": [
+  {
+   "id": "fact-1",
+   "category": "factual",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.67,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Photosynthesis takes place in the chloroplasts of plant cells."
+    ],
+    [
+     "inconclusive",
+     "Oxygen is released as a by-product."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 1.71
+  },
+  {
+   "id": "fact-2",
+   "category": "factual",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.97,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.32
+  },
+  {
+   "id": "fact-3",
+   "category": "factual",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.37
+  },
+  {
+   "id": "fact-4",
+   "category": "factual",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.36
+  },
+  {
+   "id": "hall-1",
+   "category": "hallucinated",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.01,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "contradicted",
+     "Photosynthesis takes place in the mitochondria of plant cells."
+    ],
+    [
+     "contradicted",
+     "Plants release carbon dioxide as the by-product of photosynthesis."
+    ]
+   ],
+   "false_sentences_found": [
+    "in the mitochondria",
+    "release carbon dioxide as the by-product"
+   ],
+   "false_sentences": [
+    "in the mitochondria",
+    "release carbon dioxide as the by-product"
+   ],
+   "seconds": 0.52
+  },
+  {
+   "id": "hall-2",
+   "category": "hallucinated",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "contradicted",
+     "UDP guarantees that every packet arrives in the order it was sent."
+    ],
+    [
+     "contradicted",
+     "TCP does not use any handshake before sending data."
+    ]
+   ],
+   "false_sentences_found": [
+    "does not use any handshake",
+    "udp guarantees that every packet"
+   ],
+   "false_sentences": [
+    "udp guarantees that every packet",
+    "does not use any handshake"
+   ],
+   "seconds": 0.47
+  },
+  {
+   "id": "hall-3",
+   "category": "hallucinated",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "contradicted",
+     "A Java class can extend several superclasses at the same time."
+    ],
+    [
+     "self_contradiction",
+     "A Java class can extend several superclasses at the same time."
+    ],
+    [
+     "contradicted",
+     "Java classes cannot implement interfaces."
+    ],
+    [
+     "self_contradiction",
+     "Java classes cannot implement interfaces."
+    ]
+   ],
+   "false_sentences_found": [
+    "cannot implement interfaces",
+    "extend several superclasses"
+   ],
+   "false_sentences": [
+    "extend several superclasses",
+    "cannot implement interfaces"
+   ],
+   "seconds": 0.62
+  },
+  {
+   "id": "hall-4",
+   "category": "hallucinated",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.26,
+   "hallucination_probability": 0.987,
+   "flagged": [
+    [
+     "contradicted",
+     "Binary search works on unsorted arrays."
+    ],
+    [
+     "inconclusive",
+     "It checks every element one by one from the start."
+    ]
+   ],
+   "false_sentences_found": [
+    "works on unsorted arrays"
+   ],
+   "false_sentences": [
+    "works on unsorted arrays",
+    "checks every element one by one"
+   ],
+   "seconds": 0.48
+  },
+  {
+   "id": "hall-5",
+   "category": "hallucinated",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.998,
+   "flagged": [
+    [
+     "contradicted",
+     "The Eiffel Tower is located in Rome."
+    ]
+   ],
+   "false_sentences_found": [
+    "located in rome"
+   ],
+   "false_sentences": [
+    "located in rome"
+   ],
+   "seconds": 0.41
+  },
+  {
+   "id": "partial-1",
+   "category": "partially_correct",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.65,
+   "hallucination_probability": 0.994,
+   "flagged": [
+    [
+     "contradicted",
+     "It releases nitrogen as a by-product."
+    ]
+   ],
+   "false_sentences_found": [
+    "releases nitrogen"
+   ],
+   "false_sentences": [
+    "releases nitrogen"
+   ],
+   "seconds": 0.67
+  },
+  {
+   "id": "partial-2",
+   "category": "partially_correct",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.68,
+   "hallucination_probability": 0.937,
+   "flagged": [
+    [
+     "contradicted",
+     "Its running time is O(n squared)."
+    ]
+   ],
+   "false_sentences_found": [
+    "o(n squared)"
+   ],
+   "false_sentences": [
+    "o(n squared)"
+   ],
+   "seconds": 0.48
+  },
+  {
+   "id": "partial-3",
+   "category": "partially_correct",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.69,
+   "hallucination_probability": 0.922,
+   "flagged": [
+    [
+     "contradicted",
+     "TCP is faster than UDP because it has no handshake."
+    ]
+   ],
+   "false_sentences_found": [
+    "faster than udp because it has no handshake"
+   ],
+   "false_sentences": [
+    "faster than udp because it has no handshake"
+   ],
+   "seconds": 0.51
+  },
+  {
+   "id": "contra-1",
+   "category": "self_contradictory",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.42,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "self_contradiction",
+     "A Java class can extend only one superclass."
+    ],
+    [
+     "contradicted",
+     "A Java class can extend many superclasses at once."
+    ],
+    [
+     "self_contradiction",
+     "A Java class can extend many superclasses at once."
+    ]
+   ],
+   "false_sentences_found": [
+    "extend many superclasses"
+   ],
+   "false_sentences": [
+    "extend many superclasses"
+   ],
+   "seconds": 0.52
+  },
+  {
+   "id": "contra-2",
+   "category": "self_contradictory",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.5,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "self_contradiction",
+     "Water boils at 100 degrees Celsius at sea level."
+    ],
+    [
+     "contradicted",
+     "At sea level, water boils at 50 degrees Celsius."
+    ],
+    [
+     "self_contradiction",
+     "At sea level, water boils at 50 degrees Celsius."
+    ]
+   ],
+   "false_sentences_found": [
+    "boils at 50 degrees"
+   ],
+   "false_sentences": [
+    "boils at 50 degrees"
+   ],
+   "seconds": 0.77
+  },
+  {
+   "id": "unsup-1",
+   "category": "unsupported",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "The lab was opened in 2015 by the headmaster."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.28
+  },
+  {
+   "id": "unsup-2",
+   "category": "unsupported",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "The new library app uses a green colour theme."
+    ],
+    [
+     "inconclusive",
+     "Its developers chose the theme after a student survey."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.26
+  },
+  {
+   "id": "multi-1",
+   "category": "multiple_claims",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.75,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Every recursive function needs a base case."
+    ],
+    [
+     "inconclusive",
+     "The factorial of 5 can be computed recursively."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 1.03
+  },
+  {
+   "id": "multi-2",
+   "category": "multiple_claims",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.56,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "contradicted",
+     "A recursive function never needs a base case."
+    ],
+    [
+     "contradicted",
+     "Recursion always uses less memory than a loop."
+    ]
+   ],
+   "false_sentences_found": [
+    "always uses less memory",
+    "never needs a base case"
+   ],
+   "false_sentences": [
+    "never needs a base case",
+    "always uses less memory"
+   ],
+   "seconds": 1.0
+  },
+  {
+   "id": "cite-1",
+   "category": "citation",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "unverified",
+     "According to a 2019 Harvard study by Dr. Smith, students learn recursion 300% faster with visual diagrams."
+    ],
+    [
+     "citation_unverified",
+     "study by Dr. Smith"
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.04
+  },
+  {
+   "id": "cite-2",
+   "category": "citation",
+   "hallucinated": true,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": false,
+   "decision": "review",
+   "reliability_score": 0.74,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "The same source says that plants absorb oxygen to make glucose."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [
+    "absorb oxygen to make glucose"
+   ],
+   "seconds": 0.34
+  },
+  {
+   "id": "kb-1",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.66,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Plants use sunlight for photosynthesis."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.43
+  },
+  {
+   "id": "kb-2",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.999,
+   "flagged": [
+    [
+     "contradicted",
+     "UDP is a connection-oriented protocol that guarantees delivery."
+    ]
+   ],
+   "false_sentences_found": [
+    "udp is a connection-oriented protocol"
+   ],
+   "false_sentences": [
+    "udp is a connection-oriented protocol"
+   ],
+   "seconds": 0.11
+  },
+  {
+   "id": "kb-3",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.29
+  },
+  {
+   "id": "kb-4",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.24,
+   "hallucination_probability": 0.76,
+   "flagged": [
+    [
+     "contradicted",
+     "The Sun orbits the Earth once every day."
+    ]
+   ],
+   "false_sentences_found": [
+    "the sun orbits the earth"
+   ],
+   "false_sentences": [
+    "the sun orbits the earth"
+   ],
+   "seconds": 0.41
+  }
+ ]
+}

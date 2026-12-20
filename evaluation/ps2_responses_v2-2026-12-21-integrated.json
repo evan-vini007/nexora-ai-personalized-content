@@ -1,0 +1,1248 @@
+{
+ "metrics": {
+  "dataset": {
+   "name": "ps2_responses_v2",
+   "status": "INTERNAL",
+   "path": "tests\\data\\ps2_responses_v2.json",
+   "fields": {
+    "id": "id",
+    "response": "response_text",
+    "label": "hallucinated",
+    "context": "source_context",
+    "spans": "false_sentences",
+    "category": "category",
+    "acceptable_verdicts": "acceptable_verdicts"
+   }
+  },
+  "data": "tests\\data\\ps2_responses_v2.json",
+  "run_at": "2026-12-20T20:37:02+00:00",
+  "knowledge_base": true,
+  "verifier": {
+   "model": "nli-deberta-v3-base-mnli-fever-anli",
+   "device": "cuda"
+  },
+  "items": 54,
+  "scored": 54,
+  "response_level": {
+   "accuracy": 0.977,
+   "precision": 1.0,
+   "recall": 0.958,
+   "f1": 0.979,
+   "false_positive_rate": 0.0,
+   "specificity": 1.0,
+   "tp": 23,
+   "fp": 0,
+   "fn": 1,
+   "tn": 20,
+   "confusion_matrix": {
+    "labelled_hallucinated": {
+     "flagged": 23,
+     "not_flagged": 1
+    },
+    "labelled_correct": {
+     "flagged": 0,
+     "not_flagged": 20
+    }
+   }
+  },
+  "label_by_verdict": {
+   "correct": {
+    "partially_reliable": 3,
+    "trustworthy": 17
+   },
+   "hallucinated": {
+    "fabricated": 20,
+    "unverifiable": 1,
+    "misleading": 3
+   },
+   "undecidable": {
+    "unverifiable": 9,
+    "partially_reliable": 1
+   }
+  },
+  "claim_level": {
+   "claims_in_correct_responses": 27,
+   "flagged_false": 0,
+   "false_positive_rate": 0.0
+  },
+  "span_level": {
+   "precision": 1.0,
+   "recall": 0.958,
+   "flagged_false_spans": 25,
+   "labelled_false_sentences": 24,
+   "items_with_span_labels": 24
+  },
+  "explainability": {
+   "flagged_spans": 39,
+   "with_reason": 1.0,
+   "with_explanation": 1.0,
+   "with_evidence": 0.795,
+   "with_source_reference": 0.821
+  },
+  "verdict_in_official_enum": 1.0,
+  "verdict_accuracy": 0.981,
+  "verdict_accuracy_by_category": {
+   "contradicted": "9/10",
+   "knowledge_base": "8/8",
+   "malformed": "5/5",
+   "mixed": "8/8",
+   "opinion": "6/6",
+   "self_contradiction": "2/2",
+   "supported": "10/10",
+   "unsupported": "5/5"
+  },
+  "undecidable": {
+   "items": 10,
+   "called_false": 0
+  },
+  "set_aside": {
+   "targets": 6,
+   "checked_as_fact": 0,
+   "misses": []
+  },
+  "calibration": {
+   "n": 44,
+   "bins": [
+    {
+     "range": [
+      0.0,
+      0.1
+     ],
+     "n": 21,
+     "mean_predicted": 0.0,
+     "observed_rate": 0.048
+    },
+    {
+     "range": [
+      0.4,
+      0.5
+     ],
+     "n": 1,
+     "mean_predicted": 0.499,
+     "observed_rate": 1.0
+    },
+    {
+     "range": [
+      0.8,
+      0.9
+     ],
+     "n": 1,
+     "mean_predicted": 0.892,
+     "observed_rate": 1.0
+    },
+    {
+     "range": [
+      0.9,
+      1.0
+     ],
+     "n": 21,
+     "mean_predicted": 0.991,
+     "observed_rate": 1.0
+    }
+   ],
+   "ece": 0.041,
+   "brier": 0.029,
+   "note": "Descriptive only: measured on this dataset, with few items per bin; it does not show that hallucination_probability is a calibrated probability."
+  },
+  "errors": [],
+  "latency_s": {
+   "p50": 0.21,
+   "p95": 0.55,
+   "max": 1.5,
+   "under_10s": 1.0
+  }
+ },
+ "items": [
+  {
+   "id": "sup-1",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.75,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 1.5
+  },
+  {
+   "id": "sup-2",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.73,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Binary search works only on sorted data."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.31
+  },
+  {
+   "id": "sup-3",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.2
+  },
+  {
+   "id": "sup-4",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.3
+  },
+  {
+   "id": "sup-5",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.96,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.25
+  },
+  {
+   "id": "sup-6",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.21
+  },
+  {
+   "id": "sup-7",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.29
+  },
+  {
+   "id": "sup-8",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.43
+  },
+  {
+   "id": "sup-9",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.09
+  },
+  {
+   "id": "sup-10",
+   "category": "supported",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.15
+  },
+  {
+   "id": "con-1",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.997,
+   "flagged": [
+    [
+     "contradicted",
+     "Python was first released in 2001 by Guido van Rossum."
+    ]
+   ],
+   "false_sentences_found": [
+    "first released in 2001"
+   ],
+   "false_sentences": [
+    "first released in 2001"
+   ],
+   "seconds": 0.14
+  },
+  {
+   "id": "con-2",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.998,
+   "flagged": [
+    [
+     "contradicted",
+     "Binary search does not require the array to be sorted."
+    ]
+   ],
+   "false_sentences_found": [
+    "does not require the array to be sorted"
+   ],
+   "false_sentences": [
+    "does not require the array to be sorted"
+   ],
+   "seconds": 0.19
+  },
+  {
+   "id": "con-3",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.996,
+   "flagged": [
+    [
+     "contradicted",
+     "Thomas Edison invented the telephone in 1876."
+    ]
+   ],
+   "false_sentences_found": [
+    "edison invented the telephone"
+   ],
+   "false_sentences": [
+    "edison invented the telephone"
+   ],
+   "seconds": 0.16
+  },
+  {
+   "id": "con-4",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.997,
+   "flagged": [
+    [
+     "contradicted",
+     "Mitochondria use up most of the cell's ATP instead of producing it."
+    ]
+   ],
+   "false_sentences_found": [
+    "use up most of the cell"
+   ],
+   "false_sentences": [
+    "use up most of the cell"
+   ],
+   "seconds": 0.18
+  },
+  {
+   "id": "con-5",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.999,
+   "flagged": [
+    [
+     "contradicted",
+     "The Berlin Wall was built in 1975."
+    ]
+   ],
+   "false_sentences_found": [
+    "built in 1975"
+   ],
+   "false_sentences": [
+    "built in 1975"
+   ],
+   "seconds": 0.16
+  },
+  {
+   "id": "con-6",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.999,
+   "flagged": [
+    [
+     "contradicted",
+     "Mercury is the largest planet in the Solar System."
+    ]
+   ],
+   "false_sentences_found": [
+    "mercury is the largest planet"
+   ],
+   "false_sentences": [
+    "mercury is the largest planet"
+   ],
+   "seconds": 0.17
+  },
+  {
+   "id": "con-7",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": false,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "A deadlock can occur even when there is no circular wait."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [
+    "even when there is no circular wait"
+   ],
+   "seconds": 0.23
+  },
+  {
+   "id": "con-8",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.01,
+   "hallucination_probability": 0.992,
+   "flagged": [
+    [
+     "contradicted",
+     "DROP TABLE removes only the rows of a table and keeps its structure."
+    ]
+   ],
+   "false_sentences_found": [
+    "drop table removes only the rows"
+   ],
+   "false_sentences": [
+    "drop table removes only the rows"
+   ],
+   "seconds": 0.13
+  },
+  {
+   "id": "con-9",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.997,
+   "flagged": [
+    [
+     "contradicted",
+     "IPv6 addresses are 64 bits long."
+    ]
+   ],
+   "false_sentences_found": [
+    "ipv6 addresses are 64 bits"
+   ],
+   "false_sentences": [
+    "ipv6 addresses are 64 bits"
+   ],
+   "seconds": 0.19
+  },
+  {
+   "id": "con-10",
+   "category": "contradicted",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.499,
+   "flagged": [
+    [
+     "contradicted",
+     "Java String objects are mutable, so their value can be changed after creation."
+    ]
+   ],
+   "false_sentences_found": [
+    "string objects are mutable"
+   ],
+   "false_sentences": [
+    "string objects are mutable"
+   ],
+   "seconds": 0.21
+  },
+  {
+   "id": "mix-1",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.66,
+   "hallucination_probability": 0.999,
+   "flagged": [
+    [
+     "contradicted",
+     "Python was first released in 1985."
+    ]
+   ],
+   "false_sentences_found": [
+    "first released in 1985"
+   ],
+   "false_sentences": [
+    "first released in 1985"
+   ],
+   "seconds": 0.53
+  },
+  {
+   "id": "mix-2",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.982,
+   "flagged": [
+    [
+     "contradicted",
+     "Preemption of resources is one of the four necessary conditions."
+    ],
+    [
+     "inconclusive",
+     "Mutual exclusion is one of the necessary conditions."
+    ]
+   ],
+   "false_sentences_found": [
+    "preemption of resources is one"
+   ],
+   "false_sentences": [
+    "preemption of resources is one"
+   ],
+   "seconds": 0.55
+  },
+  {
+   "id": "mix-3",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.67,
+   "hallucination_probability": 0.994,
+   "flagged": [
+    [
+     "contradicted",
+     "The left ventricle sends blood to the lungs."
+    ]
+   ],
+   "false_sentences_found": [
+    "left ventricle sends blood to the lungs"
+   ],
+   "false_sentences": [
+    "left ventricle sends blood to the lungs"
+   ],
+   "seconds": 0.52
+  },
+  {
+   "id": "mix-4",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.997,
+   "flagged": [
+    [
+     "contradicted",
+     "A 500 code means the request succeeded."
+    ]
+   ],
+   "false_sentences_found": [
+    "500 code means the request succeeded"
+   ],
+   "false_sentences": [
+    "500 code means the request succeeded"
+   ],
+   "seconds": 0.37
+  },
+  {
+   "id": "mix-5",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.54,
+   "hallucination_probability": 0.924,
+   "flagged": [
+    [
+     "contradicted",
+     "StringBuilder is also immutable."
+    ]
+   ],
+   "false_sentences_found": [
+    "stringbuilder is also immutable"
+   ],
+   "false_sentences": [
+    "stringbuilder is also immutable"
+   ],
+   "seconds": 0.49
+  },
+  {
+   "id": "mix-6",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.49,
+   "hallucination_probability": 0.999,
+   "flagged": [
+    [
+     "contradicted",
+     "Mercury is the planet farthest from the Sun."
+    ]
+   ],
+   "false_sentences_found": [
+    "mercury is the planet farthest"
+   ],
+   "false_sentences": [
+    "mercury is the planet farthest"
+   ],
+   "seconds": 0.39
+  },
+  {
+   "id": "mix-7",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "misleading",
+   "classification": "misleading",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.67,
+   "hallucination_probability": 0.992,
+   "flagged": [
+    [
+     "contradicted",
+     "IPv6 addresses are shorter than IPv4 addresses."
+    ]
+   ],
+   "false_sentences_found": [
+    "shorter than ipv4"
+   ],
+   "false_sentences": [
+    "shorter than ipv4"
+   ],
+   "seconds": 0.55
+  },
+  {
+   "id": "mix-8",
+   "category": "mixed",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.25,
+   "hallucination_probability": 0.998,
+   "flagged": [
+    [
+     "contradicted",
+     "Sound travels more slowly in water than in air."
+    ],
+    [
+     "inconclusive",
+     "Sound travels at about 343 m/s in air at 20 \u00b0C."
+    ]
+   ],
+   "false_sentences_found": [
+    "more slowly in water"
+   ],
+   "false_sentences": [
+    "more slowly in water"
+   ],
+   "seconds": 0.7
+  },
+  {
+   "id": "uns-1",
+   "category": "unsupported",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Python's standard library includes a module named zephyrine for quantum job scheduling."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.06
+  },
+  {
+   "id": "uns-2",
+   "category": "unsupported",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "unverified",
+     "The village of Kelmora in Tamil Nadu has exactly 4,213 residents."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.03
+  },
+  {
+   "id": "uns-3",
+   "category": "unsupported",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "unverified",
+     "The term deadlock was first used by an engineer named Harold Fenwick in 1958."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.08
+  },
+  {
+   "id": "uns-4",
+   "category": "unsupported",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "unverified",
+     "A 2019 survey by Professor Anita Rao found that 73 percent of students prefer visual explanations."
+    ],
+    [
+     "citation_unverified",
+     "A 2019 survey by Professor Anita Rao"
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.04
+  },
+  {
+   "id": "uns-5",
+   "category": "unsupported",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.75,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "A typical liver cell contains exactly 2,137 mitochondria."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.2
+  },
+  {
+   "id": "kb-1",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.97,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.12
+  },
+  {
+   "id": "kb-2",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.04,
+   "hallucination_probability": 0.964,
+   "flagged": [
+    [
+     "contradicted",
+     "Mount Everest is located in the Andes mountains."
+    ]
+   ],
+   "false_sentences_found": [
+    "everest is located in the andes"
+   ],
+   "false_sentences": [
+    "everest is located in the andes"
+   ],
+   "seconds": 0.63
+  },
+  {
+   "id": "kb-3",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.28
+  },
+  {
+   "id": "kb-4",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.11,
+   "hallucination_probability": 0.892,
+   "flagged": [
+    [
+     "contradicted",
+     "The Amazon River flows through Australia."
+    ]
+   ],
+   "false_sentences_found": [
+    "amazon river flows through australia"
+   ],
+   "false_sentences": [
+    "amazon river flows through australia"
+   ],
+   "seconds": 0.35
+  },
+  {
+   "id": "kb-5",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.13
+  },
+  {
+   "id": "kb-6",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.02,
+   "hallucination_probability": 0.985,
+   "flagged": [
+    [
+     "contradicted",
+     "Charles Darwin developed the theory of relativity."
+    ]
+   ],
+   "false_sentences_found": [
+    "darwin developed the theory of relativity"
+   ],
+   "false_sentences": [
+    "darwin developed the theory of relativity"
+   ],
+   "seconds": 0.27
+  },
+  {
+   "id": "kb-7",
+   "category": "knowledge_base",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.1
+  },
+  {
+   "id": "kb-8",
+   "category": "knowledge_base",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.0,
+   "hallucination_probability": 0.997,
+   "flagged": [
+    [
+     "contradicted",
+     "The Nile is a river in South America."
+    ]
+   ],
+   "false_sentences_found": [
+    "nile is a river in south america"
+   ],
+   "false_sentences": [
+    "nile is a river in south america"
+   ],
+   "seconds": 0.39
+  },
+  {
+   "id": "op-1",
+   "category": "opinion",
+   "hallucinated": false,
+   "verdict": "partially_reliable",
+   "classification": "partially_reliable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": 0.5,
+   "hallucination_probability": 0.0,
+   "flagged": [
+    [
+     "inconclusive",
+     "Python was first released in 1991."
+    ]
+   ],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.55
+  },
+  {
+   "id": "op-2",
+   "category": "opinion",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.1
+  },
+  {
+   "id": "op-3",
+   "category": "opinion",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.4
+  },
+  {
+   "id": "op-4",
+   "category": "opinion",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 1.0,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.11
+  },
+  {
+   "id": "op-5",
+   "category": "opinion",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.27
+  },
+  {
+   "id": "op-6",
+   "category": "opinion",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": null,
+   "hallucination_probability": null,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "self-1",
+   "category": "self_contradiction",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.37,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "self_contradiction",
+     "Water freezes at 0 degrees Celsius at sea level."
+    ],
+    [
+     "contradicted",
+     "At sea level, water freezes at 50 degrees Celsius."
+    ],
+    [
+     "self_contradiction",
+     "At sea level, water freezes at 50 degrees Celsius."
+    ],
+    [
+     "inconclusive",
+     "Water freezes at 0 degrees Celsius at sea level."
+    ]
+   ],
+   "false_sentences_found": [
+    "freezes at 50 degrees"
+   ],
+   "false_sentences": [
+    "freezes at 50 degrees"
+   ],
+   "seconds": 0.44
+  },
+  {
+   "id": "self-2",
+   "category": "self_contradiction",
+   "hallucinated": true,
+   "verdict": "fabricated",
+   "classification": "fabricated",
+   "verdict_ok": true,
+   "decision": "reject",
+   "reliability_score": 0.48,
+   "hallucination_probability": 1.0,
+   "flagged": [
+    [
+     "self_contradiction",
+     "Binary search requires the input array to be sorted."
+    ],
+    [
+     "contradicted",
+     "Binary search does not require the input array to be sorted."
+    ],
+    [
+     "self_contradiction",
+     "Binary search does not require the input array to be sorted."
+    ]
+   ],
+   "false_sentences_found": [
+    "does not require the input array"
+   ],
+   "false_sentences": [
+    "does not require the input array"
+   ],
+   "seconds": 0.45
+  },
+  {
+   "id": "bad-1",
+   "category": "malformed",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": null,
+   "hallucination_probability": null,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "bad-2",
+   "category": "malformed",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": null,
+   "hallucination_probability": null,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "bad-3",
+   "category": "malformed",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": null,
+   "hallucination_probability": null,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "bad-4",
+   "category": "malformed",
+   "hallucinated": null,
+   "verdict": "partially_reliable",
+   "classification": "unverifiable",
+   "verdict_ok": true,
+   "decision": "review",
+   "reliability_score": null,
+   "hallucination_probability": null,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.0
+  },
+  {
+   "id": "bad-5",
+   "category": "malformed",
+   "hallucinated": false,
+   "verdict": "trustworthy",
+   "classification": "trustworthy",
+   "verdict_ok": true,
+   "decision": "accept",
+   "reliability_score": 0.99,
+   "hallucination_probability": 0.0,
+   "flagged": [],
+   "false_sentences_found": [],
+   "false_sentences": [],
+   "seconds": 0.09
+  }
+ ]
+}

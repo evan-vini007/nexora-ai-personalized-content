@@ -318,3 +318,19 @@ def test_cli_dataset_errors_exit_with_the_reason(tmp_path, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["eval_ps2.py", "--check-only", "--data", str(bad)])
     with pytest.raises(SystemExit, match="Dataset error: No response field found"):
         eval_ps2.main()
+
+
+def test_labelled_set_aside_and_conflicting_lists_are_kept_by_the_loader():
+    # our own sets label opinions not to be judged and self-contradicting
+    # pairs; losing them made two checks report "0 of 0"
+    import json as _json
+    import os as _os
+    import official_data
+    path = _os.path.join(_os.path.dirname(__file__), "data", "ps2_responses_v2.json")
+    raw = _json.load(open(path, encoding="utf-8"))
+    dataset = official_data.load_ps2(path) if hasattr(official_data, "load_ps2") else None
+    items = dataset["items"] if isinstance(dataset, dict) else dataset
+    want = sum(len(r.get("set_aside") or []) for r in (raw if isinstance(raw, list) else raw["items"]))
+    assert want > 0
+    assert sum(len(i["set_aside"]) for i in items) == want
+    assert any(i["conflicting_sentences"] for i in items)
