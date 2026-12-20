@@ -23,11 +23,11 @@ end) · **Accepted** (by design, documented).
 | S1 | Outbound network calls: only the local Ollama server | Info | Confirmed |
 | S2 | No paid or hosted AI/API anywhere; front-end libraries vendored | Info | Confirmed |
 | S3 | transformers could try the Hugging Face Hub if the model folder were wrong | Low | Fixed in Docker (`Dockerfile`); documented for native runs |
-| S4 | Flask `CORS(app)` allows every origin, so any web page open in the learner's browser can read `GET /api/v1/*` answers for imported (dataset) learners | **High** when official data is loaded | Open (request R1) |
+| S4 | Flask `CORS(app)` allows every origin, so any web page open in the learner's browser can read `GET /api/v1/*` answers for imported (dataset) learners | **High** when official data is loaded | Fixed 2026-12-21: `CORS(app, origins=...)` with the same list as FastAPI (`NEXORA_CORS_ORIGINS`); test `tests/test_phase53_integration_fixes.py` |
 | S5 | Imported / demo learners are readable and writable by any caller that reaches the server | Medium | Mitigated (loopback binding); Open (request R2, opt-in guard) |
 | S6 | Docker published port 5000 on all host interfaces | Medium | Fixed (`docker-compose.yml`: `127.0.0.1:8000:8000`) |
 | S7 | Admin routes trust loopback; a cross-site form POST from the learner's own browser counts as loopback | Medium | Open (request R3) |
-| S8 | No tool to delete an imported dataset at the end (PS4 rule) | Medium | Open (request R4); manual procedure below |
+| S8 | No tool to delete an imported dataset at the end (PS4 rule) | Medium | Fixed 2026-12-21: `python tools/ingest_learning_data.py --purge SOURCE` (`learner_store.purge_source`, then VACUUM; 'app' refused); tested |
 | S9 | No account deletion; `DELETE /learning` leaves `learners.db` records | Low | Open (request R5) |
 | S10 | Logs: error messages and access logs (paths with student ids, client addresses) go to stdout | Low | Accepted, documented |
 | S11 | Session secret | Info | Confirmed |

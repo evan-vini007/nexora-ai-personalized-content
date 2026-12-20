@@ -39,6 +39,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 
 import ingest  # noqa: E402
+import learner_store as store  # noqa: E402
 
 
 def main(argv=None):
@@ -53,7 +54,15 @@ def main(argv=None):
     parser.add_argument("--replace-catalog", action="store_true",
                         help="the content file replaces the store's catalog instead of adding to it")
     parser.add_argument("--rejected", type=int, default=20, help="rejected rows to print (0: none)")
+    parser.add_argument("--purge", metavar="SOURCE",
+                        help="delete an imported dataset (its learners and every row loaded with this "
+                             "source label), then VACUUM; 'app' (NEXORA's own learners) is refused")
     args = parser.parse_args(argv)
+
+    if args.purge:
+        report = {"purged_source": args.purge, "deleted": store.purge_source(args.purge)}
+        print(json.dumps(report, indent=2))
+        return report
 
     files = ingest.find_files(args.dir) if args.dir else {}
     for kind in ("students", "assessments", "engagement", "content", "topics", "topic_mastery"):

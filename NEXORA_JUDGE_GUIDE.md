@@ -258,7 +258,7 @@ No. The question's risk and the answer's reliability are separate
 ### E. Testing and accuracy
 
 **How do you know it works?**
-Automated tests (TESTCOUNT passing, `FINAL_NEXORA_COMPLIANCE_REPORT.md`),
+Automated tests (1545 passing, `FINAL_NEXORA_COMPLIANCE_REPORT.md`),
 browser tests through the real
 interface, and real-model checks. On our labelled set of 54 responses the
 first independent run had precision 1.00, recall 0.875 and no false
@@ -452,7 +452,7 @@ generation. Verify on the CPU: p95 3.10 s over HTTP; in Docker 6.78 s.
 | Real-model API checks | 25 of 26 passed | `evaluation/fastapi_checks.md` |
 | Browser scenarios through FastAPI | 25 of 25 | `docs/final_round.md` |
 | Real-model interface checks through FastAPI | 13 of 13 | `docs/final_round.md` |
-| Automated tests | TESTCOUNT passing (1116 before this phase) | `FINAL_NEXORA_COMPLIANCE_REPORT.md` |
+| Automated tests | 1545 passing (1116 before this phase) | `FINAL_NEXORA_COMPLIANCE_REPORT.md` |
 | Verify latency, GPU, 54 responses | p50 0.47 s, p95 0.98 s | `evaluation/ps2_responses_v2.md` |
 | Verify / recommend latency over HTTP, p95 | GPU 0.74 s / 71 ms; CPU 3.10 s / 65 ms; Docker 6.78 s / 282 ms | `evaluation/bench_api-2026-12-21-*.md` |
 | PS4 NDCG@10, synthetic, NEXORA vs popularity vs random | 0.493 / 0.096 / 0.073 | `evaluation/ps4_recommender_synthetic.md` |

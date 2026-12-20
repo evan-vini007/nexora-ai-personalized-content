@@ -506,6 +506,45 @@ def counts():
                 for table in ("students", "topics", "content", "assessments", "engagement")}
 
 
+# tables that hold one learner's rows (student_id column)
+STUDENT_TABLES = ("assessments", "engagement", "mastery", "recommendation_log", "reference_mastery",
+                  "learning_paths")
+
+
+def purge_source(source):
+    """
+    Deletes an imported dataset (PS4: the export must be deleted at the end
+    of the hackathon): every learner whose profile came from `source`, all
+    their rows, and any other row loaded with that source label; then
+    VACUUM, so the deleted data does not stay in the file. The app's own
+    learners ("app") are refused. Returns {table: rows deleted}.
+    """
+
+    if not source or source == "app":
+        raise ValueError("purge_source needs an imported source label (not 'app').")
+    deleted = {}
+    with connect() as db:
+        learners = [r[0] for r in db.execute("SELECT student_id FROM students WHERE source = ?", (source,))]
+        for table in STUDENT_TABLES:
+            columns = {r[1] for r in db.execute(f"PRAGMA table_info({table})")}
+            if not columns:
+                continue
+            count = 0
+            for i in range(0, len(learners), 500):
+                chunk = learners[i:i + 500]
+                count += db.execute(f"DELETE FROM {table} WHERE student_id IN ({','.join('?' * len(chunk))})",
+                                    chunk).rowcount
+            if "source" in columns:
+                count += db.execute(f"DELETE FROM {table} WHERE source = ?", (source,)).rowcount
+            deleted[table] = count
+        deleted["students"] = db.execute("DELETE FROM students WHERE source = ?", (source,)).rowcount
+    with connect() as db:
+        db.commit()
+        db.isolation_level = None       # VACUUM cannot run inside a transaction
+        db.execute("VACUUM")
+    return deleted
+
+
 def delete_student_data(student_id):
     with connect() as db:
         for table in ("assessments", "engagement", "mastery", "recommendation_log", "reference_mastery"):
