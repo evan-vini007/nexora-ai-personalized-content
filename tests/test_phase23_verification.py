@@ -92,7 +92,7 @@ def test_2_a_contradicted_claim_is_flagged_with_its_evidence():
     assert r["verdict"] == "fabricated" and r["decision"] == "reject"
     assert r["hallucination_probability"] > 0.9
     span = next(s for s in r["flagged_spans"] if s["type"] == "contradicted")
-    assert "mitochondria" in span["text"] and "chloroplasts" in span["evidence"]["text"]
+    assert "mitochondria" in span["text"] and "chloroplasts" in span["evidence"][0]["text"]
     assert span["reason"]
 
 
@@ -133,7 +133,7 @@ def test_6_too_little_evidence_gives_no_confident_verdict():
             "Some deep sea bacteria use chemical energy instead of light energy. "
             "The Calvin cycle was mapped using radioactive carbon tracers.")
     r = verify(text)
-    assert r["verdict"] == "unverifiable"
+    assert r["classification"] == "unverifiable"
     assert r["confidence_score"] < trust.DECIDED_MIN
     assert "Check this response against a trusted source" in r["recommended_action"]
 
@@ -151,7 +151,7 @@ def test_7_claims_with_different_outcomes_are_each_reported():
 @pytest.mark.parametrize("text", ["", "   ", "### \n---\n", "```\n```"])
 def test_8_empty_or_malformed_responses_have_no_score(text):
     r = verify(text)
-    assert r["verdict"] == "unverifiable"
+    assert r["classification"] == "unverifiable"
     assert r["reliability_score"] is None and r["hallucination_probability"] is None
     assert any("not a sign that the response is correct" in l for l in r["limitations"])
 
@@ -163,7 +163,7 @@ def test_8_the_api_rejects_an_empty_response():
 
 def test_9_valid_claims_without_any_evidence_are_unverifiable_not_trustworthy():
     r = verify(f"{TRUE_1} {TRUE_2}", context=None, kb=False)
-    assert r["verdict"] == "unverifiable" and r["decision"] != "accept"
+    assert r["classification"] == "unverifiable" and r["decision"] != "accept"
     assert r["hallucination_probability"] == 0 and r["reliability_score"] is not None
     assert r["limitations"]
 

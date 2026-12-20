@@ -54,7 +54,8 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import official_data  # noqa: E402
 
 DEFAULT = os.path.join(ROOT, "tests", "data", "ps2_responses_v1.json")
-FALSE_TYPES = ("contradicted", "self_contradiction")
+# span types that say "this is false"; an unverified citation is not one
+FALSE_TYPES = ("contradicted", "self_contradiction", "citation_malformed", "citation_contradicted")
 POSITIVE_VERDICTS = ("misleading", "fabricated")
 OFFICIAL_VERDICTS = ("trustworthy", "partially_reliable", "misleading", "fabricated")
 CALIBRATION_NOTE = ("Descriptive only: measured on this dataset, with few items per bin; it does not show "

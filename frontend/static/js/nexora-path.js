@@ -217,7 +217,7 @@ const NexoraPath = (() => {
 
         $("validationBody").innerHTML = `
             <div class="vr-head">
-                <span class="vr-verdict vr-${esc(validation.verdict)}">${esc(VERDICTS[validation.verdict] || validation.verdict)}</span>
+                <span class="vr-verdict vr-${esc(validation.classification || validation.verdict)}">${esc(VERDICTS[validation.classification || validation.verdict] || validation.classification || validation.verdict)}</span>
                 <span class="vr-decision vr-d-${esc(validation.decision)}">${esc(DECISIONS[validation.decision] || validation.decision)}</span>
                 <p class="vr-why">${esc(validation.verdict_reason)}</p>
                 ${validation.recommended_action ? `<p class="vr-action"><strong>Recommended:</strong> ${esc(validation.recommended_action)}</p>` : ""}
@@ -236,7 +236,8 @@ const NexoraPath = (() => {
                     <div class="vr-span-type">${esc(SPAN_TYPES[s.type] || s.type)}</div>
                     <blockquote>${esc(s.text)}</blockquote>
                     <p>${esc(s.reason)}</p>
-                    ${s.evidence ? `<p class="vr-evidence">Evidence (${esc(s.evidence.source || "source")}): “${esc(s.evidence.text)}”</p>` : ""}
+                    ${(() => { const e = Array.isArray(s.evidence) ? s.evidence[0] : s.evidence;
+                        return e ? `<p class="vr-evidence">Evidence (${esc(e.source || "source")}): “${esc(e.text)}”</p>` : ""; })()}
                 </li>`).join("")}</ul>` : `<p class="lx-muted">Nothing was flagged.</p>`}
             ${(validation.limitations || []).length ? `
             <h4 class="lx-sub">Limits of this check</h4>

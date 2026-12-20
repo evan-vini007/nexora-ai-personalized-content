@@ -114,7 +114,7 @@ def test_a_contradicted_claim_is_flagged_with_its_evidence():
 def test_a_claim_without_evidence_is_insufficient_not_false():
     result = run("The Eiffel Tower in Paris was completed in the year 1889 for a world fair.")
     assert set(statuses(result).values()) == {"INSUFFICIENT_EVIDENCE"}
-    assert result["summary"]["contradicted"] == 0 and result["verdict"] == "unverifiable"
+    assert result["summary"]["contradicted"] == 0 and result["classification"] == "unverifiable"
     assert "not mean the claim is false" in content_check.STATUS_MEANINGS["INSUFFICIENT_EVIDENCE"]
 
 

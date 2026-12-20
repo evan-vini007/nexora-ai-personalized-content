@@ -105,7 +105,7 @@ def test_a_contradicted_claim_is_misleading_and_rejected_with_its_span():
     assert r["hallucination_probability"] == 0.95
     span = r["flagged_spans"][0]
     assert span["type"] == "contradicted" and span["severity"] == "high"
-    assert text[span["start"]:span["end"]] == "E is F." and span["evidence"]["text"]
+    assert text[span["start"]:span["end"]] == "E is F." and span["evidence"][0]["text"]
 
 
 def test_mostly_contradicted_is_fabricated():
@@ -118,7 +118,7 @@ def test_mostly_contradicted_is_fabricated():
 def test_unverified_is_not_false():
     r = report_for([claim("c1", "Our lab has 42 computers.", "NOT_VERIFIED"),
                     claim("c2", "It opened in 2015.", "NOT_VERIFIED")])
-    assert r["verdict"] == "unverifiable" and r["decision"] == "review"
+    assert r["classification"] == "unverifiable" and r["decision"] == "review"
     assert r["hallucination_probability"] == 0
     assert {s["type"] for s in r["flagged_spans"]} == {"unverified"}
     assert all(s["severity"] == "low" for s in r["flagged_spans"])
@@ -142,7 +142,7 @@ def test_a_self_contradiction_flags_both_sentences():
 def test_no_verifier_means_unverifiable_never_a_guess():
     r = trust.report([claim("c1", "A.", "NOT_VERIFIED")], {"reliability_score": None}, [],
                      {"available": False, "error": "Verification is turned off."}, "A.")
-    assert r["verdict"] == "unverifiable" and r["hallucination_probability"] is None
+    assert r["classification"] == "unverifiable" and r["hallucination_probability"] is None
     assert r["reliability_score"] is None
 
 
@@ -177,7 +177,7 @@ def test_verify_text_checks_against_the_given_context():
     assert r["verdict"] in ("misleading", "fabricated")
     flagged = [s for s in r["flagged_spans"] if s["type"] == "contradicted"]
     assert flagged and "mitochondria" in flagged[0]["text"]
-    assert flagged[0]["evidence"]["source"] == "Provided source context"
+    assert flagged[0]["evidence"][0]["source"] == "Provided source context"
     assert r["sources_used"] == {"source_context": 1, "knowledge_base": False}
     assert r["timing_ms"]["total"] >= 0
 

@@ -25,3 +25,4 @@ data/demo/
 data/secret.key
 data/backups/
 *.db.bak-*
+.claude/

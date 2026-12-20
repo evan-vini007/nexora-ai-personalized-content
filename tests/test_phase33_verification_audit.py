@@ -231,7 +231,7 @@ def test_labelled_set_is_well_formed():
 def test_malformed_responses_are_unverifiable_without_a_score(text):
     report = trust.verify_text(text, [None, 42], use_knowledge_base=False, nli=FakeNLI())
 
-    assert report["verdict"] == "unverifiable"
+    assert report["classification"] == "unverifiable"
     assert report["hallucination_probability"] is None
     assert report["reliability_score"] is None
 
