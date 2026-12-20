@@ -23,6 +23,11 @@ const NexoraPath = (() => {
         learn_next: "Learn next",
         advance: "Go further"
     };
+    // what the resource is for this learner (recommender._kind)
+    const KINDS = {
+        next_lesson: "Next lesson", practice: "Practice", revision: "Revision",
+        supplementary: "Supplementary", advanced: "Advanced challenge"
+    };
     const STATE_NAMES = {
         gap: "Gap", developing: "Developing", mastered: "Mastered", not_assessed: "Not assessed"
     };
@@ -121,6 +126,7 @@ const NexoraPath = (() => {
                         <strong class="lp-title">${esc(item.title)}</strong>
                     </div>
                     <div class="lp-meta">
+                        ${item.kind ? `<span>${esc(KINDS[item.kind] || item.kind)}</span>` : ""}
                         <span>${esc(item.topic)}</span><span>${esc(item.format)}</span>
                         <span>${esc(item.level)}</span><span>${item.duration_min} min</span>
                         <span title="Ranking score (weighted sum of the factors below)">score ${item.score.toFixed(2)}</span>
