@@ -29,6 +29,8 @@ const NexoraApp = (() => {
         ask: "Content Generator",
         hallucination: "Hallucination Detection",
         reliability: "Reliability Score",
+        "verify-content": "Content Verification",
+        operations: "Operations",
         path: "Learning Path",
         learning: "My Progress",
         history: "History",
@@ -293,6 +295,12 @@ const NexoraApp = (() => {
         }
         else if (view === "about") {
             loadAboutPage();
+        }
+        else if (view === "verify-content") {
+            NexoraVerify.show();
+        }
+        else if (view === "operations") {
+            NexoraOps.show();
         }
 
         // the streak follows the learner's activity (a lesson, quiz or assessment just done)

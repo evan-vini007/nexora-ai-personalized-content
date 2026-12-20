@@ -6,8 +6,14 @@
    One lesson of a course, taught by NEXORA's AI engine:
 
      open  -> POST /api/v1/courses/<c>/lessons/<m>/<l>/open
-              your linked lesson, or a verified cached copy saved as
-              yours, or "generate" with the lesson's question
+              your linked lesson, or a copy of the lesson prepared and
+              verified before the course was published (no waiting), with
+              its slide deck when a picture helps the topic
+     slides -> previous / next through the deck; each slide seen is
+              recorded (POST .../slides) and all must be seen before the
+              lesson can be marked complete
+     personalize -> on request, a version adapted to your interests and
+              style (open with personalize: true, then "generate")
      generate -> POST /generate/stream (the same pipeline as every
               answer: understanding, evidence, generation at your level,
               claims, verification, correction, reliability). The first
@@ -175,7 +181,8 @@ const NexoraLesson = (() => {
             }
             if (opened.status === "ready") {
                 page.opened = opened;
-                if (opened.source === "cache") {
+                page.slide = firstUnseen(opened.slides);
+                if (opened.source === "cache" || opened.source === "prepared") {
                     await refreshProgress();
                 }
                 renderLesson(opened.interaction, opened.source);
@@ -185,6 +192,11 @@ const NexoraLesson = (() => {
             }
         }
         catch (error) {
+            if (error.reason === "preparing") {
+                box.innerHTML = `<div class="ls-preparing" role="status"><p><strong>Being prepared.</strong>
+                    ${esc(error.message)}</p><a class="btn-secondary" href="${courseHref(page.course.id)}">Back to the course</a></div>`;
+                return;
+            }
             box.innerHTML = `<p class="ls-error" role="alert">${esc(error.message)}</p>`;
         }
     }
@@ -401,8 +413,14 @@ const NexoraLesson = (() => {
         box.innerHTML = `
             <div class="ls-lesson-head">
                 <div class="ls-levels" role="group" aria-label="Explanation level">${tabs}</div>
-                ${source === "cache" ? `<span class="lx-muted ls-source">A verified lesson, saved to your history</span>` : ""}
+                ${source === "cache" ? `<span class="lx-muted ls-source">A verified lesson, saved to your history</span>`
+                    : source === "prepared" || (interaction.prepared_lesson && !run)
+                        ? `<span class="lx-muted ls-source">Prepared and verified before this course was published</span>` : ""}
+                ${!run && interaction.prepared_lesson ? `<button type="button" class="btn-small" data-ls="personalize"
+                    title="Write a version of this lesson for your interests and learning style (takes a few minutes)">
+                    Personalize to my interests</button>` : ""}
             </div>
+            ${page.opened && page.opened.slides ? `<section class="ls-slides" aria-label="Visual slides"></section>` : ""}
             ${verdict}
             ${run && run.levelNote ? `<p class="lx-muted ls-note">${esc(run.levelNote)} in the background…</p>` : ""}
             <section class="ls-visual" aria-label="Visual explanation">
@@ -413,18 +431,121 @@ const NexoraLesson = (() => {
                 </div>
                 <div class="ls-visual-body"></div>
             </section>
-            <div class="answer-body ls-body">${renderMarkdown(content)}</div>
+            <div class="answer-body ls-body">${renderMarkdown(content)}${publicationNote(variant.publication)}</div>
             <p class="lx-muted ls-ai">Written for your level by NEXORA's local AI and checked against evidence. Check the
                 flagged statements before relying on them.</p>`;
         enhanceAnswer(box.querySelector(".ls-body"));
         if (variant.diagram && variant.diagram.available) {
             NexoraDiagram.drawInto(box.querySelector(".ls-visual-body"), variant.diagram);
         }
+        if (page.opened && page.opened.slides) {
+            renderSlides();
+        }
         page.shown = interaction;
         page.shownLevel = chosen;
         // the lesson's own quiz: the same quiz card and engine as under any answer
         NexoraLearning.attachQuiz($("lessonQuiz"), interaction, chosen);
         renderFoot();
+    }
+
+    /* ================= SLIDES ================= */
+
+    function firstUnseen(deck) {
+        if (!deck) {
+            return 1;
+        }
+        const seen = new Set(deck.progress.seen);
+        for (let n = 1; n <= deck.count; n++) {
+            if (!seen.has(n)) {
+                return n;
+            }
+        }
+        return 1;
+    }
+
+    function slidesLeft() {
+        const deck = page.opened && page.opened.slides;
+        return deck && !deck.progress.completed ? deck.count - deck.progress.seen.length : 0;
+    }
+
+    const points = (list, ordered) => list && list.length
+        ? `<${ordered ? "ol" : "ul"} class="sl-points">${list.map(p => `<li>${esc(p)}</li>`).join("")}</${ordered ? "ol" : "ul"}>` : "";
+
+    function slideBody(slide) {
+        if (slide.kind === "title") {
+            return `<div class="sl-title-slide"><p class="sl-kicker">${esc(slide.subtitle || "")}</p>
+                <h3 class="sl-big">${esc(slide.title)}</h3><p class="lx-muted">A short visual walk through this lesson.</p></div>`;
+        }
+        if (slide.kind === "diagram") {
+            return `<h3 class="sl-h">${esc(slide.title)}</h3><div class="sl-diagram"></div>
+                ${slide.caption ? `<p class="sl-caption">Why this picture: ${esc(slide.caption)}</p>` : ""}`;
+        }
+        if (slide.kind === "example" && slide.code) {
+            return `<h3 class="sl-h">${esc(slide.title)}</h3>
+                <pre class="sl-code"><code>${esc(slide.code)}</code></pre>${points(slide.points)}`;
+        }
+        if (slide.kind === "comparison" && slide.table) {
+            return `<h3 class="sl-h">${esc(slide.title)}</h3>
+                <div class="sl-table-wrap"><table class="sl-table"><thead><tr>${slide.table.header.map(h => `<th scope="col">${esc(h)}</th>`).join("")}</tr></thead>
+                <tbody>${slide.table.rows.map(r => `<tr>${r.map(c => `<td>${esc(c)}</td>`).join("")}</tr>`).join("")}</tbody></table></div>`;
+        }
+        return `<h3 class="sl-h">${esc(slide.title)}</h3>${points(slide.points, slide.kind === "steps")}`;
+    }
+
+    async function renderSlides(focus) {
+        const box = document.querySelector("#lessonContent .ls-slides");
+        const deck = page.opened && page.opened.slides;
+        if (!box || !deck) {
+            return;
+        }
+        const n = Math.min(Math.max(page.slide || 1, 1), deck.count);
+        const slide = deck.slides[n - 1];
+        const seen = new Set(deck.progress.seen);
+        box.innerHTML = `
+            <div class="sl-head">
+                <h3 class="ls-h4">Visual slides</h3>
+                <span class="sl-count" aria-live="polite">Slide ${n} of ${deck.count}</span>
+            </div>
+            <div class="sl-progress" role="progressbar" aria-valuemin="0" aria-valuemax="${deck.count}"
+                 aria-valuenow="${seen.size}" aria-label="Slides seen"><span style="width:${Math.round(100 * seen.size / deck.count)}%"></span></div>
+            <article class="sl-slide sl-${esc(slide.kind)}" tabindex="-1">${slideBody(slide)}</article>
+            <div class="sl-nav">
+                <button type="button" class="btn-secondary" data-ls="slide-prev" ${n === 1 ? "disabled" : ""}>← Previous</button>
+                <ol class="sl-dots" aria-label="Go to slide">${deck.slides.map(s => `
+                    <li><button type="button" class="sl-dot${s.n === n ? " current" : ""}${seen.has(s.n) ? " seen" : ""}"
+                        data-ls="slide-go" data-n="${s.n}" aria-label="Slide ${s.n}${seen.has(s.n) ? ", seen" : ""}"
+                        ${s.n === n ? 'aria-current="step"' : ""}></button></li>`).join("")}</ol>
+                <button type="button" class="btn-primary" data-ls="slide-next" ${n === deck.count ? "disabled" : ""}>Next →</button>
+            </div>
+            <p class="lx-muted sl-note">${deck.progress.completed ? "✓ All slides seen."
+                : `${deck.count - seen.size} slide${deck.count - seen.size === 1 ? "" : "s"} still to see before this lesson can be completed.`}
+                Every slide is taken from this lesson's verified text.</p>`;
+        if (slide.kind === "diagram") {
+            NexoraDiagram.drawInto(box.querySelector(".sl-diagram"), slide.visual);
+        }
+        if (focus) {
+            box.querySelector(".sl-slide").focus({ preventScroll: true });
+        }
+        if (!seen.has(n)) {
+            try {
+                const result = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/slides`,
+                                         "POST", { slide: n });
+                if (page.opened && page.opened.slides === deck) {
+                    // answers can arrive out of order: the slides seen only grow
+                    const merged = [...new Set([...deck.progress.seen, ...result.progress.seen])].sort((a, b) => a - b);
+                    deck.progress = { ...result.progress, seen: merged,
+                                      completed: result.progress.completed || merged.length >= deck.count };
+                    const count = box.querySelector(".sl-note");
+                    if (count) {
+                        renderSlides(false);
+                    }
+                    renderFoot();
+                }
+            }
+            catch (error) {
+                /* not recorded: the next view tries again */
+            }
+        }
     }
 
     function renderFoot() {
@@ -442,6 +563,8 @@ const NexoraLesson = (() => {
             <div class="ls-foot-side">${prev ? `<a class="btn-secondary" href="${lessonHref(page.course.id, prev.mod.id, prev.les.id)}">← ${esc(prev.les.title)}</a>` : ""}</div>
             <div class="ls-foot-main">
                 ${l.status === "completed" ? `<span class="lb-done">✓ Lesson completed</span>`
+                    : canComplete && slidesLeft() ? `<span class="lx-muted ls-slides-left">Go through the slides
+                        to complete this lesson (${slidesLeft()} left)</span>`
                     : canComplete ? `<button type="button" class="btn-primary" data-ls="complete">Mark lesson complete</button>` : ""}
             </div>
             <div class="ls-foot-side ls-right">
@@ -465,6 +588,32 @@ const NexoraLesson = (() => {
             return;
         }
         const action = button.dataset.ls;
+        if (action === "slide-prev" || action === "slide-next" || action === "slide-go") {
+            const deck = page.opened.slides;
+            page.slide = action === "slide-go" ? Number(button.dataset.n)
+                : Math.min(deck.count, Math.max(1, page.slide + (action === "slide-next" ? 1 : -1)));
+            renderSlides(true);
+            return;
+        }
+        if (action === "personalize") {
+            button.disabled = true;
+            try {
+                const opened = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/open`,
+                                         "POST", { preferences: preferences(), personalize: true });
+                if (opened.status === "ready") {
+                    page.opened = { ...opened, slides: opened.slides || page.opened.slides };
+                    renderLesson(opened.interaction, opened.source);
+                }
+                else {
+                    generate(page.key, opened.question, preferences());
+                }
+            }
+            catch (error) {
+                button.disabled = false;
+                toast(error.message, "error");
+            }
+            return;
+        }
         if (action === "stop") {
             button.disabled = true;
             stop();

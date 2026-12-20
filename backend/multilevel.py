@@ -44,7 +44,7 @@ CONTENT_KEYS = (
 
 PER_LEVEL_KEYS = (
     "generator", "claims", "verification", "consistency", "correction", "checks",
-    "diagram",
+    "diagram", "publication",
 )
 
 
@@ -120,6 +120,7 @@ def compose(order, variants, generated, shared, input_claim, cancelled=False):
         "verification": chosen["verification"],
         "consistency": chosen["consistency"] or [],
         "correction": chosen["correction"],
+        "publication": chosen.get("publication"),
         "checks": chosen["checks"],
         "diagram": chosen.get("diagram"),
         "input_claim_analysis": input_claim,

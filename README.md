@@ -71,6 +71,8 @@ feature:
 | **Reliability Score** | Gauge, verification confidence, verdict breakdown, the factors behind the score and warnings |
 | **Learning Path** (PS4) | Ranked next resources with the reason for each and its ranking factors, the learning path (prerequisites in order) and topic mastery; any learner in the store can be viewed (synthetic demo learners are labelled) |
 | **My Progress** | The learner profile, a knowledge map of everything studied, quiz history, repeated mistakes, improvement over time (see below) |
+| **Content Verification** | Paste text from any source (another AI tool, a website, notes, a textbook): every factual claim checked against the local evidence, classified, explained, with corrections only where the evidence supports one (see *Content verification*) |
+| **Operations** (administrators) | Course preparation (state per course, lessons ready, failures and why, *Prepare*), the local model's scheduler per priority, queues, CPU, RAM, GPU and model loading time (see *Scheduling*) |
 | **History** | Every saved question, newest first, with search, open (on any page), delete and clear-all with confirmation |
 | **About** | What NEXORA is, and *This installation*: the answer model, verifier, knowledge base, code execution and saved history of the running server |
 
@@ -230,6 +232,9 @@ Environment variables, all optional:
 | `NEXORA_VISUAL_DEADLINE` | `90` | seconds a visual may take before the simpler fallback |
 | `NEXORA_MAX_JOBS_PER_LEARNER` / `NEXORA_MAX_JOBS_PER_ADDRESS` | `2` / `4` | answers one learner / one network address may have waiting or being written at once (they are written one at a time); more get "wait". Behind a reverse proxy every request has the proxy's address: raise the second, or `0` for no limit |
 | `NEXORA_HISTORY_PATH`, `NEXORA_LEARNERS_PATH`, `NEXORA_COURSES_PATH` | `data/*.db` | where the databases live |
+| `NEXORA_REQUIRE_PREPARED_COURSES` | `1` | a course opens only when every lesson is prepared and verified; `0` (tests of the earlier flow only) writes unprepared lessons on open |
+| `NEXORA_COURSE_PREP` | `1` | `0`: the server does not resume queued course preparation at start-up (jobs stay queued) |
+| `NEXORA_ADMIN_TOKEN` | none | the Operations page and `/api/v1/admin/*` answer requests from this computer, or with the header `X-Nexora-Admin` set to this token |
 | `NEXORA_DEBUG` | `0` | Flask debug mode (never on a shared network) |
 
 ## Data, backups and privacy
@@ -240,7 +245,7 @@ Everything stays on this computer, in `data/`:
 |---|---|
 | `data/history.db` | answers, quizzes and quiz results (each with its learner) |
 | `data/learners.db` | accounts (scrypt password hashes), sessions (token hashes), enrollments, lesson progress, assessments, mastery, streak days, badges, certificates |
-| `data/courses.db` | rebuilt from `data/courses/*.json` at start-up |
+| `data/courses.db` | the catalogue, synced from `data/courses/*.json` at start-up, and the **prepared lessons** (text of all three levels, verification results, slide decks, lesson quizzes): hours of model time, so back it up |
 | `data/secret.key` | the session signing key |
 
 To back up an installation, stop the app and copy `data/` (the
@@ -497,9 +502,75 @@ add a file: the pages and the API pick it up. Estimated times are
 computed, not authored: lesson minutes, plus 10 min per lesson quiz,
 15 min per module assessment and 45 min for the final assessment.
 
-Lesson bodies are not stored in the files: a lesson is written for the
-learner's level by the AI engine when it is opened, and verified like any
-answer.
+Lesson bodies are not stored in the files: they are **prepared before the
+course is published** (see *Prepared courses*), so a student never waits
+for a lesson to be written.
+
+### Prepared courses
+
+A predefined course is taught from lessons written, verified, illustrated
+and quizzed **before** any student opens it (`backend/course_prep.py`);
+Ask AI stays on demand, since there the student asked for that answer.
+
+For every lesson, one background job: `QUEUED` -> `GENERATING` (the same
+pipeline as every answer, all three levels, default style, no interests)
+-> `VERIFYING` (the publication check: every level written by the local
+model and verified, none found misleading or fabricated after correction,
+at most 2 statements held back, no offline fallback) ->
+`PREPARING_VISUALS` (a slide deck when a picture helps) ->
+`PREPARING_ASSESSMENTS` (the lesson quiz at the course's level, every quiz
+check kept) -> `READY`. `FAILED` after 3 attempts (retried after 60 s, the
+reason kept); `STALE` when the lesson's definition (question, objectives,
+level) changed: never served, prepared again. A course is **published**
+only when every lesson is `READY` for its current definition; until then
+the catalogue says *Preparing: x of y lessons written and verified*, the
+course page shows the curriculum but no Enroll button, and the server
+refuses enrolment (`409`, reason `preparing`).
+
+Opening a prepared lesson copies it into the learner's history and links
+it, at the learner's level: no model call. Its prepared quiz becomes the
+learner's READY quiz when it was made for that level; for another level
+the quiz is prepared for the learner in the background. **Personalize to
+my interests** writes, on request, a version adapted to the learner's
+interests and style (the earlier on-demand flow; another learner's copy
+with the same preferences is reused). Records survive restarts; interrupted
+jobs are queued again when the server starts.
+
+Priority: course preparation is the lowest (P4, see *Scheduling*): a job
+starts only after nothing of higher priority has run for 3 s, its model
+calls wait for learners, and a question asked meanwhile stops it at once;
+the lesson is queued again 20 s later with no attempt counted.
+
+Prepare courses from the Operations page, `POST /api/v1/admin/course-prep/<id>`,
+or `python tools/prepare_courses.py java-programming [--all]` (in its own
+process, into `data/courses.db`; per-lesson timings in
+`evaluation/course_prep-<id>.json`). Run one preparation process at a time:
+duplicate jobs are prevented within a process, and across processes a
+finished job writes only if the record is still its own (compare-and-set),
+so a second process can waste model time but cannot corrupt a lesson.
+
+COURSE_PREP_MEASURED
+
+### Slides
+
+Some lessons are understood better with a picture; those get a short deck
+(`backend/slides.py`), the others are read as text. A deck is built only
+when the lesson yields a structured, grounded picture (hierarchy,
+pipeline, timeline, table split, memory, layers, comparison, cycle,
+journey, flowchart: `visuals.build_visual`; a generic concept map is not
+enough) and at least 4 slides with content. Every slide is cut from the
+verified lesson (its sections, lists, code, tables and summary) or the
+curriculum (title, objectives); the picture's labels are grounded in the
+lesson text. Kinds, used only when the lesson has the material: title,
+objectives, concept, diagram, steps, example (with code), comparison
+table, practical application, quick revision.
+
+The viewer (lesson page) has previous/next, slide *n of N*, a progress
+bar, dots to revisit any slide, and records each slide seen
+(`POST .../lessons/<m>/<l>/slides {"slide": n}`, `slide_progress` in
+`learners.db`). A lesson with a deck can be marked complete only after
+every slide was seen (`409 slides_not_seen`); opening the deck is not
+enough. Lessons without a deck complete as before.
 
 ### Progress
 
@@ -767,8 +838,10 @@ answer is reopened.
 
 Under every answer, **Test your understanding** opens a multiple-choice
 quiz on that answer (`quiz.py`): 5 to 8 questions, 4 options each, one
-correct. Never fewer than five: an answer whose ready levels state fewer
-than five distinct facts has no quiz.
+correct. An answer whose ready levels state fewer than five distinct facts
+has no quiz. When an answer has its five facts but only 3 or 4 questions
+pass every check, they are offered as a short quiz rather than none; fewer
+than 3 is no quiz.
 
 * **Prepared in advance** (`backend/quiz_prep.py`): as soon as an answer
   qualifies, its quiz is written and checked in the background (every
@@ -925,6 +998,94 @@ placed on the stored path by their words, with no model call.
   (two topics), one writing round and one replacement round (measured
   53-68 s with qwen2.5:3b).
 
+## Content verification
+
+**Content Verification** checks text from anywhere (`backend/content_check.py`),
+independently of the course generator, trusting nothing because of its
+source: the text's factual claims (rules), each checked against the local
+knowledge base by the NLI verifier, claims of the text that contradict
+each other, and a status per claim:
+
+| Status | Meaning |
+|---|---|
+| Verified | strong supporting evidence (support probability 0.85 or more) |
+| Supported | supporting evidence, less direct |
+| Misleading | absolute wording (always, never, 100%) the evidence does not back |
+| Contradicted | the evidence states something different |
+| Insufficient evidence | nothing decisive found: **not** a sign that the claim is false |
+
+The overall assessment and reliability score come from the same report as
+`/api/v1/verify` (the score summarises the evidence found; it is not a
+calibrated probability). Corrections are offered only for contradicted
+and misleading sentences, and only from evidence: the local model rewrites
+the sentence using words of the sentence and the evidence, and the rewrite
+is verified again; otherwise the evidence passage itself is shown, with
+its source. No reference is invented. Limits: 20 to 20,000 characters; one
+check at a time with up to 3 waiting (each up to 120 s), more are told to
+try again. Checks are stored per learner (`content_checks` in
+`history.db`, the latest 50), readable only by their owner.
+
+| Endpoint | |
+|---|---|
+| `POST /api/v1/content-checks` with `{"text", "corrections"?}` | check and store; 400 empty/too short, 413 too long, 503 verifier unavailable or busy |
+| `GET /api/v1/content-checks`, `GET`/`DELETE /api/v1/content-checks/<id>` | your checks |
+
+CONTENT_MEASURED
+
+## What NEXORA publishes of its own answers
+
+After verification and the sentence corrections, every generated answer
+passes a publication decision (`backend/publication.py`) before it is
+shown: with no contradicted claim it is *verified* (or *corrected*); a
+claim still contradicted gets its section rewritten by the local model
+with the evidence (at most 2 sections, one attempt each, words only from
+the section and the evidence, every claim of the new section verified
+again, kept only if none is contradicted); what is still contradicted is
+**held back** from the published text and listed under the answer with
+its evidence and the reason, never shown inside the lesson as if it were
+part of it. Claims without decisive evidence are not acted on. Answers
+whose claims could not be verified are shown as unverified, never as
+verified.
+
+## Scheduling
+
+Ollama answers one request at a time on this hardware (one model, a 4 GB
+GPU, `OLLAMA_NUM_PARALLEL` unset): more workers would only queue inside
+Ollama. Every model call waits for its turn in `backend/priority.py`:
+
+| | Work | Waits for |
+|---|---|---|
+| P0 | an answer a learner asked for (Ask AI, a personalized lesson) | nothing |
+| P1 | a learner waiting for a quiz, an assessment, a content check's corrections | nothing |
+| P2 | an answer's later levels | P1 |
+| P3 | quiz preparation | P0, P1 |
+| P4 | course preparation | P0, P1, a quiz being prepared; stopped at once by a new question |
+
+Waits happen between calls, never inside one. Aging: a call that has
+waited 5 min (P2), 15 min (P3) or 30 min (P4) goes anyway, one at a time,
+so background work is never starved. Bounded: per-learner and per-address
+job limits (429), the content-check queue (503), one worker per background
+queue with duplicate jobs refused. Metrics (`GET /api/v1/admin/metrics`,
+the Operations page): calls, calls waiting, wait and call times (median,
+p95), aged, cancelled and failed calls per priority, model loading time,
+queue lengths, running generations, CPU, RAM and GPU (nvidia-smi).
+
+MIXED_MEASURED
+
+## Database changes (migrations)
+
+All are additive and applied automatically on first use (`CREATE TABLE IF
+NOT EXISTS`, `ALTER TABLE ... ADD COLUMN` when missing); no existing table
+or column is changed or dropped, so older databases keep working.
+
+| Database | Table | Holds |
+|---|---|---|
+| `courses.db` | `prepared_lessons` | one row per lesson: question, definition version, state, the prepared result, slides, quiz, checks, attempts, error, timings |
+| `courses.db` | `course_prep` | when a course was requested and published |
+| `history.db` | `quiz_prep` (+ column `avoid`) | quizzes prepared in advance per learner, answer and level |
+| `history.db` | `content_checks` | content verification results per learner |
+| `learners.db` | `slide_progress` | slides seen per learner, lesson and deck version |
+
 ## Known limitations
 
 * Verification is only as broad as the knowledge base. Claims it cannot
@@ -971,4 +1132,19 @@ placed on the stored path by their words, with no model call.
   compose file's own `ollama` service was not: the container used the
   host's Ollama (see docs/deployment.md). The image has no Node, so it does
   not run JavaScript in answers.
+* Preparing a course takes the local model hours (about 5 to 6 minutes per
+  lesson here, measured); only the courses that were prepared open. Course
+  lessons are prepared once, with the default style and no interests; a
+  version for the learner's interests is written on request (minutes).
+* A course lesson whose verifier found contradicted claims is written again
+  (up to 3 attempts); a lesson that still fails stays FAILED and keeps its
+  course unpublished until an administrator prepares it again.
+* Held-back statements are those the NLI verifier found contradicted; it
+  can be wrong (a true sentence contradicted by a passage about something
+  related), so they are listed with their evidence rather than hidden.
+* Content verification is limited by the local knowledge base: much of a
+  text from another subject is reported as insufficient evidence.
+* Preemption, priorities and duplicate-job prevention work within one
+  server process; run course preparation in the server or one tool process
+  at a time.
 * `qwen2.5:3b` is under the Qwen Research License (non-commercial use).

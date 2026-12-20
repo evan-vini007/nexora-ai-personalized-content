@@ -50,7 +50,11 @@ from understanding import STATEMENT_VERB
 
 MIN_QUESTIONS = 5
 MAX_QUESTIONS = 8
-SHORT_MIN = 3        # the weak-points quiz only (create_weak); an answer quiz needs MIN_QUESTIONS
+# Fewest checked questions a quiz is offered with. An answer quiz still needs
+# MIN_QUESTIONS distinct facts to be attempted at all (quiz_size); when only 3
+# or 4 of its questions pass every check, they are offered as a short quiz
+# rather than none (user decision, 2026-12-20). The weak-points quiz uses it too.
+SHORT_MIN = 3
 OPTIONS = 4
 
 # A quiz should be ready in about 90 s. Questions 6-8 are asked for only
@@ -1282,7 +1286,8 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None, save=True,
 
     # no more than the answer's distinct facts allow (the margin is insurance)
     questions = run.accepted[:size]
-    # never fewer than five checked questions
+    # five or more checked questions; 3-4 only as a short quiz (SHORT_MIN), never
+    # fewer, and only for an answer that has the five distinct facts (quiz_size)
     if len(questions) < MIN_QUESTIONS:
         print(f"QUIZ: {len(questions)} questions accepted; dropped: {run.dropped}")
         if connect is not None and time.monotonic() - started < EXPAND_WITHIN_S:
@@ -1290,16 +1295,17 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None, save=True,
             return combined(context, lesson, llm, nli, rng, connect, run.accepted, run)
         if connect is not None:
             raise QuizError(KEEP_LEARNING, "too_few")
-        repeats_dropped = sum(1 for d in run.dropped if "same" in d or "repeats" in d)
-        if repeats_dropped * 2 >= len(run.dropped) and run.dropped:
+        if len(questions) < SHORT_MIN:
+            repeats_dropped = sum(1 for d in run.dropped if "same" in d or "repeats" in d)
+            if repeats_dropped * 2 >= len(run.dropped) and run.dropped:
+                raise QuizError(
+                    f"This answer explains only a few distinct points: most questions written about it "
+                    f"asked the same thing, so a quiz could not be made ({len(questions)} distinct "
+                    f"questions; at least {SHORT_MIN} are needed).", "too_few", run.failed_facts)
             raise QuizError(
-                f"This answer explains only a few distinct points: most questions written about it "
-                f"asked the same thing, so a quiz could not be made ({len(questions)} distinct "
-                f"questions; at least {MIN_QUESTIONS} are needed).", "too_few", run.failed_facts)
-        raise QuizError(
-            f"NEXORA could verify only {len(questions)} of the questions the local model wrote "
-            f"for this answer (a quiz needs at least {MIN_QUESTIONS}). Try again for a new set.", "unverified",
-            run.failed_facts)
+                f"NEXORA could verify only {len(questions)} of the questions the local model wrote "
+                f"for this answer (a quiz needs at least {SHORT_MIN}). Try again for a new set.", "unverified",
+                run.failed_facts)
 
     # in the order of the answer
     order = {target: i for i, target in enumerate(targets)}
@@ -1308,7 +1314,7 @@ def create(interaction, level, llm, nli=None, rng=None, connect=None, save=True,
         question["id"] = f"q{number + 1}"
         question["concept"] = _concept_name(question, topic)
     return _save(context, questions, run, size, {"material_levels": material_levels,
-                                                  "short": False}, save=save)
+                                                  "short": len(questions) < MIN_QUESTIONS}, save=save)
 
 
 WEAK_QUIZZES = 12        # graded quizzes on the topic looked through for missed facts

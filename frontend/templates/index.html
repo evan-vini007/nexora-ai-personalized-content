@@ -212,6 +212,16 @@
             <span class="sb-label">Reliability Score</span>
         </a>
 
+        <a class="sb-item" data-nav="verify-content" href="#/verify-content" title="Content Verification">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+            <span class="sb-label">Content Verification</span>
+        </a>
+
+        <a class="sb-item" data-nav="operations" href="#/operations" title="Operations" id="navOperations" hidden>
+            <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
+            <span class="sb-label">Operations</span>
+        </a>
+
         <a class="sb-item" data-nav="learning" href="#/learning" title="My Progress">
             <svg class="icon" aria-hidden="true"><use href="#i-target"></use></svg>
             <span class="sb-label">My Progress</span>
@@ -1016,6 +1026,59 @@
              PAGE 2: HALLUCINATION DETECTION
              ============================================= -->
 
+        <section id="view-verify-content" class="view" data-view="verify-content" aria-labelledby="vcHeading" hidden>
+            <div class="page-head">
+                <h2 id="vcHeading" class="page-title">
+                    <svg class="icon" aria-hidden="true"><use href="#i-shield"></use></svg>
+                    Content Verification
+                </h2>
+                <p class="page-sub">
+                    Paste text from another AI tool, a website, your notes or a textbook. NEXORA splits it into
+                    factual claims, checks each one against its local knowledge base with a local verification model,
+                    and suggests corrections only where the evidence supports them. Nothing is trusted because of
+                    where it came from, and a claim without evidence is reported as unconfirmed, not as false.
+                </p>
+            </div>
+            <div class="vc-layout">
+                <form id="vcForm" class="card vc-input" novalidate>
+                    <label for="vcText" class="vc-label">Text to verify</label>
+                    <textarea id="vcText" class="vc-text" rows="10" maxlength="20000"
+                              placeholder="Paste the content you want to check (up to 20,000 characters)."
+                              aria-describedby="vcCount vcError"></textarea>
+                    <div class="vc-input-foot">
+                        <span id="vcCount" class="lx-muted">0 / 20,000 characters</span>
+                        <label class="vc-option"><input type="checkbox" id="vcCorrections" checked>
+                            Suggest corrections from evidence (uses the local model, slower)</label>
+                    </div>
+                    <p id="vcError" class="vc-error" role="alert" hidden></p>
+                    <div class="vc-actions">
+                        <button type="button" class="btn-secondary" id="vcPaste">Paste from clipboard</button>
+                        <button type="button" class="btn-secondary" id="vcReset">New verification</button>
+                        <button type="submit" class="btn-primary" id="vcSubmit">Verify content</button>
+                    </div>
+                </form>
+                <section id="vcResult" class="vc-result" aria-live="polite" hidden></section>
+                <section class="card vc-history" aria-labelledby="vcHistoryTitle">
+                    <h3 id="vcHistoryTitle" class="lx-title">Your recent checks</h3>
+                    <ul id="vcHistory" class="vc-history-list"></ul>
+                </section>
+            </div>
+        </section>
+
+        <section id="view-operations" class="view" data-view="operations" aria-labelledby="opsHeading" hidden>
+            <div class="page-head">
+                <h2 id="opsHeading" class="page-title">
+                    <svg class="icon" aria-hidden="true"><use href="#i-gauge"></use></svg>
+                    Operations
+                </h2>
+                <p class="page-sub">
+                    Course preparation and the local model's workload, for whoever runs this NEXORA installation.
+                    Every number is measured by this server.
+                </p>
+            </div>
+            <div id="opsBody" class="ops-body"><p class="lx-muted">Loading…</p></div>
+        </section>
+
         <section id="view-hallucination" class="view" data-view="hallucination" aria-labelledby="hdHeading" hidden>
 
             <div class="page-head">
@@ -1686,6 +1749,9 @@
 <script src="{{ url_for('static', filename='js/nexora-learning.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-path.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-journey.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-course-art.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-verify.js') }}"></script>
+<script src="{{ url_for('static', filename='js/nexora-ops.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-courses.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-account.js') }}"></script>
 <script src="{{ url_for('static', filename='js/nexora-lesson.js') }}"></script>

@@ -15,6 +15,7 @@ import config
 import evidence as evidence_layer
 from claims import claim_signals, extract_claims
 from correction import self_correct
+import publication
 from deterministic import run_checks
 from visuals import build_visual
 from nli import get_nli
@@ -545,15 +546,27 @@ def answer_question(question, preferences, llm="default", progress=None,
         nli=get_nli(),
     )
 
+    # Publication decision: a claim still contradicted after the sentence
+    # corrections is repaired with its section or held back from the
+    # published text, never shown inside NEXORA's own answer (publication.py).
+    result["publication"] = publication.decide(
+        result,
+        subject=understanding.get("subject", ""),
+        question_evidence=evidence,
+        llm=llm if used_model else None,
+        nli=get_nli(),
+    )
+
     log = result["correction"]
-    if not log["attempted"]:
+    held = len(result["publication"]["held_back"])
+    repaired = len(result["publication"]["sections_repaired"])
+    extra = (f"{repaired} section{'s' if repaired != 1 else ''} repaired" if repaired else "") +         (f"{', ' if repaired else ''}{held} statement{'s' if held != 1 else ''} held back" if held else "")
+    if not log["attempted"] and not extra:
         emit("correction", "done", "no corrections needed")
     else:
         actions = [e["action"] for e in log["edits"]]
-        emit("correction", "done", ", ".join(
-            f"{actions.count(a)} {a}" for a in ("rewritten", "removed", "kept")
-            if actions.count(a)
-        ))
+        done = ", ".join(f"{actions.count(a)} {a}" for a in ("rewritten", "removed", "kept") if actions.count(a))
+        emit("correction", "done", ", ".join(part for part in (done, extra) if part))
 
     # Code is compiled and run, maths recomputed, on the final answer.
     emit("checks", "active")

@@ -463,9 +463,27 @@ def test_a_background_quiz_gets_its_replacement_round_however_long_it_paused(mon
     monkeypatch.setattr(quiz, "RESCUE_WITHIN_S", 0)
     saved = answer_with_levels()
     waiting = FactLLM(broken={(0, 1): _three_options})
-    with pytest.raises(quiz.QuizError):
-        quiz.create(saved, "beginner", waiting, rng=random.Random(1), save=False)
-    assert len(waiting.writes) == 1
+    short = quiz.create(saved, "beginner", waiting, rng=random.Random(1), save=False)
+    assert len(waiting.writes) == 1 and len(short["questions"]) == 4 and short["short"]
     background = FactLLM(broken={(0, 1): _three_options})
     made = quiz.create(saved, "beginner", background, rng=random.Random(1), save=False, waiting=False)
     assert len(background.writes) >= 2 and len(made["questions"]) >= quiz.MIN_QUESTIONS
+
+
+
+def test_three_or_four_checked_questions_make_a_short_quiz_never_fewer(monkeypatch):
+    from test_phase18_learning import _three_options
+    monkeypatch.setattr(quiz, "REPLACE_WITHIN_S", 0)          # no replacement round: the first five decide
+    monkeypatch.setattr(quiz, "RESCUE_WITHIN_S", 0)
+    saved = answer_with_levels()                              # five or more distinct facts
+    three = quiz.create(saved, "beginner", FactLLM(broken={(0, 1): _three_options, (0, 2): _three_options}),
+                        rng=random.Random(1), save=False)
+    assert len(three["questions"]) == 3 and three["short"] is True
+    with pytest.raises(quiz.QuizError, match="at least 3"):
+        quiz.create(saved, "beginner", FactLLM(broken={(0, i): _three_options for i in range(1, 4)}),
+                    rng=random.Random(1), save=False)
+
+
+def test_fewer_than_five_facts_still_never_qualify_even_for_a_short_quiz(client, llm):
+    saved = answer_with_levels(intermediate=None)             # 3 distinct facts
+    assert status(client, saved)["prep"]["state"] == "NOT_ELIGIBLE" and llm.writes == []

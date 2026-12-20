@@ -150,7 +150,22 @@ class OllamaBackend(LLMBackend):
     # CHAT
     # --------------------------------------------------------
 
-    def chat(
+    def chat(self, messages, temperature=0.3, max_tokens=800, json_schema=None, on_token=None, deadline_s=None):
+        """_chat, its duration (without the wait for its turn) recorded by priority (metrics)."""
+        started = time.perf_counter()
+        outcome = {"ok": False, "cancelled": False}
+        try:
+            result = self._chat(messages, temperature, max_tokens, json_schema, on_token, deadline_s)
+            outcome["ok"] = True
+            return result
+        except cancellation.GenerationCancelled:
+            outcome["cancelled"] = True
+            raise
+        finally:
+            priority.record_call(max(0.0, time.perf_counter() - started - priority.last_wait()),
+                                 ok=outcome["ok"], cancelled=outcome["cancelled"])
+
+    def _chat(
         self,
         messages,
         temperature=0.3,
@@ -339,6 +354,8 @@ class OllamaBackend(LLMBackend):
         if not self._health or self._health["state"] != "ready":
             self._set_health("ready", "Ready.")
 
+        # model loading time (Ollama reports it; large when the model was not in memory)
+        priority.record_load(data.get("load_duration", 0) / 1e9)
         return LLMResult(
             text=text,
             model=self.model,
@@ -347,7 +364,8 @@ class OllamaBackend(LLMBackend):
             output_tokens=data.get("eval_count", 0),
             metadata={
                 "done_reason": data.get("done_reason"),
-                "eval_duration_ns": data.get("eval_duration", 0)
+                "eval_duration_ns": data.get("eval_duration", 0),
+                "load_duration_ns": data.get("load_duration", 0)
             }
         )
 

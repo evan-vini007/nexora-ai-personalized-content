@@ -13,6 +13,8 @@ real = len(sys.argv) > 2 and sys.argv[2] == "real"
 
 os.environ["NEXORA_HISTORY_PATH"] = history_path
 os.environ["NEXORA_LEARNERS_PATH"] = os.path.join(os.path.dirname(history_path), "learners.db")
+# the test server's own course database (never the app's data/courses.db, which holds prepared courses)
+os.environ.setdefault("NEXORA_COURSES_PATH", os.path.join(os.path.dirname(history_path), "courses.db"))
 if not real:
     os.environ["NEXORA_LLM_BACKEND"] = "rules"
     # NEXORA_TEST_NLI=1: rule-based answers, but the real NLI verifier
@@ -125,6 +127,32 @@ if fake_quiz:
         return real_start(learner, course_id, kind, module_id, lambda: writer, lambda: None)
 
     course_assessments.start = start_assessment
+
+#   NEXORA_TEST_PREPARED     course ids (comma-separated) prepared at start-up
+#                            by a fake writer: three verified levels per lesson
+#                            (fake_quiz.py writes the quizzes), a hierarchy
+#                            picture so lessons get slide decks; the course
+#                            preparation pipeline itself is the real one
+prepared = [c for c in os.environ.get("NEXORA_TEST_PREPARED", "").split(",") if c]
+if prepared:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import course_prep  # noqa: E402
+    import courses as course_catalog  # noqa: E402
+    import visuals  # noqa: E402
+    from fake_quiz import FakeQuizLLM  # noqa: E402
+    from fake_lesson import fake_generate, HIERARCHY  # noqa: E402
+
+    course_prep.INLINE = True
+    course_prep.IDLE_S = 0
+    visuals.build_visual = lambda *a, **k: dict(HIERARCHY)
+    quiz_writer = FakeQuizLLM()
+    course_prep.configure(fake_generate, lambda: quiz_writer, lambda: None, nexora.preemptible)
+    course_catalog.ensure_synced()
+    for course_id in prepared:
+        course_prep.request(course_id)
+        course_prep.run_inline_retries()
+        print("prepared", course_id, course_prep.course_state(course_id), flush=True)
+    course_prep.INLINE = False
 
 if real:
     nexora.warm_up_models()

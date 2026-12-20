@@ -99,6 +99,12 @@ CREATE TABLE IF NOT EXISTS lesson_progress (
     status TEXT NOT NULL, interaction_id TEXT, started_at TEXT NOT NULL, completed_at TEXT,
     PRIMARY KEY (learner_id, course_id, module_id, lesson_id)
 );
+CREATE TABLE IF NOT EXISTS slide_progress (
+    learner_id TEXT NOT NULL, course_id TEXT NOT NULL, module_id TEXT NOT NULL, lesson_id TEXT NOT NULL,
+    deck_version TEXT NOT NULL, total INTEGER NOT NULL, seen TEXT NOT NULL, completed_at TEXT,
+    updated_at TEXT NOT NULL,
+    PRIMARY KEY (learner_id, course_id, module_id, lesson_id, deck_version)
+);
 CREATE TABLE IF NOT EXISTS course_assessment_attempts (
     attempt_id TEXT PRIMARY KEY,
     learner_id TEXT NOT NULL, course_id TEXT NOT NULL, kind TEXT NOT NULL, module_id TEXT,

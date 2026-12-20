@@ -1118,15 +1118,41 @@ function enhanceAnswer(container) {
 }
 
 
-function renderAnswer(markdown) {
+function renderAnswer(markdown, publication) {
 
     const answerBody =
         document.getElementById("answerBody");
 
     answerBody.innerHTML =
-        renderMarkdown(markdown);
+        renderMarkdown(markdown) + publicationNote(publication);
 
     enhanceAnswer(answerBody);
+
+}
+
+
+// What NEXORA did not publish of its own answer (backend/publication.py):
+// statements the evidence contradicted that could not be corrected are
+// held back from the text and listed here with their evidence, never
+// shown inside the answer as if they were part of the lesson.
+function publicationNote(publication) {
+
+    if (!publication || !publication.held_back || !publication.held_back.length) {
+        return "";
+    }
+    const items = publication.held_back.map(item => `
+        <li>
+            <p class="pub-sentence">${escapeHtml(item.sentence)}</p>
+            <p class="pub-reason">${escapeHtml(item.reason || "")}</p>
+            ${item.evidence ? `<blockquote class="pub-evidence">${escapeHtml(item.evidence.text)}
+                ${item.evidence.source ? `<cite>${escapeHtml(item.evidence.source)}</cite>` : ""}</blockquote>` : ""}
+        </li>`).join("");
+    return `
+        <aside class="pub-note" role="note">
+            <p class="pub-title">${escapeHtml(publication.explanation)}</p>
+            <details><summary>Show the ${publication.held_back.length} held-back statement${publication.held_back.length === 1 ? "" : "s"}</summary>
+                <ul class="pub-list">${items}</ul></details>
+        </aside>`;
 
 }
 
@@ -2720,7 +2746,8 @@ function renderResults(data) {
     );
 
     renderAnswer(
-        rawContent
+        rawContent,
+        data.publication
     );
 
     // Visual style: this level's diagram (hidden for other styles).

@@ -107,5 +107,17 @@ VISUAL_DEADLINE_S = float(_env("NEXORA_VISUAL_DEADLINE", "90"))
 COURSES_DIR = _env("NEXORA_COURSES_DIR", os.path.join(ROOT_DIR, "data", "courses"))
 COURSES_PATH = _env("NEXORA_COURSES_PATH", os.path.join(ROOT_DIR, "data", "courses.db"))
 
+# Course lessons are prepared before publication (backend/course_prep.py):
+# a course opens only when every lesson is prepared and verified. "0" (tests
+# of the earlier on-demand flow only) lets unprepared lessons be generated
+# on open. NEXORA_COURSE_PREP=0 stops the background preparation worker
+# from resuming at start-up (jobs stay queued).
+REQUIRE_PREPARED_COURSES = _env("NEXORA_REQUIRE_PREPARED_COURSES", "1") != "0"
+COURSE_PREP_ENABLED = _env("NEXORA_COURSE_PREP", "1") != "0"
+
+# Administrator pages and endpoints (course preparation, scheduler metrics):
+# requests from this machine, or with header X-Nexora-Admin set to this token.
+ADMIN_TOKEN = _env("NEXORA_ADMIN_TOKEN", "")
+
 # The student id of the person using this NEXORA installation.
 LOCAL_STUDENT_ID = _env("NEXORA_STUDENT_ID", "local-learner")

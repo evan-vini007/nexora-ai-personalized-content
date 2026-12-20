@@ -34,6 +34,7 @@
 #
 # Specified in docs/openapi.yaml. All processing is local.
 
+import json
 import time
 
 from flask import Blueprint, jsonify, request
@@ -41,7 +42,9 @@ from flask import Blueprint, jsonify, request
 import achievements
 import certificates
 import config
+import content_check
 import course_assessments
+import course_prep
 import courses
 import identity
 import evidence
@@ -293,7 +296,17 @@ def course_list():
     if level and level not in courses.LEVELS:
         return error(f"level must be one of {', '.join(courses.LEVELS)}.")
     found = courses.list_courses(query, request.args.get("category", "")[:80], level)
+    for course in found:
+        course["preparation"] = _preparation(course["id"])
     return jsonify({"courses": found, "total": len(found), **courses.facets()})
+
+
+def _preparation(course_id):
+    """What the catalogue shows: published, or preparing with how many lessons are ready."""
+    state = course_prep.course_state(course_id)
+    if not config.REQUIRE_PREPARED_COURSES:
+        state = {**state, "published": True}
+    return {k: state[k] for k in ("state", "published", "lessons_ready", "lessons_total")}
 
 
 @api.route("/courses/<course_id>", methods=["GET"])
@@ -302,6 +315,13 @@ def course_get(course_id):
     course = courses.get_course(course_id)
     if course is None:
         return error("There is no such course.", 404)
+    course["preparation"] = _preparation(course_id)
+    states = course_prep.lesson_states(course_id)
+    for module in course["modules_detail"]:
+        for lesson in module["lessons"]:
+            row = states.get((module["id"], lesson["id"])) or {}
+            lesson["prepared"] = row.get("state") == course_prep.READY
+            lesson["has_slides"] = bool(row.get("state") == course_prep.READY and row.get("slides"))
     return jsonify(course)
 
 
@@ -345,7 +365,18 @@ def lesson_open(course_id, module_id, lesson_id):
     preferences = {"level": preferences.get("level"), "style": preferences.get("style"),
                    "interests": [str(i)[:60] for i in (preferences.get("interests") or [])][:6]}
     return jsonify(progress.open_lesson(progress.learner_id(), course_id, module_id, lesson_id, preferences,
-                                        save_interaction))
+                                        save_interaction, personalize=body().get("personalize") is True))
+
+
+@api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/slides", methods=["POST"])
+def lesson_slide_seen(course_id, module_id, lesson_id):
+    """{"slide": n}: the learner viewed slide n of the lesson's deck; returns the progress through it."""
+    courses.ensure_synced()
+    number = body().get("slide")
+    if isinstance(number, bool) or not isinstance(number, int):
+        return error("slide must be a slide number.")
+    return jsonify({"progress": progress.see_slide(progress.learner_id(), course_id, module_id, lesson_id,
+                                                   number)})
 
 
 @api.route("/courses/<course_id>/lessons/<module_id>/<lesson_id>/complete", methods=["POST"])
@@ -580,3 +611,125 @@ def my_profile():
 
 def local_student_id():
     return identity.current()
+
+
+# ------------------------------------------------------------
+# ADMINISTRATION: COURSE PREPARATION AND THE SCHEDULER
+# ------------------------------------------------------------
+# For whoever runs this NEXORA installation: requests from this machine,
+# or with the header X-Nexora-Admin set to config.ADMIN_TOKEN.
+
+def is_admin():
+    token = request.headers.get("X-Nexora-Admin", "")
+    if config.ADMIN_TOKEN and token:
+        import hmac
+        return hmac.compare_digest(token, config.ADMIN_TOKEN)
+    return (request.remote_addr or "") in ("127.0.0.1", "::1", "localhost")
+
+
+def _admin_only():
+    if not is_admin():
+        return error("Administrators only.", 403)
+    return None
+
+
+@api.route("/admin/status", methods=["GET"])
+def admin_status():
+    refused = _admin_only()
+    if refused:
+        return refused
+    return jsonify({"admin": True})
+
+
+@api.route("/admin/course-prep", methods=["GET"])
+def admin_course_prep():
+    refused = _admin_only()
+    if refused:
+        return refused
+    courses.ensure_synced()
+    return jsonify(course_prep.overview())
+
+
+@api.route("/admin/course-prep/<course_id>", methods=["GET"])
+def admin_course_prep_lessons(course_id):
+    refused = _admin_only()
+    if refused:
+        return refused
+    courses.ensure_synced()
+    course = courses.get_course(course_id)
+    if course is None:
+        return error("There is no such course.", 404)
+    states = course_prep.lesson_states(course_id)
+    lessons = []
+    for module_id, lesson, position in course_prep.lessons_of(course):
+        row = states.get((module_id, lesson["id"])) or {}
+        lessons.append({"module_id": module_id, "lesson_id": lesson["id"], "title": lesson["title"],
+                        "state": row.get("state"), "attempts": row.get("attempts", 0), "error": row.get("error"),
+                        "seconds": row.get("seconds"), "has_slides": bool(row.get("slides")),
+                        "has_quiz": bool(row.get("quiz")), "quiz_error": row.get("quiz_error"),
+                        "checks": json.loads(row["checks"]) if row.get("checks") else None,
+                        "updated_at": row.get("updated_at")})
+    return jsonify({"course": {"id": course_id, "title": course["title"]}, **course_prep.course_state(course_id),
+                    "lessons": lessons})
+
+
+@api.route("/admin/course-prep/<course_id>", methods=["POST"])
+def admin_course_prep_request(course_id):
+    """Queues the course's lessons that are not prepared for their current definition."""
+    refused = _admin_only()
+    if refused:
+        return refused
+    courses.ensure_synced()
+    try:
+        queued = course_prep.request(course_id)
+    except KeyError:
+        return error("There is no such course.", 404)
+    return jsonify({"queued": queued, **course_prep.course_state(course_id)}), 202
+
+
+@api.route("/admin/metrics", methods=["GET"])
+def admin_metrics():
+    refused = _admin_only()
+    if refused:
+        return refused
+    import system_metrics
+    return jsonify(system_metrics.snapshot())
+
+
+# ------------------------------------------------------------
+# CONTENT VERIFICATION: TEXT FROM ANY SOURCE (content_check.py)
+# ------------------------------------------------------------
+
+@api.errorhandler(content_check.CheckError)
+def content_check_refused(exc):
+    return jsonify({"error": str(exc), "reason": exc.reason}), exc.status
+
+
+@api.route("/content-checks", methods=["POST"])
+def content_check_run():
+    """{"text": "...", "subject"?: "...", "corrections"?: true}: checks the text and stores the result for you."""
+    data = body()
+    result = content_check.check(data.get("text"), subject=str(data.get("subject") or "")[:120],
+                                 llm=get_backend() if data.get("corrections", True) is not False else None,
+                                 nli=get_nli(), corrections=data.get("corrections", True) is not False)
+    return jsonify(result), 201
+
+
+@api.route("/content-checks", methods=["GET"])
+def content_check_list():
+    return jsonify({"checks": content_check.history()})
+
+
+@api.route("/content-checks/<check_id>", methods=["GET"])
+def content_check_get(check_id):
+    found = content_check.get(check_id)
+    if found is None:
+        return error("There is no such check.", 404)
+    return jsonify(found)
+
+
+@api.route("/content-checks/<check_id>", methods=["DELETE"])
+def content_check_delete(check_id):
+    if not content_check.delete(check_id):
+        return error("There is no such check.", 404)
+    return jsonify({"deleted": check_id})

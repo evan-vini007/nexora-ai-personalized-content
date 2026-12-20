@@ -23,6 +23,8 @@ os.environ.update({
     "NEXORA_LEARNERS_PATH": os.path.join(FOLDER, "learners.db"),
     "NEXORA_COURSES_PATH": os.path.join(FOLDER, "courses.db"),
     "NEXORA_LLM_BACKEND": "rules", "NEXORA_NLI_ENABLED": "0",
+    # the lesson flow underneath course preparation (prepared_scenarios.py tests the rule)
+    "NEXORA_REQUIRE_PREPARED_COURSES": "0",
 })
 sys.path.insert(0, os.path.join(ROOT, "backend"))
 sys.path.insert(0, HERE)

@@ -5,6 +5,7 @@ import os
 import queue
 import sys
 import threading
+from contextlib import contextmanager
 import time
 
 
@@ -36,6 +37,7 @@ from werkzeug.utils import secure_filename
 import cancellation
 import priority
 import quiz_prep
+import course_prep
 import config
 import evidence
 import history
@@ -155,6 +157,9 @@ def warm_up_models():
     threading.Thread(target=run, name="model-warm-up", daemon=True).start()
     # quiz preparations a restart interrupted are queued again (quiz_prep.py)
     quiz_prep.resume()
+    # courses being prepared go on where they stopped (course_prep.py)
+    if config.COURSE_PREP_ENABLED:
+        course_prep.resume()
 
 
 # ============================================================
@@ -351,6 +356,29 @@ quiz_priority = priority.foreground
 
 # quizzes prepared in the background: written and checked with these backends
 quiz_prep.configure(lambda: get_backend(), lambda: get_nli(), history.get)
+
+
+@contextmanager
+def preemptible(token):
+    """
+    A course preparation job (course_prep.py, priority P4) writing a lesson:
+    a question asked meanwhile stops it at once (_preempt_background), as it
+    stops an answer's background levels; the job is queued again.
+    """
+    with _background_lock:
+        _background["token"] = token
+    try:
+        yield
+    finally:
+        with _background_lock:
+            if _background["token"] is token:
+                _background["token"] = None
+
+
+# courses prepared before publication: the same pipeline as every answer,
+# outside the P0 count (a learner is not waiting for it)
+course_prep.configure(lambda question, preferences: _process_generation(question, preferences),
+                      lambda: get_backend(), lambda: get_nli(), preemptible)
 
 
 def prepare_quiz(body):

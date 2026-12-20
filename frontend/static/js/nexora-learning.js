@@ -559,7 +559,8 @@ const NexoraLearning = (() => {
             body.innerHTML = `
                 <p class="quiz-lead">
                     5 to 8 multiple-choice questions on different points of this ${esc(levelText)} answer
-                    (more only when the answer covers more). Your result updates your learning profile
+                    (more only when the answer covers more; a short quiz of 3 or 4 when only those passed every
+                    check). Your result updates your learning profile
                     and knowledge map, and decides what NEXORA recommends next.
                 </p>
                 ${last ? `

@@ -207,6 +207,27 @@ def claim(interaction, level):
     return made
 
 
+def seed(interaction, level, made):
+    """
+    A quiz prepared with a course lesson (course_prep.py) becomes the READY
+    quiz of the learner's copy of that lesson: the same material, so the
+    same content version; a fresh id, the learner's answer. Nothing is done
+    when the copy already has a record or the material differs.
+    """
+
+    owner = identity.current()
+    interaction_id = interaction["interaction_id"]
+    digest, material = content_hash(interaction, level)
+    if _row(owner, interaction_id, level) is not None or facts_in(material) < engine.MIN_QUESTIONS:
+        return False
+    if engine.lesson_of(interaction, level) and not made.get("questions"):
+        return False
+    copy = {**made, "id": uuid.uuid4().hex, "interaction_id": interaction_id, "created_at": learning.now()}
+    _write(owner, interaction_id, level, state=READY, content_hash=digest, facts=facts_in(material),
+           quiz=json.dumps(copy, ensure_ascii=False), attempts=0, error=None)
+    return True
+
+
 def resume():
     """Queues the jobs a restart interrupted (QUEUED and PREPARING records)."""
     try:

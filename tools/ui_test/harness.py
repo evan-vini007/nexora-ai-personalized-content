@@ -9,6 +9,10 @@ import urllib.request
 sys.path.insert(0, os.path.dirname(__file__))
 from cdp import Browser  # noqa: E402
 
+# scenarios that call the backend in their own process use the on-demand
+# lesson flow too (see start_server)
+os.environ.setdefault("NEXORA_REQUIRE_PREPARED_COURSES", "0")
+
 HERE = os.path.dirname(__file__)
 SHOTS = os.path.join(HERE, "shots")
 os.makedirs(SHOTS, exist_ok=True)
@@ -20,7 +24,10 @@ def start_server(history_db, real=False, env=None):
     log = open(os.path.join(HERE, "server.log"), "w")
     process = subprocess.Popen([PY, os.path.join(HERE, "server.py"), history_db] + (["real"] if real else []),
                                stdout=log, stderr=subprocess.STDOUT,
-                               env={"NEXORA_TEST_SINGLE_LEARNER": "1", **os.environ, **(env or {})})
+                               # scenarios written before course preparation run the on-demand lesson flow
+                               # underneath it; prepared_scenarios.py turns the real rule on
+                               env={"NEXORA_TEST_SINGLE_LEARNER": "1", "NEXORA_REQUIRE_PREPARED_COURSES": "0",
+                                    **os.environ, **(env or {})})
     for _ in range(300):
         try:
             urllib.request.urlopen(BASE + "health", timeout=2)

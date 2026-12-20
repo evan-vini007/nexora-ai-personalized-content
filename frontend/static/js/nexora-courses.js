@@ -25,7 +25,7 @@ const NexoraCourses = (() => {
     const LEVEL_NAMES = { beginner: "Beginner", intermediate: "Intermediate", advanced: "Advanced" };
     const ACTIVITY_NAMES = { lesson: "AI lesson", visual: "Visual explanation", quiz: "Lesson quiz" };
 
-    const state = { facets: null, catalogTimer: null, course: null, progress: null, refs: null };
+    const state = { facets: null, catalogTimer: null, course: null, progress: null, refs: null, mine: null };
 
     const LESSON_STATES = { completed: "Completed", in_progress: "In progress", available: "Available", locked: "Locked" };
     const MODULE_STATES = { completed: "completed", in_progress: "in progress", available: "open", locked: "locked" };
@@ -79,29 +79,78 @@ const NexoraCourses = (() => {
 
     /* ================= CARDS ================= */
 
+    // One catalogue card: artwork, icon, level, length, contents, the
+    // learner's progress (enrolled courses) and what they can do now. A
+    // course still being prepared says so and cannot be started yet.
     function card(course) {
         const matches = course.matches && course.matches.length
             ? `<p class="crs-matches"><span>Matching lessons:</span> ${course.matches.map(m => esc(m.title)).join(" · ")}</p>`
             : "";
+        const prep = course.preparation || { published: true };
+        const mine = state.mine && state.mine[course.id];
+        const percent = mine ? mine.progress.percent : 0;
+        let action, status = "";
+        if (!prep.published) {
+            const total = prep.lessons_total || course.lessons;
+            status = `<p class="crs-prep" role="status">
+                    <span class="crs-prep-dot" aria-hidden="true"></span>
+                    Preparing: ${prep.lessons_ready || 0} of ${total} lessons written and verified</p>`;
+            action = `<span class="crs-action crs-action-off" aria-disabled="true">Available when ready</span>`;
+        }
+        else if (mine && mine.completed) {
+            action = `<span class="crs-action">Review course</span>`;
+        }
+        else if (mine) {
+            action = `<span class="crs-action">Continue learning</span>`;
+        }
+        else {
+            action = `<span class="crs-action">Start learning</span>`;
+        }
+        const progress = mine ? `
+                    <div class="crs-card-progress">
+                        <div class="crs-bar" role="progressbar" aria-valuenow="${percent}" aria-valuemin="0"
+                             aria-valuemax="100" aria-label="Course progress"><span style="width:${percent}%"></span></div>
+                        <span class="crs-progress-pct">${percent}% complete</span>
+                    </div>` : "";
         return `
-            <li class="crs-card">
-                <a class="crs-card-link" href="${courseHref(course.id)}" aria-label="${esc(course.title)}">
-                    <div class="crs-card-top">
-                        <span class="crs-category">${esc(course.category)}</span>
-                        <span class="crs-level crs-level-${esc(course.level)}">${esc(LEVEL_NAMES[course.level] || course.level)}</span>
+            <li class="crs-card${prep.published ? "" : " crs-card-preparing"}">
+                <a class="crs-card-link" href="${courseHref(course.id)}" aria-label="${esc(course.title)}${prep.published ? "" : " (being prepared)"}">
+                    <div class="crs-card-art">${typeof NexoraCourseArt !== "undefined" ? NexoraCourseArt.thumb(course) : ""}</div>
+                    <div class="crs-card-body">
+                        <div class="crs-card-top">
+                            <span class="crs-category">${esc(course.category)}</span>
+                            <span class="crs-level crs-level-${esc(course.level)}">${esc(LEVEL_NAMES[course.level] || course.level)}</span>
+                        </div>
+                        <h3 class="crs-card-title">
+                            ${typeof NexoraCourseArt !== "undefined" ? NexoraCourseArt.icon(course) : ""}
+                            <span>${esc(course.title)}</span></h3>
+                        <p class="crs-card-summary">${esc(course.summary)}</p>
+                        ${matches}
+                        <div class="crs-card-meta">
+                            <span>${course.modules} modules</span>
+                            <span>${course.lessons} lessons</span>
+                            <span title="Estimated: ${esc(course.estimate_basis)}">≈ ${hours(course.estimated_hours)}</span>
+                        </div>
+                        ${course.prerequisites.courses.length
+                            ? `<p class="crs-card-prereq">Recommended first: ${course.prerequisites.courses.map(id => esc(titleOf(id))).join(", ")}</p>` : ""}
+                        ${progress}
+                        ${status}
+                        <div class="crs-card-foot">${action}</div>
                     </div>
-                    <h3 class="crs-card-title">${esc(course.title)}</h3>
-                    <p class="crs-card-summary">${esc(course.summary)}</p>
-                    ${matches}
-                    <div class="crs-card-meta">
-                        <span>${course.modules} modules</span>
-                        <span>${course.lessons} lessons</span>
-                        <span title="Estimated: ${esc(course.estimate_basis)}">≈ ${hours(course.estimated_hours)}</span>
-                    </div>
-                    ${course.prerequisites.courses.length
-                        ? `<p class="crs-card-prereq">Recommended first: ${course.prerequisites.courses.map(id => esc(titleOf(id))).join(", ")}</p>` : ""}
                 </a>
             </li>`;
+    }
+
+    // The learner's enrolled courses by id (progress on the cards); empty when unknown.
+    async function loadMine() {
+        try {
+            const list = await myCourses();
+            state.mine = Object.fromEntries(list.map(m => [m.course_id, m]));
+        }
+        catch (error) {
+            state.mine = {};
+        }
+        return state.mine;
     }
 
     function titleOf(id) {
@@ -124,6 +173,7 @@ const NexoraCourses = (() => {
         const cats = $("homeCategories");
         const cont = $("homeContinue");
         loadRecommendations("homeRecs", "homeRecsList", 3);
+        state.facets = null;                 // preparation states change while courses are prepared
         myCourses().then(mine => {
             const active = mine.filter(m => !m.completed).slice(0, 3);
             cont.hidden = !active.length;
@@ -132,7 +182,7 @@ const NexoraCourses = (() => {
             cont.hidden = true;
         });
         try {
-            const all = await facets();
+            const [all] = await Promise.all([facets(), loadMine()]);
             cats.innerHTML = all.categories.map(c => `
                 <a class="crs-chip" href="${catalogHref({ category: c.name })}">${esc(c.name)}
                     <span class="crs-chip-count">${c.courses}</span></a>`).join("");
@@ -156,7 +206,7 @@ const NexoraCourses = (() => {
         $("catalogSearch").value = q;
         const box = $("catalogResults");
         try {
-            const all = await facets();
+            const [all] = await Promise.all([facets(), loadMine()]);
             $("catalogCategories").innerHTML = [`<a class="crs-chip${category ? "" : " active"}" href="${catalogHref({ q, level })}"
                     ${category ? "" : 'aria-current="true"'}>All</a>`]
                 .concat(all.categories.map(c => `
@@ -445,6 +495,19 @@ const NexoraCourses = (() => {
     function progressPanel(c, p) {
         if (!p) {
             return "";
+        }
+        const prep = c.preparation || { published: true };
+        if (!p.enrolled && !prep.published) {
+            const total = prep.lessons_total || c.lessons;
+            const percent = total ? Math.round(100 * (prep.lessons_ready || 0) / total) : 0;
+            return `
+                <div class="crs-progress crs-progress-new crs-progress-preparing" role="status">
+                    <p class="crs-progress-title">Being prepared</p>
+                    <p class="crs-muted">Every lesson of this course is written, verified and illustrated before it
+                        opens, so you never wait for one. ${prep.lessons_ready || 0} of ${total} lessons are ready.</p>
+                    <div class="crs-bar" aria-hidden="true"><span style="width:${percent}%"></span></div>
+                    <p class="crs-muted">You can read the curriculum now; enrolment opens when the course is ready.</p>
+                </div>`;
         }
         if (!p.enrolled) {
             return `

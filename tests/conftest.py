@@ -46,6 +46,7 @@ import pytest  # noqa: E402
 
 def pytest_configure(config):
     config.addinivalue_line("markers", "real_identity: requests get real guest/account identities")
+    config.addinivalue_line("markers", "prepared_courses: courses open only once prepared (the real rule)")
 
 
 @pytest.fixture(autouse=True)
@@ -80,3 +81,23 @@ def claim_quiz(client, interaction_id, level, new=False):
     quiz when the answer qualifies), then opens the prepared quiz."""
     client.get(f"/learning/quiz/status?interaction_id={interaction_id}&level={level}")
     return client.post("/learning/quiz", json={"interaction_id": interaction_id, "level": level, "new": new})
+
+
+# ------------------------------------------------------------
+# COURSES PREPARED BEFORE PUBLICATION
+# ------------------------------------------------------------
+# Tests written before course preparation (phases 24-40) exercise the
+# lesson flow underneath it: enrolling, generating a lesson on request
+# ("Personalize"), linking and completing it. They run with the publication
+# rule off; tests marked prepared_courses get the real rule
+# (tests/test_phase43_course_prep.py). Preparation jobs run on the calling
+# thread in tests.
+
+@pytest.fixture(autouse=True)
+def _course_preparation(request, monkeypatch):
+    import config as nexora_config
+    import course_prep
+    monkeypatch.setattr(course_prep, "INLINE", True)
+    if not request.node.get_closest_marker("prepared_courses"):
+        monkeypatch.setattr(nexora_config, "REQUIRE_PREPARED_COURSES", False)
+    yield

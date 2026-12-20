@@ -2521,3 +2521,133 @@ body.diagram-focus-open {
 /* ---- links without their own colour follow the palette, never the browser's blue or visited purple.
    :where() keeps this at zero specificity, so every class that colours a link (buttons included) wins ---- */
 :where(a), :where(a:visited) { color: var(--green-text); }
+
+/* =========================================================
+   CONTENT VERIFICATION (nexora-verify.js)
+   ========================================================= */
+.vc-layout { display: grid; gap: 16px; }
+.vc-input { display: grid; gap: 10px; }
+.vc-label { font-weight: 700; color: var(--ink); }
+.vc-text {
+    width: 100%;
+    min-height: 200px;
+    padding: 12px 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: 12px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    line-height: 1.55;
+    resize: vertical;
+}
+.vc-text:focus-visible { outline: none; box-shadow: var(--focus-ring); border-color: var(--green); }
+.vc-input-foot { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 16px; font-size: 13px; }
+.vc-option { display: inline-flex; align-items: center; gap: 8px; color: var(--ink-soft); }
+.vc-error { color: #b42318; font-size: 14px; font-weight: 600; }
+.vc-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 10px; }
+.vc-loading { display: flex; align-items: center; gap: 12px; }
+.vc-failed p { margin-bottom: 10px; }
+.vc-result { display: grid; gap: 16px; }
+.vc-overview { display: grid; gap: 14px; border-left: 6px solid var(--border-strong); }
+.vc-v-trustworthy.vc-overview { border-left-color: #1f8a4c; }
+.vc-v-partially_reliable.vc-overview { border-left-color: #c98a12; }
+.vc-v-misleading.vc-overview, .vc-v-fabricated.vc-overview { border-left-color: #c0392b; }
+.vc-verdict-label { font-size: 12px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--muted); }
+.vc-verdict-title { display: block; font-size: 24px; margin: 2px 0 6px; color: var(--ink); }
+.vc-action { margin-top: 6px; font-weight: 600; color: var(--ink-soft); }
+.vc-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; margin: 0; }
+.vc-stats div { padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.vc-stats dt { font-size: 12px; font-weight: 700; color: var(--muted); }
+.vc-stats dd { margin: 2px 0 0; font-size: 22px; font-weight: 700; color: var(--ink); }
+.vc-st-ok dd { color: #1f7a45; } .vc-st-bad dd { color: #b42318; } .vc-st-warn dd { color: #a5600a; }
+.vc-bar { display: flex; height: 10px; border-radius: 999px; overflow: hidden; background: var(--bg); }
+.vc-seg { display: block; height: 100%; }
+.vc-score-note { font-size: 12px; }
+.vc-claims { display: grid; gap: 12px; margin: 12px 0 0; padding: 0; list-style: none; }
+.vc-claim { padding: 12px 14px; border: 1px solid var(--border); border-radius: 12px; background: var(--white); }
+.vc-claim-head { display: flex; align-items: flex-start; gap: 10px; }
+.vc-claim-text { margin: 0; font-weight: 600; color: var(--ink); line-height: 1.5; }
+.vc-why { margin-top: 6px; font-size: 14px; color: var(--ink-soft); }
+.vc-reason { margin-top: 4px; font-size: 13px; }
+.vc-badge {
+    flex: 0 0 auto;
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+    background: var(--bg);
+    color: var(--ink-soft);
+}
+.vc-b-verified { background: #d6f2e1; color: #145c34; }
+.vc-b-supported { background: #e5f6ea; color: #1f6b3d; }
+.vc-b-misleading { background: #fdecc8; color: #7a4508; }
+.vc-b-contradicted { background: #fbd9d5; color: #8f1c12; }
+.vc-b-insufficient_evidence { background: #e8ebf0; color: #3b4656; }
+.vc-seg.vc-b-verified { background: #1f8a4c; } .vc-seg.vc-b-supported { background: #5fbf85; }
+.vc-seg.vc-b-misleading { background: #e0a030; } .vc-seg.vc-b-contradicted { background: #c0392b; }
+.vc-seg.vc-b-insufficient_evidence { background: #a6b0bf; }
+.vc-fix { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--green-tint); }
+.vc-fix-label { display: block; font-size: 12px; font-weight: 700; color: var(--green-text); margin-bottom: 4px; }
+.vc-evidence { margin-top: 8px; font-size: 14px; }
+.vc-evidence summary { cursor: pointer; font-weight: 600; color: var(--ink-soft); }
+.vc-evidence blockquote { margin: 8px 0; padding: 8px 12px; border-left: 3px solid var(--border-strong); color: var(--ink-soft); }
+.vc-noev { margin-top: 6px; font-size: 13px; }
+.vc-meanings summary { cursor: pointer; font-weight: 700; }
+.vc-meanings dl { display: grid; gap: 8px; margin: 12px 0; }
+.vc-meanings dd { margin: 4px 0 0; font-size: 14px; color: var(--ink-soft); }
+.vc-limits { margin: 8px 0 0; padding-left: 20px; font-size: 13px; color: var(--muted); display: grid; gap: 4px; }
+.vc-history-list { display: grid; gap: 6px; margin: 10px 0 0; padding: 0; list-style: none; }
+.vc-history-item {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+    padding: 8px 10px;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    background: var(--white);
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    text-align: left;
+    cursor: pointer;
+}
+.vc-history-item:hover { border-color: var(--green); }
+.vc-history-text { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+@media (max-width: 600px) {
+    .vc-history-item { grid-template-columns: 1fr; }
+    .vc-actions .btn-primary, .vc-actions .btn-secondary { flex: 1 1 100%; }
+    .vc-claim-head { flex-direction: column; }
+}
+
+/* =========================================================
+   OPERATIONS (nexora-ops.js)
+   ========================================================= */
+.ops-body { display: grid; gap: 16px; }
+.ops-section { display: grid; gap: 10px; }
+.ops-table-wrap { overflow-x: auto; }
+.ops-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+.ops-table th, .ops-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; white-space: nowrap; }
+.ops-table th { font-size: 12px; color: var(--muted); }
+.ops-state { padding: 2px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; background: var(--bg); }
+.ops-ready { background: #d6f2e1; color: #145c34; }
+.ops-preparing { background: #fdecc8; color: #7a4508; }
+.ops-failed, .ops-stale { background: #fbd9d5; color: #8f1c12; }
+.ops-failed-list { list-style: disc; padding-left: 20px; font-size: 13px; display: grid; gap: 4px; }
+.ops-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; margin: 0; }
+.ops-facts div { padding: 10px 12px; border-radius: 12px; background: var(--bg); }
+.ops-facts dt { font-size: 12px; font-weight: 700; color: var(--muted); }
+.ops-facts dd { margin: 4px 0 0; font-weight: 600; color: var(--ink); }
+
+/* held-back statements of a generated answer (publicationNote in nexora.js) */
+.pub-note { margin-top: 18px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: 12px; background: var(--bg); }
+.pub-title { margin: 0 0 6px; font-size: 14px; font-weight: 600; color: var(--ink); }
+.pub-note summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--green-text); }
+.pub-list { display: grid; gap: 10px; margin: 10px 0 0; padding-left: 18px; }
+.pub-sentence { margin: 0; text-decoration: line-through; color: var(--ink-soft); }
+.pub-reason { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+.pub-evidence { margin: 6px 0 0; padding: 6px 10px; border-left: 3px solid var(--green); font-size: 13px; color: var(--ink-soft); }
+.pub-evidence cite { display: block; margin-top: 4px; font-style: normal; font-size: 12px; color: var(--muted); }

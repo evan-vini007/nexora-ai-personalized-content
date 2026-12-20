@@ -8,10 +8,14 @@
 #
 #   enroll -> the first modules (those that require nothing) open
 #   a lesson opens when the lesson before it in its module is completed
-#   a lesson is STARTED when its AI lesson is generated for the learner
-#   (an answer in the history, linked to the lesson), and COMPLETED when
-#   the learner marks it done after that - never by opening or clicking
-#   alone. Completion is not mastery: mastery comes from quiz and
+#   a course can be enrolled in and its lessons opened only once it is
+#   published: every lesson prepared and verified in advance
+#   (course_prep.py; config.REQUIRE_PREPARED_COURSES)
+#   a lesson is STARTED when its lesson is in the learner's history,
+#   linked to the lesson (a copy of the prepared lesson, or one generated
+#   on request), and COMPLETED when the learner marks it done after that,
+#   having gone through its slides when it has a deck - never by opening
+#   or clicking alone. Completion is not mastery: mastery comes from quiz and
 #   assessment scores (mastery.py), completion only from studying.
 #   a module is COMPLETED when all its lessons are completed AND its module
 #   assessment is passed (course_assessment_attempts, kind "module")
@@ -31,10 +35,14 @@ import uuid
 from datetime import datetime, timedelta, timezone
 
 import config
+import course_prep
 import identity
 import courses
 import history
 import learner_store as store
+import quiz as quiz_engine
+import quiz_prep
+import slides
 
 
 class ProgressError(Exception):
@@ -75,6 +83,8 @@ def enroll(learner, course_id):
     if courses.get_course(course_id) is None:
         raise ProgressError("There is no such course.", 404, "unknown_course")
     existing = enrollment(learner, course_id)
+    if not existing:
+        _require_published(course_id)
     if existing:
         return existing, False
     with store.connect() as db:
@@ -468,7 +478,7 @@ def cached_lesson(question, preferences):
     return json.loads(row["result"]) if row else None
 
 
-def open_lesson(learner, course_id, module_id, lesson_id, preferences, save):
+def open_lesson(learner, course_id, module_id, lesson_id, preferences, save, personalize=False):
     """
     The lesson to show: the learner's own linked lesson, else a copy of a
     verified cached one (saved to their history with save(body) and
@@ -485,8 +495,25 @@ def open_lesson(learner, course_id, module_id, lesson_id, preferences, save):
         raise ProgressError("This lesson is locked: complete the lessons and modules before it first.", 409)
     question = _question(course_id, module_id, lesson_id)
     own = _studied(lesson.get("interaction_id"))
+    if personalize:
+        # asked for: a version adapted to the learner's interests and style,
+        # from the cache when another learner with the same preferences got one,
+        # else written now (the page generates it, as for any question)
+        _require_published(course_id)
+        cached = cached_lesson(question, preferences)
+        if cached is not None:
+            saved = save(copy.deepcopy(cached))
+            if saved.get("interaction_id"):
+                start_lesson(learner, course_id, module_id, lesson_id, saved["interaction_id"])
+                interaction = history.get(saved["interaction_id"])
+                return {"status": "ready", "source": "cache", "interaction": interaction, "question": question,
+                        "slides": deck_for(learner, course_id, module_id, lesson_id, interaction)}
+        return {"status": "generate", "question": question}
     if own is not None:
-        return {"status": "ready", "source": "yours", "interaction": own, "question": question}
+        return {"status": "ready", "source": "yours", "interaction": own, "question": question,
+                "slides": deck_for(learner, course_id, module_id, lesson_id, own)}
+    if config.REQUIRE_PREPARED_COURSES:
+        return _open_prepared(learner, course_id, module_id, lesson_id, question, preferences, save)
     cached = cached_lesson(question, preferences)
     if cached is not None:
         body = copy.deepcopy(cached)
@@ -498,6 +525,107 @@ def open_lesson(learner, course_id, module_id, lesson_id, preferences, save):
             return {"status": "ready", "source": "cache", "interaction": history.get(saved["interaction_id"]),
                     "question": question}
     return {"status": "generate", "question": question}
+
+
+def _require_published(course_id):
+    if config.REQUIRE_PREPARED_COURSES and not course_prep.published(course_id):
+        state = course_prep.course_state(course_id)
+        raise ProgressError(f"This course is still being prepared ({state['lessons_ready']} of "
+                            f"{state['lessons_total']} lessons ready). It opens when every lesson has been "
+                            "written and verified.", 409, "preparing")
+
+
+def _open_prepared(learner, course_id, module_id, lesson_id, question, preferences, save):
+    """
+    A copy of the prepared lesson, saved to the learner's history and linked
+    (no model call), at the learner's level; its prepared quiz is handed to
+    the learner's quiz record when it was made for that level.
+    """
+
+    _require_published(course_id)
+    prepared = course_prep.prepared_lesson(course_id, module_id, lesson_id)
+    if prepared is None:
+        raise ProgressError("This lesson is being prepared again after a change; it opens when it has been "
+                            "written and verified.", 409, "preparing")
+    body = copy.deepcopy(prepared["result"])
+    level = (preferences or {}).get("level")
+    if level not in ("beginner", "intermediate", "advanced"):
+        level = body["preferences"]["level"]
+    # the learner's level picks the prepared version; style and interests
+    # stay those it was written with ("Personalize" writes another on request)
+    body["preferences"] = {**body["preferences"], "level": level}
+    body["selected_level"] = level
+    body["prepared_lesson"] = {"course_id": course_id, "module_id": module_id, "lesson_id": lesson_id,
+                               "version": prepared["version"], "ready_at": prepared["ready_at"],
+                               "checks": prepared["checks"]}
+    saved = save(body)
+    if not saved.get("interaction_id"):
+        raise ProgressError("The lesson could not be saved to your history; try again.", 500, "history")
+    start_lesson(learner, course_id, module_id, lesson_id, saved["interaction_id"])
+    interaction = history.get(saved["interaction_id"])
+    if prepared["quiz"] and prepared["quiz_level"] == level:
+        quiz_prep.seed(interaction, level, prepared["quiz"])
+    else:
+        quiz_prep.status(interaction, level)       # prepared for this learner in the background
+    return {"status": "ready", "source": "prepared", "interaction": interaction, "question": question,
+            "slides": deck_for(learner, course_id, module_id, lesson_id, interaction)}
+
+
+# ------------------------------------------------------------
+# SLIDES
+# ------------------------------------------------------------
+
+def deck_for(learner, course_id, module_id, lesson_id, interaction):
+    """
+    The prepared slide deck of a lesson (made from its prepared, verified
+    text), with the learner's progress through it; None when the lesson has
+    none or the learner has not opened it. It belongs to the lesson, so a
+    copy personalized on request keeps it and its requirement.
+    """
+
+    if not interaction:
+        return None
+    prepared = course_prep.prepared_lesson(course_id, module_id, lesson_id)
+    if not prepared or not prepared["slides"]:
+        return None
+    deck = prepared["slides"]
+    level = prepared["result"]["preferences"]["level"]
+    return {**deck, "level": level, "progress": slide_progress(learner, course_id, module_id, lesson_id, deck)}
+
+
+def slide_progress(learner, course_id, module_id, lesson_id, deck):
+    with store.connect() as db:
+        row = db.execute("SELECT * FROM slide_progress WHERE learner_id = ? AND course_id = ? AND module_id = ? "
+                         "AND lesson_id = ? AND deck_version = ?",
+                         (learner, course_id, module_id, lesson_id, deck["version"])).fetchone()
+    seen = sorted(json.loads(row["seen"])) if row else []
+    return {"seen": seen, "total": deck["count"], "completed": len(seen) >= deck["count"],
+            "completed_at": row["completed_at"] if row else None}
+
+
+def see_slide(learner, course_id, module_id, lesson_id, number):
+    """Records that the learner viewed slide `number` (1-based) of the lesson's deck; the progress."""
+
+    view = course_view(learner, course_id)
+    if view is None:
+        raise ProgressError("There is no such course.", 404, "unknown_course")
+    _, lesson = _lesson_in(view, module_id, lesson_id)
+    deck = deck_for(learner, course_id, module_id, lesson_id, _studied(lesson.get("interaction_id")))
+    if deck is None:
+        raise ProgressError("This lesson has no slides for your copy of it.", 404, "no_slides")
+    if not isinstance(number, int) or not 1 <= number <= deck["count"]:
+        raise ProgressError(f"Slide numbers run from 1 to {deck['count']}.", 400, "bad_slide")
+    seen = set(deck["progress"]["seen"]) | {number}
+    completed = now() if len(seen) >= deck["count"] else None
+    with store.connect() as db:
+        db.execute("INSERT INTO slide_progress (learner_id, course_id, module_id, lesson_id, deck_version, total, "
+                   "seen, completed_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
+                   "ON CONFLICT (learner_id, course_id, module_id, lesson_id, deck_version) DO UPDATE SET "
+                   "seen = excluded.seen, completed_at = COALESCE(slide_progress.completed_at, excluded.completed_at), "
+                   "updated_at = excluded.updated_at",
+                   (learner, course_id, module_id, lesson_id, deck["version"], deck["count"],
+                    json.dumps(sorted(seen)), completed, now()))
+    return slide_progress(learner, course_id, module_id, lesson_id, deck)
 
 
 def complete_lesson(learner, course_id, module_id, lesson_id):
@@ -518,6 +646,10 @@ def complete_lesson(learner, course_id, module_id, lesson_id):
         raise ProgressError("This lesson is locked.", 409)
     if lesson["status"] != "in_progress" or _studied(lesson["interaction_id"]) is None:
         raise ProgressError("Open and study the lesson before marking it complete.", 409, "not_studied")
+    deck = deck_for(learner, course_id, module_id, lesson_id, _studied(lesson["interaction_id"]))
+    if deck and not deck["progress"]["completed"]:
+        raise ProgressError(f"Go through all {deck['count']} slides of this lesson before marking it complete "
+                            f"({len(deck['progress']['seen'])} seen so far).", 409, "slides_not_seen")
     with store.connect() as db:
         db.execute("UPDATE lesson_progress SET status = 'completed', completed_at = ? WHERE learner_id = ? "
                    "AND course_id = ? AND module_id = ? AND lesson_id = ? AND status != 'completed'",

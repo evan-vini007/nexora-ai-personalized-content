@@ -1044,10 +1044,11 @@ def test_no_replacement_after_an_abnormally_slow_first_call(monkeypatch):
     monkeypatch.setattr(quiz, "REPLACE_WITHIN_S", 0)
     monkeypatch.setattr(quiz, "RESCUE_WITHIN_S", 0)
     llm = FactLLM(broken={(0, 1): _three_options})
-    # no replacement round after the slow call; 4 valid questions are not a quiz
-    with pytest.raises(quiz.QuizError):
-        take(llm=llm)
+    # no replacement round after the slow call; the 4 valid questions are a
+    # short quiz (the answer has its five facts; user decision 2026-12-20)
+    _, made = take(llm=llm)
     assert len(llm.writes) == 1
+    assert len(made["questions"]) == 4 and made["short"] is True
 
 
 

@@ -39,7 +39,7 @@ async def run(page):
     chips = await page.eval("document.querySelectorAll('#homeCategories .crs-chip').length")
     check("home: every category is offered", chips == len(catalogue["categories"]), chips)
     beginner = [c["title"] for c in catalogue["courses"] if c["level"] == "beginner"]
-    shown = await page.eval("[...document.querySelectorAll('#homeCourses .crs-card-title')].map(e => e.textContent)")
+    shown = await page.eval("[...document.querySelectorAll('#homeCourses .crs-card-title > span:last-child')].map(e => e.textContent)")
     check("home: the beginner courses are the beginner courses of the catalogue", shown == beginner, shown)
     check("home: AI Learning is one click away",
           await page.eval("!!document.querySelector('#view-home a[href=\"#/ask\"]')"))
@@ -50,7 +50,7 @@ async def run(page):
     await page.eval("document.getElementById('homeSearchForm').requestSubmit()")
     await page.wait_for("location.hash.startsWith('#/courses') && "
                         "!!document.querySelector('#catalogResults .crs-card')", timeout=20)
-    titles = await page.eval("[...document.querySelectorAll('#catalogResults .crs-card-title')].map(e => e.textContent)")
+    titles = await page.eval("[...document.querySelectorAll('#catalogResults .crs-card-title > span:last-child')].map(e => e.textContent)")
     matches = await page.eval("[...document.querySelectorAll('#catalogResults .crs-matches')].map(e => e.textContent)")
     check("search: 'recursion' finds the courses with a recursion lesson",
           {"Java Programming", "Python Programming", "C Programming"} <= set(titles), titles)
@@ -61,7 +61,7 @@ async def run(page):
     await at(page, "#/courses?category=Computer%20Science%20Core",
              "document.querySelectorAll('#catalogResults .crs-card').length === 2")
     check("filter: a category shows its courses only",
-          await page.eval("[...document.querySelectorAll('#catalogResults .crs-card-title')].map(e => e.textContent)")
+          await page.eval("[...document.querySelectorAll('#catalogResults .crs-card-title > span:last-child')].map(e => e.textContent)")
           == ["Database Management Systems (DBMS)", "Operating Systems"])
     check("filter: the chosen category is marked",
           await page.eval("document.querySelector('#catalogCategories .crs-chip.active').textContent.trim()")
