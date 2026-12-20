@@ -6,7 +6,8 @@
 # aliases, learning outcome and the titles of its resources (local,
 # deterministic, no embedding service). Used to map free text (a
 # learner's question, a quiz topic, "current_topic" in an API request)
-# to catalog topics.
+# to catalog topics. A near miss can be confirmed by the resource-level
+# content embedding (content_embedding.py; see match_topic).
 
 import math
 import re
@@ -16,6 +17,8 @@ import learner_store as store
 from learning import words_of
 
 MATCH_MIN = 0.25      # cosine similarity needed to call a text "about" a topic
+RESCUE_FROM = 0.5     # a near miss from here up may be confirmed by the content embedding
+RESCUE_MARGIN = 0.15  # ... when the embedding's first topic leads its second by this much
 
 _index = {"key": None, "vectors": None, "idf": None}
 
@@ -75,8 +78,33 @@ def similarities(text):
     return sorted((s for s in scores if s[1] > 0), key=lambda s: -s[1])
 
 
+def _embedding_agrees(text, topic_id):
+    """
+    The content embedding (content_embedding.py, LSA over every resource)
+    names the same topic first, clearly ahead of the next one.
+    """
+
+    try:
+        import content_embedding
+        ranked = content_embedding.topic_similarities(text)
+    except Exception:           # the embedding is a second opinion, never a reason to fail
+        return False
+    if not ranked or ranked[0][0] != topic_id:
+        return False
+    runner_up = ranked[1][1] if len(ranked) > 1 else 0.0
+    return ranked[0][1] - runner_up >= RESCUE_MARGIN
+
+
 def match_topic(text, minimum=MATCH_MIN):
-    """(topic_id, similarity) of the catalog topic a text is about, or (None, best)."""
+    """
+    (topic_id, similarity) of the catalog topic a text is about, or (None, best).
+
+    A near miss (best TF-IDF similarity between RESCUE_FROM x minimum and
+    minimum, typical of a long question in other words than the catalog's)
+    is accepted only when the content embedding picks the same topic with
+    a clear margin: two independent views agreeing. The similarity
+    returned is still the TF-IDF one.
+    """
 
     if not text:
         return None, 0.0
@@ -86,7 +114,11 @@ def match_topic(text, minimum=MATCH_MIN):
     if not ranked:
         return None, 0.0
     topic_id, score = ranked[0]
-    return (topic_id if score >= minimum else None), round(score, 3)
+    if score >= minimum:
+        return topic_id, round(score, 3)
+    if score >= RESCUE_FROM * minimum and _embedding_agrees(text, topic_id):
+        return topic_id, round(score, 3)
+    return None, round(score, 3)
 
 
 def app_topic_id(name):

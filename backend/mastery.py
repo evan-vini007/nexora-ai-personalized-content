@@ -14,7 +14,11 @@
 # Deterministic and explainable: the same events always give the same
 # mastery, and every value can be traced to its scores. Engagement
 # without a score (reading, watching) does not change mastery; it is a
-# ranking signal (recommender.py).
+# ranking signal (recommender.py). compute() also reports attempts and
+# time spent per topic, and profile() the learner's activity, assignment
+# results and progress; none of these enters the mastery value.
+# The dataset's topic_mastery.csv (learner_store.reference_mastery) is a
+# reference for evaluation and is never read here.
 #
 # States:   gap          mastery < GAP_BELOW, assessed at least once
 #           developing   between the two
@@ -69,6 +73,8 @@ def compute(student_id, before=None, level=None):
     by_topic = {}
     for row in store.assessments(student_id, before=before):
         by_topic.setdefault(row["topic_id"], []).append(row)
+    # time spent is reported beside mastery, never mixed into it
+    time_spent = topic_time_spent(student_id, before=before)
 
     result = {}
     for topic_id in set(store.topics()) | set(by_topic):
@@ -81,8 +87,20 @@ def compute(student_id, before=None, level=None):
             "scores": [round(s, 3) for s in scores[-5:]],
             "state": state_of(value, evidence),
             "updated_at": rows[-1]["taken_at"] if rows else None,
+            "attempts": len(rows),
+            "time_spent_s": time_spent.get(topic_id, 0.0),
         }
     return result
+
+
+def topic_time_spent(student_id, before=None):
+    """{topic_id: seconds} from engagement events (reading, watching, exercises)."""
+
+    totals = {}
+    for event in store.engagement(student_id, before=before):
+        if event["topic_id"] and event["time_spent_s"]:
+            totals[event["topic_id"]] = round(totals.get(event["topic_id"], 0.0) + float(event["time_spent_s"]), 1)
+    return totals
 
 
 def refresh(student_id):
@@ -92,6 +110,77 @@ def refresh(student_id):
     store.save_mastery(student_id, [
         {**v, "updated_at": v["updated_at"] or store.now()} for v in values.values() if v["evidence"]])
     return values
+
+
+# ------------------------------------------------------------
+# LEARNER PROFILE
+# ------------------------------------------------------------
+# What the tracker knows about a learner besides mastery: activity,
+# attempts, time spent and progress through each topic's content.
+# Progress = share of the topic's catalog resources the learner has
+# completed; it describes coverage, not skill (only scores move mastery).
+
+def is_quiz(kind):
+    return "quiz" in str(kind or "")
+
+
+def profile(student_id, before=None):
+    """
+    {"student_id", "last_activity", "quizzes_taken", "assessments_by_kind",
+     "assignments": {"count", "mean_score", "last_score"}, "time_spent_s",
+     "progress", "topics": {topic_id: {mastery, state, evidence, attempts,
+     time_spent_s, completed, content_total, progress}}, "engagement"}
+    Topics are those with any assessment, engagement or completion.
+    """
+
+    values = compute(student_id, before=before)
+    rows = store.assessments(student_id, before=before)
+    events = store.engagement(student_id, before=before)
+
+    by_kind = {}
+    for row in rows:
+        by_kind[row["kind"]] = by_kind.get(row["kind"], 0) + 1
+    assignment_scores = [r["score"] / r["max_score"] for r in rows if r["kind"] == "assignment"]
+
+    per_topic_total, item_topic = {}, {}
+    for item in store.content():
+        per_topic_total[item["topic_id"]] = per_topic_total.get(item["topic_id"], 0) + 1
+        item_topic[item["content_id"]] = item["topic_id"]
+    completed = {}
+    for event in events:
+        if event["event_type"] == "complete" and event["content_id"] in item_topic:
+            completed.setdefault(item_topic[event["content_id"]], set()).add(event["content_id"])
+
+    active = {r["topic_id"] for r in rows} | {e["topic_id"] for e in events if e["topic_id"]} | set(completed)
+    topics = {}
+    for topic_id in sorted(active):
+        info = values.get(topic_id, {})
+        total = per_topic_total.get(topic_id, 0)
+        done = len(completed.get(topic_id, ()))
+        topics[topic_id] = {
+            "mastery": info.get("mastery"), "state": info.get("state"), "evidence": info.get("evidence", 0),
+            "attempts": info.get("attempts", 0), "time_spent_s": info.get("time_spent_s", 0.0),
+            "completed": done, "content_total": total,
+            "progress": round(done / total, 3) if total else None,
+        }
+
+    times = [r["taken_at"] for r in rows] + [e["at"] for e in events]
+    all_done = sum(len(v) for v in completed.values())
+    return {
+        "student_id": student_id,
+        "last_activity": max(times) if times else None,
+        "quizzes_taken": sum(n for kind, n in by_kind.items() if is_quiz(kind)),
+        "assessments_by_kind": by_kind,
+        "assignments": {
+            "count": len(assignment_scores),
+            "mean_score": round(sum(assignment_scores) / len(assignment_scores), 3) if assignment_scores else None,
+            "last_score": round(assignment_scores[-1], 3) if assignment_scores else None,
+        },
+        "time_spent_s": round(sum(float(e["time_spent_s"] or 0) for e in events), 1),
+        "progress": round(all_done / len(item_topic), 3) if item_topic else None,
+        "topics": topics,
+        "engagement": store.engagement_summary(student_id, before=before),
+    }
 
 
 # ------------------------------------------------------------

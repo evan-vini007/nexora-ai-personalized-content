@@ -15,6 +15,13 @@
 #   mastery       per student and topic, 0-1, recomputed from assessments
 #                 (mastery.py); a cache of the events above, never edited
 #   recommendation_log
+#   reference_mastery   the dataset's own topic mastery (topic_mastery.csv),
+#                 for evaluation only: never read by mastery.py or the
+#                 recommender, never written from computed mastery
+#
+# The schema is versioned (migrations.py): SCHEMA below is version 1 as
+# it was before versioning; later changes are migrations, applied once
+# per database with a backup of an existing file first.
 #
 # The schema follows the PS4 learner data description, so the official
 # anonymized dataset can be loaded with tools/ingest_learning_data.py.
@@ -29,6 +36,7 @@ from contextlib import contextmanager
 from datetime import datetime, timezone
 
 import config
+import migrations
 
 _lock = threading.RLock()
 _catalog_cache = {"topics": None, "content": None}
@@ -160,7 +168,7 @@ def connect():
         connection.row_factory = sqlite3.Row
         try:
             if path not in _schema_ready or not os.path.exists(path):
-                connection.executescript(SCHEMA)
+                migrations.ensure(connection, path)
                 _schema_ready.add(path)
             yield connection
             connection.commit()
@@ -208,10 +216,12 @@ def load_catalog(data, replace=False, source="catalog"):
         for c in data.get("content", []):
             db.execute(
                 "INSERT OR REPLACE INTO content (content_id, title, topic_id, subtopic, difficulty, level, "
-                "format, duration_min, learning_outcome, prerequisites, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                "format, duration_min, learning_outcome, prerequisites, source, difficulty_raw) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
                 (c["content_id"], c["title"], c["topic_id"], c.get("subtopic"), float(c["difficulty"]),
-                 c.get("level"), c.get("format"), c.get("duration_min"), c.get("learning_outcome"),
-                 json.dumps(c.get("prerequisites") or []), c.get("source", source)))
+                 c.get("level"), c.get("format"), c.get("duration_min", c.get("duration_minutes")),
+                 c.get("learning_outcome"), json.dumps(c.get("prerequisites") or []), c.get("source", source),
+                 c.get("difficulty_raw")))
     _catalog_cache.update(topics=None, content=None)
 
 
@@ -246,12 +256,16 @@ def topics():
 
 
 def content():
-    """[content item] (cached)."""
+    """
+    [content item] (cached). duration_minutes repeats duration_min under
+    the dataset's name (content_catalog.csv); both stay for callers.
+    """
 
     if _catalog_cache["content"] is None:
         with connect() as db:
             rows = db.execute("SELECT * FROM content ORDER BY content_id").fetchall()
-        _catalog_cache["content"] = [{**dict(r), "prerequisites": _loads(r["prerequisites"], [])}
+        _catalog_cache["content"] = [{**dict(r), "prerequisites": _loads(r["prerequisites"], []),
+                                      "duration_minutes": r["duration_min"]}
                                      for r in rows]
     return _catalog_cache["content"]
 
@@ -370,6 +384,87 @@ def completions_by_content(before=None):
         return {r["content_id"]: r["n"] for r in db.execute(sql + " GROUP BY content_id", params)}
 
 
+REREAD_EVENTS = ("view", "start")
+
+
+def engagement_summary(student_id, before=None):
+    """
+    {format: {"events", "time_spent_s", "completions", "skips", "rereads"}}
+    from the learner's engagement on catalog content. A reread is a view
+    or start of an item the learner had already viewed, started or
+    completed. Events without a catalog item (questions asked in the app)
+    have no format and are not counted here.
+    """
+
+    formats = {c["content_id"]: c.get("format") or "unknown" for c in content()}
+    summary, seen = {}, set()
+    for event in engagement(student_id, before=before):
+        fmt = formats.get(event["content_id"])
+        if fmt is None:
+            continue
+        row = summary.setdefault(fmt, {"events": 0, "time_spent_s": 0.0, "completions": 0, "skips": 0,
+                                       "rereads": 0})
+        row["events"] += 1
+        row["time_spent_s"] += float(event["time_spent_s"] or 0)
+        kind = event["event_type"]
+        if kind == "complete":
+            row["completions"] += 1
+        elif kind == "skip":
+            row["skips"] += 1
+        if kind in REREAD_EVENTS and event["content_id"] in seen:
+            row["rereads"] += 1
+        if kind in REREAD_EVENTS + ("complete",):
+            seen.add(event["content_id"])
+    for row in summary.values():
+        row["time_spent_s"] = round(row["time_spent_s"], 1)
+    return summary
+
+
+def last_activity(student_id):
+    """The time of the learner's latest assessment or engagement event, or None."""
+
+    with connect() as db:
+        row = db.execute("SELECT MAX(t) FROM (SELECT MAX(taken_at) t FROM assessments WHERE student_id = ? "
+                         "UNION ALL SELECT MAX(at) t FROM engagement WHERE student_id = ?)",
+                         (student_id, student_id)).fetchone()
+    return row[0]
+
+
+# ------------------------------------------------------------
+# REFERENCE MASTERY (evaluation only)
+# ------------------------------------------------------------
+# The dataset's topic_mastery.csv, in its own table so that it can be
+# compared with computed mastery. Nothing here reaches the mastery table
+# and mastery.py never reads it.
+
+def save_reference_mastery(rows, source):
+    """rows: [(student_id, topic_id, mastery_level, last_updated)]. Returns the number written."""
+
+    with connect() as db:
+        db.executemany(
+            "INSERT OR REPLACE INTO reference_mastery (student_id, topic_id, mastery_level, last_updated, "
+            "source, loaded_at) VALUES (?, ?, ?, ?, ?, ?)",
+            [(str(s), t, float(m), u, source, now()) for s, t, m, u in rows])
+    return len(rows)
+
+
+def reference_mastery(student_id=None, source=None):
+    """{student_id: {topic_id: mastery_level}} from the dataset's reference file."""
+
+    sql, params = "SELECT * FROM reference_mastery WHERE 1 = 1", []
+    if student_id is not None:
+        sql += " AND student_id = ?"
+        params.append(str(student_id))
+    if source:
+        sql += " AND source = ?"
+        params.append(source)
+    result = {}
+    with connect() as db:
+        for r in db.execute(sql + " ORDER BY student_id, topic_id", params):
+            result.setdefault(r["student_id"], {})[r["topic_id"]] = r["mastery_level"]
+    return result
+
+
 def save_mastery(student_id, rows):
     with connect() as db:
         db.execute("DELETE FROM mastery WHERE student_id = ?", (student_id,))
@@ -410,5 +505,5 @@ def counts():
 
 def delete_student_data(student_id):
     with connect() as db:
-        for table in ("assessments", "engagement", "mastery", "recommendation_log"):
+        for table in ("assessments", "engagement", "mastery", "recommendation_log", "reference_mastery"):
             db.execute(f"DELETE FROM {table} WHERE student_id = ?", (student_id,))
