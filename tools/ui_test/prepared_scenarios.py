@@ -102,7 +102,12 @@ async def run(page):
             await page.screenshot(os.path.join(SHOTS, "prep-2-diagram-slide.png"))
     check(f"slides: kinds from the lesson ({', '.join(kinds)})",
           {"diagram", "revision"} <= set(kinds) and ("example" in kinds or "steps" in kinds), kinds)
-    await page.wait_for("!!document.querySelector('[data-ls=\"complete\"]')", timeout=10)
+    try:
+        await page.wait_for("!!document.querySelector('[data-ls=\"complete\"]')", timeout=10)
+    except TimeoutError:
+        print("DEBUG foot:", await page.text("#lessonFoot"), "| note:", await page.text("#lessonContent .sl-note"),
+              "| errors:", page.errors)
+        raise
     check("slides: all seen, the lesson can be completed",
           "All slides seen" in await page.text("#lessonContent .sl-note"))
     await page.click('[data-ls="slide-go"][data-n="2"]')

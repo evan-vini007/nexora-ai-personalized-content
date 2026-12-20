@@ -526,25 +526,65 @@ const NexoraLesson = (() => {
         if (focus) {
             box.querySelector(".sl-slide").focus({ preventScroll: true });
         }
-        if (!seen.has(n)) {
-            try {
-                const result = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/slides`,
-                                         "POST", { slide: n });
-                if (page.opened && page.opened.slides === deck) {
-                    // answers can arrive out of order: the slides seen only grow
-                    const merged = [...new Set([...deck.progress.seen, ...result.progress.seen])].sort((a, b) => a - b);
-                    deck.progress = { ...result.progress, seen: merged,
-                                      completed: result.progress.completed || merged.length >= deck.count };
-                    const count = box.querySelector(".sl-note");
-                    if (count) {
-                        renderSlides(false);
-                    }
-                    renderFoot();
+        markSeen(deck, n);
+    }
+
+    // Every slide shown is recorded on the server, one at a time and in order
+    // (never two at once); one that could not be recorded is sent again with
+    // the next slide shown. The progress only grows.
+    function markSeen(deck, n) {
+        deck.visited = deck.visited || new Set();
+        deck.visited.add(n);
+        flushSeen(deck);
+    }
+
+    async function flushSeen(deck) {
+        if (deck.flushing) {
+            return;
+        }
+        deck.flushing = true;
+        try {
+            for (;;) {
+                const next = [...deck.visited].find(x => !deck.progress.seen.includes(x));
+                if (next === undefined) {
+                    break;
                 }
+                const result = await api(`/api/v1/courses/${encodeURIComponent(page.course.id)}/lessons/${page.module.id}/${page.lesson.id}/slides`,
+                                         "POST", { slide: next });
+                const merged = [...new Set([...deck.progress.seen, ...result.progress.seen])].sort((a, b) => a - b);
+                deck.progress = { ...result.progress, seen: merged,
+                                  completed: result.progress.completed || merged.length >= deck.count };
             }
-            catch (error) {
-                /* not recorded: the next view tries again */
-            }
+        }
+        catch (error) {
+            /* not recorded: sent again with the next slide shown */
+        }
+        finally {
+            deck.flushing = false;
+        }
+        if (page.opened && page.opened.slides === deck) {
+            refreshSlideStatus(deck);
+            renderFoot();
+        }
+    }
+
+    function refreshSlideStatus(deck) {
+        const box = document.querySelector("#lessonContent .ls-slides");
+        if (!box) {
+            return;
+        }
+        const seen = new Set(deck.progress.seen);
+        const bar = box.querySelector(".sl-progress");
+        if (bar) {
+            bar.setAttribute("aria-valuenow", seen.size);
+            bar.querySelector("span").style.width = `${Math.round(100 * seen.size / deck.count)}%`;
+        }
+        box.querySelectorAll(".sl-dot").forEach(dot => dot.classList.toggle("seen", seen.has(Number(dot.dataset.n))));
+        const note = box.querySelector(".sl-note");
+        if (note) {
+            note.textContent = (deck.progress.completed ? "✓ All slides seen."
+                : `${deck.count - seen.size} slide${deck.count - seen.size === 1 ? "" : "s"} still to see before this lesson can be completed.`)
+                + " Every slide is taken from this lesson's verified text.";
         }
     }
 

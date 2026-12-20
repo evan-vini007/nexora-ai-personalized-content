@@ -615,9 +615,14 @@ def see_slide(learner, course_id, module_id, lesson_id, number):
         raise ProgressError("This lesson has no slides for your copy of it.", 404, "no_slides")
     if not isinstance(number, int) or not 1 <= number <= deck["count"]:
         raise ProgressError(f"Slide numbers run from 1 to {deck['count']}.", 400, "bad_slide")
-    seen = set(deck["progress"]["seen"]) | {number}
-    completed = now() if len(seen) >= deck["count"] else None
     with store.connect() as db:
+        # read and write in one connection (store.connect holds the store's lock
+        # for it): two slides recorded at once cannot overwrite each other
+        row = db.execute("SELECT seen FROM slide_progress WHERE learner_id = ? AND course_id = ? AND module_id = ? "
+                         "AND lesson_id = ? AND deck_version = ?",
+                         (learner, course_id, module_id, lesson_id, deck["version"])).fetchone()
+        seen = set(json.loads(row["seen"]) if row else []) | {number}
+        completed = now() if len(seen) >= deck["count"] else None
         db.execute("INSERT INTO slide_progress (learner_id, course_id, module_id, lesson_id, deck_version, total, "
                    "seen, completed_at, updated_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) "
                    "ON CONFLICT (learner_id, course_id, module_id, lesson_id, deck_version) DO UPDATE SET "

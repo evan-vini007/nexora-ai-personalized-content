@@ -1,0 +1,495 @@
+{
+  "course": "java-programming",
+  "baseline": {
+    "question": "What is a linked list in programming?",
+    "first_level_s": 41.5,
+    "interaction_id": "3815c5ec175149aab08127538f43b45b",
+    "all_levels_s": 157.7,
+    "done_at": 1797772557.7901535
+  },
+  "queued": 2,
+  "mixed": {
+    "question": "What is a binary search algorithm?",
+    "first_level_s": 63.5,
+    "interaction_id": "66fe00394e0c46928d8fa2f4e10aa0df",
+    "all_levels_s": 186.3,
+    "done_at": 1797772841.377048
+  },
+  "content_check": {
+    "status": 201,
+    "seconds": 0.6,
+    "verdict": "partially_reliable",
+    "summary": {
+      "claims": 2,
+      "contradicted": 0,
+      "insufficient_evidence": 0,
+      "misleading": 1,
+      "statuses": {
+        "CONTRADICTED": 0,
+        "INSUFFICIENT_EVIDENCE": 0,
+        "MISLEADING": 1,
+        "SUPPORTED": 0,
+        "VERIFIED": 1
+      },
+      "supported": 1
+    },
+    "error": null
+  },
+  "quiz": {
+    "state": "READY",
+    "ready_after_answer_s": 57.7
+  },
+  "course_resumed_s": 389.0,
+  "course_lessons_after": [
+    {
+      "lesson_id": "what-is-java",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 337.7
+    },
+    {
+      "lesson_id": "jdk-jvm",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 338.9
+    },
+    {
+      "lesson_id": "first-program",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 284.0
+    },
+    {
+      "lesson_id": "variables",
+      "state": "READY",
+      "attempts": 2,
+      "seconds": 235.3
+    },
+    {
+      "lesson_id": "operators",
+      "state": "READY",
+      "attempts": 1,
+      "seconds": 388.4
+    },
+    {
+      "lesson_id": "casting-input",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 347.6
+    },
+    {
+      "lesson_id": "if-switch",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 327.1
+    },
+    {
+      "lesson_id": "loops",
+      "state": "READY",
+      "attempts": 1,
+      "seconds": 236.0
+    },
+    {
+      "lesson_id": "break-continue",
+      "state": "READY",
+      "attempts": 1,
+      "seconds": 402.1
+    },
+    {
+      "lesson_id": "defining-methods",
+      "state": "READY",
+      "attempts": 1,
+      "seconds": 243.0
+    },
+    {
+      "lesson_id": "overloading-scope",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 252.9
+    },
+    {
+      "lesson_id": "recursion",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 255.3
+    },
+    {
+      "lesson_id": "classes-objects",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 375.2
+    },
+    {
+      "lesson_id": "constructors",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 265.3
+    },
+    {
+      "lesson_id": "static-members",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 358.1
+    },
+    {
+      "lesson_id": "extends",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 214.5
+    },
+    {
+      "lesson_id": "overriding",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 311.5
+    },
+    {
+      "lesson_id": "polymorphism",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 358.0
+    },
+    {
+      "lesson_id": "encapsulation",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 316.3
+    },
+    {
+      "lesson_id": "abstract-classes",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 331.9
+    },
+    {
+      "lesson_id": "interfaces",
+      "state": "READY",
+      "attempts": 2,
+      "seconds": 321.0
+    },
+    {
+      "lesson_id": "strings",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 265.9
+    },
+    {
+      "lesson_id": "collections",
+      "state": "READY",
+      "attempts": 0,
+      "seconds": 633.8
+    },
+    {
+      "lesson_id": "try-catch",
+      "state": "GENERATING",
+      "attempts": 2,
+      "seconds": 152.5
+    },
+    {
+      "lesson_id": "checked-unchecked",
+      "state": "QUEUED",
+      "attempts": 2,
+      "seconds": 246.4
+    },
+    {
+      "lesson_id": "custom-exceptions",
+      "state": "QUEUED",
+      "attempts": 1,
+      "seconds": 166.7
+    },
+    {
+      "lesson_id": "reading-files",
+      "state": "QUEUED",
+      "attempts": 1,
+      "seconds": 129.4
+    },
+    {
+      "lesson_id": "writing-files",
+      "state": "READY",
+      "attempts": 1,
+      "seconds": 241.2
+    }
+  ],
+  "course_lessons_ready": 24,
+  "duplicate_rows": 0,
+  "attempts_counted_for_preemption": [
+    "variables",
+    "operators",
+    "loops",
+    "break-continue",
+    "defining-methods",
+    "interfaces",
+    "writing-files"
+  ],
+  "scheduler": {
+    "aging_s": {
+      "P2": 300,
+      "P3": 900,
+      "P4": 1800
+    },
+    "model_load": {
+      "cold_loads": 0,
+      "cold_median_s": null,
+      "count": 47,
+      "max_s": 0.05,
+      "median_s": 0.02,
+      "p95_s": 0.04
+    },
+    "running": {
+      "P0_answers": 0,
+      "P1_waiting_learners": 0,
+      "P2_levels": 0,
+      "P3_quiz_jobs": 0,
+      "P4_course_jobs": 1
+    },
+    "tiers": {
+      "P0": {
+        "aged": 0,
+        "call": {
+          "count": 13,
+          "max_s": 25.15,
+          "median_s": 3.97,
+          "p95_s": 25.15
+        },
+        "calls": 13,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P0 interactive answer",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P1": {
+        "aged": 0,
+        "call": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "calls": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P1 learner waiting",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P2": {
+        "aged": 0,
+        "call": {
+          "count": 13,
+          "max_s": 46.12,
+          "median_s": 7.77,
+          "p95_s": 46.12
+        },
+        "calls": 13,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P2 answer levels",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P3": {
+        "aged": 0,
+        "call": {
+          "count": 6,
+          "max_s": 30.27,
+          "median_s": 21.03,
+          "p95_s": 30.27
+        },
+        "calls": 8,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P3 quiz preparation",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P4": {
+        "aged": 0,
+        "call": {
+          "count": 16,
+          "max_s": 81.22,
+          "median_s": 11.64,
+          "p95_s": 81.22
+        },
+        "calls": 17,
+        "cancelled": 1,
+        "failed": 0,
+        "name": "P4 course preparation",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      }
+    }
+  },
+  "course_prep_stats": {
+    "failed": 0,
+    "preempted": 1,
+    "ready": 1,
+    "running": 1,
+    "started": 3
+  },
+  "machine": {
+    "cpu_percent": 15.5,
+    "cpu_threads": 12,
+    "gpu": {
+      "memory_total_mb": 4094,
+      "memory_used_mb": 3825,
+      "name": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+      "utilization_percent": 98
+    },
+    "ram": {
+      "available_gb": 0.7,
+      "percent": 95.6,
+      "total_gb": 15.6,
+      "used_gb": 15.0
+    }
+  },
+  "scheduler_before": {
+    "aging_s": {
+      "P2": 300,
+      "P3": 900,
+      "P4": 1800
+    },
+    "model_load": {
+      "cold_loads": 0,
+      "cold_median_s": null,
+      "count": 17,
+      "max_s": 0.03,
+      "median_s": 0.02,
+      "p95_s": 0.03
+    },
+    "running": {
+      "P0_answers": 0,
+      "P1_waiting_learners": 0,
+      "P2_levels": 0,
+      "P3_quiz_jobs": 0,
+      "P4_course_jobs": 1
+    },
+    "tiers": {
+      "P0": {
+        "aged": 0,
+        "call": {
+          "count": 6,
+          "max_s": 16.32,
+          "median_s": 3.97,
+          "p95_s": 16.32
+        },
+        "calls": 6,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P0 interactive answer",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P1": {
+        "aged": 0,
+        "call": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "calls": 0,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P1 learner waiting",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P2": {
+        "aged": 0,
+        "call": {
+          "count": 7,
+          "max_s": 46.12,
+          "median_s": 7.63,
+          "p95_s": 46.12
+        },
+        "calls": 7,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P2 answer levels",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P3": {
+        "aged": 0,
+        "call": {
+          "count": 3,
+          "max_s": 29.19,
+          "median_s": 21.03,
+          "p95_s": 29.19
+        },
+        "calls": 4,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P3 quiz preparation",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      },
+      "P4": {
+        "aged": 0,
+        "call": {
+          "count": 1,
+          "max_s": 2.45,
+          "median_s": 2.45,
+          "p95_s": 2.45
+        },
+        "calls": 2,
+        "cancelled": 0,
+        "failed": 0,
+        "name": "P4 course preparation",
+        "wait": {
+          "count": 0,
+          "max_s": null,
+          "median_s": null,
+          "p95_s": null
+        },
+        "waiting_now": 0
+      }
+    }
+  }
+}

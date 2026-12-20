@@ -549,7 +549,20 @@ duplicate jobs are prevented within a process, and across processes a
 finished job writes only if the record is still its own (compare-and-set),
 so a second process can waste model time but cannot corrupt a lesson.
 
-COURSE_PREP_MEASURED
+Measured preparing Java with qwen2.5:3b (`evaluation/course_prep-java-programming.json`):
+24 of 29 lessons READY (17 on the first attempt) after about 5 hours of
+background runs in 22-minute chunks, so **Java is not published yet**.
+A ready lesson took 214-634 s (median 321 s; 2.1 h of model time for the
+24); 20 got a slide deck (5-7 slides), 22 a prepared quiz (3-8
+questions, 12 of them short quizzes); across their three levels 404 claims
+were supported, 654 had insufficient evidence, none was left contradicted
+and 17 statements were held back. The 5 lessons still failing (arrays,
+try-catch, checked-unchecked, custom-exceptions, reading-files) are refused
+for their Java code: an example that does not compile (an unreported
+IOException, a symbol not found) or that throws when run. Preparing them
+surfaced and fixed five problems: retries reusing a cached answer,
+self-contradictions not handled, teaching fragments compiled one by one,
+fragments without their imports, and a verifier tokenizer error.
 
 ### Slides
 
@@ -1030,7 +1043,19 @@ try again. Checks are stored per learner (`content_checks` in
 | `POST /api/v1/content-checks` with `{"text", "corrections"?}` | check and store; 400 empty/too short, 413 too long, 503 verifier unavailable or busy |
 | `GET /api/v1/content-checks`, `GET`/`DELETE /api/v1/content-checks/<id>` | your checks |
 
-CONTENT_MEASURED
+Measured on the real models (`tools/check_content_verification.py`,
+`evaluation/content_verification.json`; three texts, with and without
+corrections): all 4 planted false claims were found contradicted (Java "by
+Microsoft in 1991", the Moon larger than the Earth, Python "never uses an
+interpreter", photosynthesis in the mitochondria); one true claim was
+wrongly contradicted ("merge sort divides a list into halves"); claims the
+knowledge base does not cover came out as insufficient evidence (Python
+indentation, Mount Everest). Corrections: one verified rewrite ("Python is
+an interpreted language that does not require compilation before
+running"), the other contradicted claims were shown with their evidence
+because no rewrite passed the checks. Time: 0.9-6.3 s per check (a 3-35
+sentence text, corrections included) once the verifier is loaded; the first
+check of a fresh server, loading it, took 24 s.
 
 ## What NEXORA publishes of its own answers
 
@@ -1070,7 +1095,17 @@ the Operations page): calls, calls waiting, wait and call times (median,
 p95), aged, cancelled and failed calls per priority, model loading time,
 queue lengths, running generations, CPU, RAM and GPU (nvidia-smi).
 
-MIXED_MEASURED
+Measured on the real models in one server (`tools/check_mixed_workload.py`,
+`evaluation/mixed_workload.json`): a question asked while a Java lesson was
+being prepared stopped the course job at once (one P4 call cancelled,
+`preempted: 1`) and reached its first level in 63.5 s, all levels in 186 s
+(a different question with nothing else running: 41.5 s and 158 s); a
+content check sent while it was written answered in 0.6 s (the verifier
+does not use the model queue); the answer's quiz was READY 58 s after the
+answer; the stopped lesson was queued again and finished with no attempt
+counted, no duplicate rows. During it the GPU was 98% busy and 0.7 GB of RAM
+was free: running preparation alongside other heavy programs on this 16 GB
+laptop is what limits it.
 
 ## Database changes (migrations)
 

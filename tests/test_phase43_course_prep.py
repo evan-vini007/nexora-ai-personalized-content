@@ -515,3 +515,23 @@ def test_a_lesson_left_in_the_middle_by_a_stopped_process_is_queued_again_on_req
     course_prep.request(COURSE)
     assert course_prep.lesson_states(COURSE)[(module_id, lesson_id)]["state"] == "QUEUED"
     assert (COURSE, module_id, lesson_id) in queued
+
+
+def test_slides_recorded_at_the_same_moment_are_all_kept(model):
+    # found by the browser test: two requests read the seen list, each wrote
+    # it back with only its own slide added, and one was lost
+    import threading
+    prepare_java()
+    web = client()
+    web.post(f"/api/v1/courses/{COURSE}/enroll")
+    module_id, lesson_id = first_lessons()[0]
+    base = f"/api/v1/courses/{COURSE}/lessons/{module_id}/{lesson_id}"
+    count = web.post(f"{base}/open", json={}).get_json()["slides"]["count"]
+    threads = [threading.Thread(target=progress.see_slide, args=(LEARNER, COURSE, module_id, lesson_id, n))
+               for n in range(1, count + 1)]
+    for t in threads:
+        t.start()
+    for t in threads:
+        t.join(10)
+    deck = web.post(f"{base}/open", json={}).get_json()["slides"]
+    assert deck["progress"]["seen"] == list(range(1, count + 1)) and deck["progress"]["completed"]
