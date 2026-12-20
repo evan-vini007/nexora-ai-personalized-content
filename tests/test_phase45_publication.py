@@ -190,3 +190,39 @@ def test_a_course_lesson_may_hold_back_at_most_two_statements():
     assert ok and checks["beginner"]["held_back"] == 2 and checks["beginner"]["publication"] == "held_back"
     ok, why = course_prep.publishable(_body(3), "q")
     assert not ok and "at most 2" in why
+
+
+# ------------------------------------------------------------
+# SELF-CONTRADICTIONS AND RETRIES
+# ------------------------------------------------------------
+
+class PairNLI(EvidenceNLI):
+    """Two statements of the answer contradict each other."""
+
+    def predict(self, pairs):
+        rows = super().predict(pairs)
+        for k, (a, b) in enumerate(pairs):
+            if {"1995" in a + b, "2001" in a + b} == {True} and "released" in a and "released" in b:
+                rows[k] = {"entailment": 0.01, "neutral": 0.02, "contradiction": 0.97}
+        return rows
+
+
+def test_of_two_claims_contradicting_each_other_the_unsupported_one_is_held_back():
+    content = "## History\nJava was released in 1995 by Sun.\n\n## Later\nJava was released in 2001 by Sun."
+    first = claim("a", "Java was released in 1995 by Sun.", "SUPPORTED", "History")
+    second = claim("b", "Java was released in 2001 by Sun.", "UNCERTAIN", "Later")
+    result = result_with([first, second], content=content)
+    result["consistency"] = [{"a": "a", "b": "b", "contradiction": 0.97}]
+    record = publication.decide(result, "Java", EVIDENCE, None, PairNLI(), search=lambda q, k=5, min_coverage=None: [])
+    assert record["status"] == "held_back" and record["held_back"][0]["sentence"] == second["text"]
+    assert "contradicts another statement" in record["held_back"][0]["reason"]
+    assert "2001" not in result["content"] and "1995" in result["content"]
+    assert result["consistency"] == []
+
+
+def test_an_answer_with_problems_is_not_cached_so_asking_again_tries_again():
+    import answering
+    answering.clear_cache()
+    answering._cache_put(("q", "beginner", "simple", (), (), (), None), {"x": 1})
+    answering.forget("Q")
+    assert answering._cache == {}

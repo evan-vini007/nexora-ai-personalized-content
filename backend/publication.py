@@ -19,6 +19,8 @@
 #                                     claim of the new section is verified
 #                                     again and the repair is kept only when
 #                                     none is contradicted
+#   two claims contradicting each  -> the one without supporting evidence
+#   other (self-contradiction)        (both when neither has any) is held back
 #   still contradicted             -> "held_back": those sentences are taken
 #                                     out of the published text and listed
 #                                     separately with their evidence and the
@@ -152,7 +154,7 @@ def decide(result, subject, question_evidence, llm, nli, search=None):
     def contradicted():
         return [c for c in claims if c.get("status") == "CONTRADICTED"]
 
-    if not contradicted():
+    if not contradicted() and not result.get("consistency"):
         record.update(status="corrected" if corrected else "verified",
                       explanation=(f"{len(corrected)} sentence{'s' if len(corrected) != 1 else ''} corrected against "
                                    "the evidence; no claim is contradicted now." if corrected
@@ -217,6 +219,35 @@ def decide(result, subject, question_evidence, llm, nli, search=None):
                          "url": evidence.get("url")} if evidence.get("text") else None})
         changed = True
 
+    # ---- claims of the answer that contradict each other ----
+    # Which of the two is wrong is not known: the one without supporting
+    # evidence is held back, or both when neither has support.
+    conflicts = check_consistency([copy.copy(c) for c in claims], nli) if changed else (result.get("consistency") or [])
+    by_id = {c["id"]: c for c in claims}
+    for conflict in conflicts:
+        pair = [by_id.get(conflict["a"]), by_id.get(conflict["b"])]
+        if None in pair:
+            continue
+        supported = [c for c in pair if c.get("status") in correction.POSITIVE]
+        hold = [c for c in pair if c not in supported] if len(supported) == 1 else             (pair if not supported else [pair[1]])
+        for claim in hold:
+            sentence = claim.get("source_sentence") or claim["text"]
+            new_markdown = correction.replace_sentence(markdown, sentence, "")
+            if new_markdown is None:
+                continue
+            markdown = new_markdown
+            other = pair[1] if claim is pair[0] else pair[0]
+            same = [c for c in claims if (c.get("source_sentence") or c["text"]) == sentence]
+            claims = [c for c in claims if (c.get("source_sentence") or c["text"]) != sentence]
+            for c in same:
+                by_id.pop(c["id"], None)
+            record["held_back"].append({
+                "sentence": sentence, "claims": [c["text"] for c in same],
+                "reason": f"It contradicts another statement of the same answer (“{other['text']}”), and the "
+                          "evidence did not settle which is right.",
+                "evidence": None})
+            changed = True
+
     if changed:
         final = []
         for c in claims:
@@ -231,8 +262,8 @@ def decide(result, subject, question_evidence, llm, nli, search=None):
     held, repaired = len(record["held_back"]), len(record["sections_repaired"])
     if held:
         record.update(status="held_back", explanation=(
-            f"NEXORA held back {held} statement{'s' if held != 1 else ''} that the evidence contradicted and that "
-            "could not be corrected; the rest of the answer is shown. The held-back statements are listed with "
+            f"NEXORA held back {held} statement{'s' if held != 1 else ''} that the evidence contradicted, or that "
+            "contradicted the answer itself, and that could not be corrected; the rest of the answer is shown. The held-back statements are listed with "
             "their evidence, and you can ask for a new version."))
     else:
         record.update(status="corrected", explanation=(

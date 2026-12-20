@@ -90,7 +90,7 @@ _queue = queue.Queue()
 _pending = set()
 _worker = {"thread": None}
 _providers = {"generate": None, "llm": lambda: None, "nli": lambda: None, "preemptible": None}
-_stats = {"started": 0, "ready": 0, "failed": 0, "preempted": 0}
+_stats = {"started": 0, "ready": 0, "failed": 0, "preempted": 0, "running": 0}
 
 
 def configure(generate, llm, nli, preemptible):
@@ -315,7 +315,10 @@ def publishable(body, question):
         validation = (variant.get("reliability") or {}).get("validation") or {}
         verdict = validation.get("verdict")
         if verdict in ("misleading", "fabricated"):
-            return False, f"the verifier found the {level} level {verdict} after correction"
+            counts = verification.get("counts") or {}
+            return False, (f"the verifier found the {level} level {verdict} after correction "
+                           f"({counts.get('CONTRADICTED', 0)} contradicted claims, "
+                           f"{len(variant.get('consistency') or [])} self-contradictions)")
         published = variant.get("publication") or {}
         held = len(published.get("held_back") or [])
         if held > publication.COURSE_HELD_BACK_MAX:
@@ -361,14 +364,37 @@ def _start_worker():
             _worker["thread"].start()
 
 
+_paused = threading.Event()
+
+
+def pause(paused=True):
+    """Stops the worker from starting another lesson (the one running finishes); False resumes it."""
+    if paused:
+        _paused.set()
+    else:
+        _paused.clear()
+
+
+def busy():
+    """True while a lesson is being prepared in this process."""
+    return bool(_stats.get("running"))
+
+
 def _run():
     while True:
+        while _paused.is_set():
+            time.sleep(0.5)
         key = _queue.get()
+        if _paused.is_set():
+            _queue.put(key)                    # back in line for when preparation resumes
+            continue
+        _stats["running"] = 1
         try:
             prepare(*key)
         except Exception as error:  # noqa: BLE001 - one failed job never stops the worker
             print("COURSE PREP ERROR:", error)
         finally:
+            _stats["running"] = 0
             with _lock:
                 _pending.discard(key)
 

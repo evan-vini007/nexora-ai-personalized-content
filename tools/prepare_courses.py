@@ -2,13 +2,14 @@
 (backend/course_prep.py), in this process, into the app's own course
 database, and reports each lesson as it is prepared.
 
-python tools/prepare_courses.py java-programming [more course ids] [--all]
+python tools/prepare_courses.py java-programming [more course ids] [--all] [--minutes N]
 python tools/prepare_courses.py --status
 
 Courses are prepared one after another in the order given (--all: the
 catalogue order, after the ones named). Interrupted? Run it again: lessons
 already READY are kept, the rest are queued again. A running NEXORA server
-also resumes queued lessons at start-up. Per-lesson timings are written to
+also resumes queued lessons at start-up. --minutes N: no new lesson is
+started after N minutes (the one being written finishes). Per-lesson timings are written to
 evaluation/course_prep-<course>.json.
 """
 
@@ -51,6 +52,9 @@ def report(course_id):
     return rows
 
 
+DEADLINE = {"at": None}
+
+
 def prepare(course_id):
     started = time.time()
     # lessons a stopped run left in the middle are queued again first
@@ -73,16 +77,23 @@ def prepare(course_id):
                 print(f"  [{time.strftime('%H:%M:%S')}] {key[0]}/{key[1]} {row['state']} {extra}", flush=True)
             elif row["state"] != seen.get(key):
                 seen[key] = row["state"]
-        state = course_prep.course_state(course_id)
         busy = any(r["state"] in ("QUEUED", *course_prep.WORKING) for r in states.values())
         if not busy:
             break
+        if DEADLINE["at"] and time.time() >= DEADLINE["at"]:
+            # time is up: no new lesson; the one being written finishes, the rest stay queued
+            course_prep.pause()
+            if not course_prep.busy():
+                print(f"{course_id}: stopped at the time limit; run again to continue", flush=True)
+                report(course_id)
+                return False
         time.sleep(5)
     rows = report(course_id)
     state = course_prep.course_state(course_id)
     took = round(time.time() - started)
     print(f"{course_id}: {state['state']}, {state['lessons_ready']}/{state['lessons_total']} ready in {took} s; "
           f"failed: {[r['lesson'] for r in rows if r['state'] == 'FAILED']}", flush=True)
+    return True
 
 
 def main():
@@ -91,6 +102,10 @@ def main():
         status()
         return
     courses.ensure_synced()
+    if "--minutes" in args:
+        minutes = float(args[args.index("--minutes") + 1])
+        DEADLINE["at"] = time.time() + 60 * minutes
+        args = [a for i, a in enumerate(args) if a != "--minutes" and (i == 0 or args[i - 1] != "--minutes")]
     names = [a for a in args if not a.startswith("--")]
     if "--all" in args:
         names += [c["id"] for c in courses.list_courses() if c["id"] not in names]
@@ -99,7 +114,8 @@ def main():
         print("The local model is not available (is Ollama running?).")
         sys.exit(1)
     for course_id in names:
-        prepare(course_id)
+        if not prepare(course_id):
+            break
 
 
 if __name__ == "__main__":

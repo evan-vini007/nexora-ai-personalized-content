@@ -38,6 +38,7 @@ import cancellation
 import priority
 import quiz_prep
 import course_prep
+import answering
 import config
 import evidence
 import history
@@ -377,7 +378,13 @@ def preemptible(token):
 
 # courses prepared before publication: the same pipeline as every answer,
 # outside the P0 count (a learner is not waiting for it)
-course_prep.configure(lambda question, preferences: _process_generation(question, preferences),
+def _prepare_lesson(question, preferences):
+    # every attempt is written afresh (a cached answer would repeat a failure)
+    answering.forget(question)
+    return _process_generation(question, preferences)
+
+
+course_prep.configure(_prepare_lesson,
                       lambda: get_backend(), lambda: get_nli(), preemptible)
 
 

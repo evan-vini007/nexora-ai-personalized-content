@@ -72,6 +72,13 @@ def clear_cache():
     _cache.clear()
 
 
+def forget(question):
+    """Drops every cached answer to this question (any preferences): the next one is written afresh."""
+    plain = " ".join(question.lower().split())
+    for key in [k for k in _cache if k[0] == plain]:
+        _cache.pop(key, None)
+
+
 # ------------------------------------------------------------
 # EVIDENCE
 # ------------------------------------------------------------
@@ -611,8 +618,12 @@ def answer_question(question, preferences, llm="default", progress=None,
     result["total_latency_ms"] = round((time.perf_counter() - started) * 1000)
     result["cached"] = False
 
-    # Do not cache fallbacks: the model may be back next time.
-    if result["generator"]["backend"] not in ("rules", "evidence") or llm is None:
+    # Do not cache fallbacks (the model may be back next time), nor an answer
+    # the verifier found problems in: asking again should give a new attempt.
+    flawed = (any(c.get("status") == "CONTRADICTED" for c in result["claims"]["claims"])
+              or result.get("consistency")
+              or (result.get("publication") or {}).get("held_back"))
+    if (result["generator"]["backend"] not in ("rules", "evidence") or llm is None) and not flawed:
         _cache_put(key, result)
 
     return result
