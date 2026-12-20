@@ -205,3 +205,25 @@ def test_a_citation_on_its_own_is_not_a_claim():
     assert [c["text"] for c in r["claims"]] == [TRUE_1, TRUE_2]
     assert r["verdict"] == "trustworthy"
     assert [c["status"] for c in r["citations"]] == ["unverified"]
+
+
+def test_a_cited_person_is_not_matched_to_an_article_by_surname(monkeypatch):
+    # real-model check 2026-12-21: "Smith et al." was reported as found
+    # because the knowledge base has "Smith (metalwork)"
+    import evidence
+    monkeypatch.setattr(evidence, "title_passages",
+                        lambda title, query, k=1: [{"title": "Smith (metalwork)", "text": "A smith works metal."}])
+    for name in ("Smith et al.", "Dr. Smith", "Smith", "Smith and Jones"):
+        assert citations.knowledge_base_lookup({"kind": "attribution", "name": name, "value": name}) is None
+
+
+def test_an_attribution_is_found_only_under_its_exact_title(monkeypatch):
+    import evidence
+    monkeypatch.setattr(evidence, "title_passages",
+                        lambda title, query, k=1: [{"title": "World Health Organization", "text": "The WHO ..."}])
+    assert citations.knowledge_base_lookup({"kind": "attribution", "name": "the World Health Organization",
+                                            "value": "the World Health Organization"}) is not None
+    monkeypatch.setattr(evidence, "title_passages",
+                        lambda title, query, k=1: [{"title": "Health", "text": "Health is ..."}])
+    assert citations.knowledge_base_lookup({"kind": "attribution", "name": "the World Health Organization",
+                                            "value": "the World Health Organization"}) is None

@@ -398,6 +398,22 @@ def in_context(citation, passages):
     return None
 
 
+# a single capitalised word is taken as a surname: "according to Wikipedia"
+# then stays unverified, the safe side
+PERSON = re.compile(r"(?i:\bet\s+al\b|\b(dr|prof|professor|mr|mrs|ms)\b\.?)|^[A-Z][a-z]+(\s+(and|&)\s+[A-Z][a-z]+)?$")
+
+
+def _names_a_person(name):
+    """'Smith et al.', 'Dr. Smith', 'Smith', 'Smith and Jones': people, not titles."""
+    return bool(PERSON.search(name.strip().rstrip(".,")))
+
+
+def _same_title(title, name):
+    """The article's title (without a "(disambiguation)" part) is the cited name."""
+    base = re.sub(r"\s*\(.*?\)\s*$", "", str(title or "")).strip().lower()
+    return bool(base) and base == name.strip().rstrip(".,").lower()
+
+
 def knowledge_base_lookup(citation):
     """
     The local knowledge base's document for a cited source, or None:
@@ -420,14 +436,18 @@ def knowledge_base_lookup(citation):
             title = _wiki_title(citation["value"])
             names = [title] if title else []
         elif kind == "attribution":
-            names = [re.sub(r"^the\s+", "", citation["name"], flags=re.IGNORECASE)]
+            name = re.sub(r"^the\s+", "", citation["name"], flags=re.IGNORECASE)
+            # a person ("Smith et al.", "Dr. Smith") is not an article: like a
+            # bare surname, it would match unrelated titles ("Smith (metalwork)")
+            names = [] if _names_a_person(name) else [name]
         elif kind == "author_year":
             names = []          # a surname alone names too many articles to be evidence of a paper
         else:
             names = []
         for name in names:
             found = evidence_layer.title_passages(name, name, k=1)
-            if found:
+            # only an article titled exactly after the cited name counts
+            if found and _same_title(found[0].get("title"), name):
                 return _source(found[0], f"the knowledge base has an article titled \"{found[0].get('title')}\"")
     except Exception:  # noqa: BLE001 - no index, no lookup: the citation stays unverified
         return None
