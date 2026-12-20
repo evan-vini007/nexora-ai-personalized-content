@@ -59,6 +59,36 @@ example another Nexora server holding its own copy of the NLI model).
 The measurements here were made on a laptop with an RTX 3050 (4 GB),
 an i5-13420H and 16 GB of RAM.
 
+## Evaluation harness for the official data (2026-12-20)
+
+The official datasets (PS2 benchmark, PS4 five-file export and its withheld
+held-out log) are handed out at the event; none is on this machine. The
+harness is ready for them and every report says whether its data is
+**OFFICIAL**, **INTERNAL** or **SYNTHETIC** (OFFICIAL only with an explicit
+`--official`, refused for our own files). Requirements and the evidence for
+each: `COMPLIANCE_MATRIX_TEMPLATE.md`.
+
+| Tool | What it does |
+|---|---|
+| `tools/official_data.py` | Reads JSON / JSONL / CSV / TSV; maps PS2 fields (`--map response=..,label=..,context=..,spans=..` or a mapping JSON; common names found automatically; a missing field is an error naming the fields present; unreadable labels are all listed, never guessed). Finds and ingests the PS4 files through `backend/ingest.py`; `topic_mastery.csv` is a reference only |
+| `tools/eval_ps2.py` | Adds detection **accuracy**, the confusion matrix, a label x classification table, correct statements flagged false (claim level), span P/R where span labels exist, explainability coverage of flagged spans, and calibration (reliability bins, ECE, Brier: internal and descriptive, not proof of calibration). `--check-only` validates a dataset without loading the model |
+| `tools/eval_recommender.py` | Loads the official export into a fresh database; splits `cutoff` (fixed or `auto`), `per-student` (last share of each student's completions) or `heldout` (a separate held-out log); P@5, R@5, NDCG@10, HitRate@5 with bootstrap 95% intervals over students; **simulated engagement lift** by offline replay (definition in the tool's docstring) for nexora vs popularity vs random |
+| `tools/bench_api.py` | /recommend and /verify latency over real HTTP against a running server (p50/p95/p99/max, warm-up excluded, cold first /verify call apart, contract checks) |
+| `tools/bench_memory.py` | RSS (with children) of a recommend-only process and of a server PID during a load; GPU memory from nvidia-smi, reported apart, never added to RAM |
+
+Tests: `tests/test_phase52_eval_ps2.py`, `test_phase52_eval_recommender.py`
+(metric formulas against hand counts), `test_phase52_eval_bench.py`.
+
+Synthetic baseline with the new harness, before the PS4 workstream changes
+(recommender at commit `deb8f31`; `ps4_recommender_synthetic-2026-12-20-baseline-deb8f31.*`):
+the ranking metrics reproduce the 2026-10-07 table exactly (nexora P@5 0.338,
+R@5 0.380, NDCG@10 0.493, HitRate@5 0.853). Replay over 1353 held-out
+opportunities, top 5: captured completion rate nexora 0.398 [0.370, 0.427],
+popularity 0.126 [0.107, 0.146], random 0.041 [0.031, 0.053]; lift 3.15
+[2.66, 3.82] over popularity and 9.61 [7.52, 12.93] over random. Synthetic
+logs hold completions only, so the replay completion rate is 1 by
+construction. SYNTHETIC, not an official result.
+
 ## Stabilisation audit (2026-10-20): hallucination detection
 
 Data: `tests/data/ps2_responses_v2.json` (`tools/make_ps2_v2.py`), 54
