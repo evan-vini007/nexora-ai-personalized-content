@@ -24,3 +24,4 @@ data/demo/
 # Session signing key (generated once per installation)
 data/secret.key
 data/backups/
+*.db.bak-*

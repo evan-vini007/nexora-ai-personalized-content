@@ -85,7 +85,11 @@ def test_weak_loops_and_arrays_come_first_with_loops_before_arrays():
 def test_an_unassessed_topic_does_not_outrank_a_failed_one_on_the_gap_feature():
     brief_example()
     rows = {r["content_id"]: r for r in recommender.candidates("ex")}
-    assert rows["java-arrays-2"]["features"]["gap"] > rows["java-classes-2"]["features"]["gap"]
+    # (Classes, built on the weak Loops, is not offered at all: any other
+    # never-assessed topic shows the rule)
+    unassessed = [r for r in rows.values() if not mastery.compute("ex")[r["topic_id"]]["evidence"]]
+    assert unassessed
+    assert all(rows["java-arrays-2"]["features"]["gap"] > r["features"]["gap"] for r in unassessed)
 
 
 # ------------------------------------------------------------

@@ -425,6 +425,14 @@ def _score(student_id, context, before, weights):
     counts = store.completions_by_content(before=before)
     top_count = max(counts.values(), default=0)
     blocked_by = _blocked_by(current_id, mastery, topics)
+    # a NEW topic (never assessed) is not started on a foundation that
+    # assessments showed to be weak; a topic already assessed stays on offer
+    # (to reinforce it), and a foundation only assumed weak (never assessed)
+    # does not hide anything
+    shown_weak = {p for p in blocked_by if mastery.get(p, {}).get("evidence")}
+    built_on_blocked = {tid for tid in topics if tid not in blocked_by
+                        and not mastery.get(tid, {}).get("evidence")
+                        and shown_weak & set(mastery_model.prerequisite_chain(tid, topics)[:-1])}
     total_weight = sum(weights.values()) or 1.0
 
     open_items = [c for c in store.content() if c["content_id"] not in s["completed"] and c["topic_id"] in topics]
@@ -439,6 +447,11 @@ def _score(student_id, context, before, weights):
         features, m = _features(item, topics, mastery, profile, context, distances, counts, top_count,
                                 s["completed"], s["last_scores"], s["by_id"], s["affinity"], signal, rereads)
         if features["readiness"] < BLOCKED_BELOW:
+            continue
+        # a new topic built (further down the chain) on a prerequisite that
+        # comes first: not offered until that prerequisite is ready
+        # (readiness above sees only the direct prerequisites)
+        if item["topic_id"] in built_on_blocked:
             continue
         if info.get("state") == "mastered" and item["difficulty"] <= m - REDUNDANT_MARGIN:
             continue
