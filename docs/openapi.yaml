@@ -9,88 +9,157 @@ info:
     (DeBERTa-v3-base MNLI/FEVER/ANLI) verifies it against local knowledge, and a
     deterministic recommender ranks the content catalog from learner data.
     No paid or third-party AI service is called.
+
+    The official PS2 and PS4 endpoints are tagged PS2 / PS4. Their contract
+    fields are always present with the documented types; extra fields add
+    detail. Errors are JSON `{"error": "..."}` (400 for a body that is not a
+    JSON object or has a field of the wrong type, 403 for another learner's
+    data, 501 for a component that is not installed, 503 for a missing model).
+    Served by the Flask app (port 5000) and, unchanged, through the FastAPI
+    server (port 8000, where /docs shows this specification).
 servers:
+  - url: http://127.0.0.1:8000
+    description: FastAPI server (the Flask app mounted; /docs)
   - url: http://127.0.0.1:5000
+    description: Flask server
+tags:
+  - {name: PS2, description: Hallucination detection and reliability scoring}
+  - {name: PS4, description: Personalised content recommendation}
 paths:
   /api/v1/health:
     get:
+      tags: [PS2, PS4]
       summary: Components and their state
+      description: >
+        Always 200 while the server runs. `status` is "ok" when the verifier, the
+        knowledge base and the learner store are ready, else "degraded" (the
+        generator is optional: verify and recommend work without it). `?deep=1`
+        also checks that the local model can generate.
+      parameters:
+        - {name: deep, in: query, required: false, schema: {type: string, enum: ["1"]}}
       responses:
         "200":
-          description: Health report ("ok" when verifier, knowledge base and learner store are ready, else "degraded")
+          description: Health report
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  status: {type: string, enum: [ok, degraded]}
-                  service: {type: string}
-                  version: {type: string}
-                  time: {type: string, format: date-time}
-                  components:
-                    type: object
-                    additionalProperties:
-                      type: object
-                      properties:
-                        status: {type: string, enum: [ok, unavailable, error]}
+              schema: {$ref: "#/components/schemas/Health"}
+              example:
+                status: ok
+                service: nexora
+                version: "1.0"
+                time: "2026-12-20T10:00:00+00:00"
+                components:
+                  verifier: {status: ok, model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli, loaded: true, device: cuda}
+                  generator: {status: ok, state: ready, model: "qwen2.5:3b"}
+                  knowledge_base: {status: ok, documents: 120, chunks: 2400}
+                  learner_store: {status: ok, students: 300, topics: 40, content: 160}
+                  courses: {status: ok, courses: 12, errors: []}
   /api/v1/verify:
     post:
+      tags: [PS2]
       summary: PS2 - verify an AI response
       description: |
         Extracts the response's claims, verifies each against the given
         source_context and (unless use_knowledge_base is false) the local
-        knowledge base with the NLI model, checks the claims against each other,
-        and returns the validation report.
+        knowledge base with the NLI model, checks the claims against each other
+        and the citations it contains, and returns the validation report.
+
+        `verdict` is always one of the four official values. The five-way
+        `classification` adds `unverifiable` (too little evidence to judge);
+        such a response has verdict `partially_reliable`. Claims without
+        evidence are never counted as false. The scores are heuristic
+        estimates, not calibrated probabilities (see `methodology`).
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [response_text]
-              properties:
-                response_text: {type: string, maxLength: 20000}
-                source_context: {type: array, items: {type: string}, maxItems: 50}
-                use_knowledge_base: {type: boolean, default: true}
-                subject: {type: string, description: Optional subject hint for claim extraction}
-            example:
-              response_text: Photosynthesis takes place in the mitochondria. Oxygen is released.
-              source_context: ["Photosynthesis takes place in the chloroplasts. Oxygen is released as a by-product."]
+            schema: {$ref: "#/components/schemas/VerifyRequest"}
+            examples:
+              with_context:
+                summary: A contradicted claim against the given context
+                value:
+                  response_text: Photosynthesis takes place in the mitochondria. Oxygen is released.
+                  source_context: ["Photosynthesis takes place in the chloroplasts. Oxygen is released as a by-product."]
+              minimal:
+                summary: Only the required field (checked against the local knowledge base)
+                value: {response_text: "Python was created by Guido van Rossum."}
       responses:
         "200":
           description: Validation report
           content:
             application/json:
               schema: {$ref: "#/components/schemas/ValidationReport"}
-        "400": {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
-        "503": {description: The verification model is not installed}
+              example:
+                reliability_score: 0.31
+                hallucination_probability: 0.96
+                verdict: misleading
+                classification: misleading
+                decision: reject
+                confidence_score: 1.0
+                factual_consistency: 0.5
+                verdict_reason: 1 claim is contradicted by the evidence, while the rest is not.
+                flagged_spans:
+                  - text: Photosynthesis takes place in the mitochondria.
+                    reason: The source context says photosynthesis takes place in the chloroplasts.
+                    type: contradicted
+                    severity: high
+                    classification: fact
+                    verification_verdict: CONTRADICTED
+                    start: 0
+                    end: 47
+                    sentence: Photosynthesis takes place in the mitochondria.
+                    evidence:
+                      - {text: Photosynthesis takes place in the chloroplasts., source: Provided source context, source_type: request, credibility: 1.0}
+                    source_reference: Source context 1
+                    explanation: The provided source names a different organelle.
+                    confidence: 0.97
+                citations: []
+                methodology: {calibrated: false, note: Heuristic scores from NLI probabilities; not calibrated on an official dataset.}
+                scores_available: true
+        "400": {description: "Not a JSON object, response_text missing/empty/too long, source_context not a list of strings", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "503": {description: The verification model is not installed, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
   /api/v1/recommend:
     post:
+      tags: [PS4]
       summary: PS4 - ranked next learning resources for a student
+      description: >
+        Ranks the content catalog for the student from their mastery, prerequisites,
+        engagement and preferences. Every recommendation has a non-empty `reason`
+        and a `score` from 0 to 1; a result that would break this is answered 500
+        (reason contract_violation), never sent. A learner of the app (account or
+        guest id) is readable only by that learner (403 otherwise).
       requestBody:
         required: true
         content:
           application/json:
-            schema:
-              type: object
-              required: [student_id]
-              properties:
-                student_id: {type: string}
-                top_k: {type: integer, minimum: 1, maximum: 50, default: 5}
-                context:
-                  type: object
-                  properties:
-                    current_topic: {type: string, description: Topic id or free text, matched to the catalog}
-                    minutes_available: {type: integer}
-                    preferred_format: {type: string, enum: [article, video, exercise, project]}
-            example: {student_id: demo-weak, top_k: 5, context: {current_topic: recursion}}
+            schema: {$ref: "#/components/schemas/RecommendRequest"}
+            examples:
+              official: {value: {student_id: demo-weak, top_k: 5, context: {current_topic: recursion}}}
+              minimal: {value: {student_id: demo-weak}}
       responses:
         "200":
           description: Recommendations, each with its reason
           content:
             application/json:
               schema: {$ref: "#/components/schemas/Recommendations"}
-        "400": {description: Invalid request, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+              example:
+                student_id: demo-weak
+                generated_at: "2026-12-20T10:00:00+00:00"
+                recommendations:
+                  - content_id: recursion-1
+                    title: Recursion basics (video)
+                    score: 0.82
+                    reason: Your last recursion quiz was 3/10; this 8-minute video revisits base cases.
+                    kind: revision
+                    topic_id: recursion
+                    difficulty: 0.25
+                    format: video
+                    factors: {gap: 0.2, relevance: 0.22, difficulty_fit: 0.12}
+                ranking: {model: weighted-features, version: "1"}
+                known_student: true
+        "400": {description: "Not a JSON object; student_id missing or not a string; top_k not an integer 1-50; context not an object; current_topic not a string", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "403": {description: Another learner's data, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "500": {description: "The recommender broke the contract (reason contract_violation)", content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
   /api/v1/students:
     get:
       summary: Learners in the local store
@@ -119,35 +188,65 @@ paths:
         "200": {description: The stored profile}
   /api/v1/students/{student_id}/mastery:
     get:
+      tags: [PS4]
       summary: PS4 - topic mastery (0-1), gaps and mastered topics
+      description: >
+        Mastery of every catalog topic from the student's assessments (recency-weighted,
+        shrunk towards a prior from the learner's level). An unknown student gets the
+        prior for every topic with known_student false.
       parameters: [{$ref: "#/components/parameters/StudentId"}]
       responses:
         "200":
           description: Mastery per catalog topic
           content:
             application/json:
-              schema:
-                type: object
-                properties:
-                  student_id: {type: string}
-                  known_student: {type: boolean}
-                  method: {type: string}
-                  thresholds: {type: object}
-                  gaps: {type: array, items: {type: string}}
-                  mastered: {type: array, items: {type: string}}
-                  topics:
-                    type: array
-                    items:
-                      type: object
-                      properties:
-                        topic_id: {type: string}
-                        name: {type: string}
-                        subject: {type: string}
-                        mastery: {type: number, minimum: 0, maximum: 1}
-                        evidence: {type: integer, description: number of assessments}
-                        last_score: {type: number, nullable: true}
-                        state: {type: string, enum: [gap, developing, mastered, not_assessed]}
-                        updated_at: {type: string, nullable: true}
+              schema: {$ref: "#/components/schemas/Mastery"}
+              example:
+                student_id: demo-weak
+                known_student: true
+                level: beginner
+                generated_at: "2026-12-20T10:00:00+00:00"
+                method: recency-weighted mean of assessment scores, shrunk towards a prior from the learner's level
+                thresholds: {gap_below: 0.6, mastered_at: 0.8}
+                topics:
+                  - {topic_id: recursion, name: Recursion, subject: Java, mastery: 0.34, evidence: 2, last_score: 0.3, state: gap, updated_at: "2026-12-19T09:00:00+00:00"}
+                gaps: [Recursion]
+                mastered: []
+        "403": {description: Another learner's data, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+  /api/v1/students/{student_id}/adaptive-plan:
+    get:
+      tags: [PS4]
+      summary: PS4 - adaptive learning plan (diagnostic, gaps, sequence, next resources)
+      description: >
+        From the student's mastery and the prerequisite graph: whether a diagnostic
+        assessment is needed and on which topics, the gaps, and the sequence of
+        topics towards the goal, each with its action (learn, reinforce, skip,
+        advance), mastery and reason, plus the next recommendations. 501 when the
+        adaptive planner is not installed on the server.
+      parameters:
+        - {$ref: "#/components/parameters/StudentId"}
+        - {name: goal, in: query, required: false, description: "A topic id, or free text matched to the catalog", schema: {type: string, maxLength: 200}}
+      responses:
+        "200":
+          description: The plan
+          content:
+            application/json:
+              schema: {$ref: "#/components/schemas/AdaptivePlan"}
+              example:
+                student_id: demo-weak
+                generated_at: "2026-12-20T10:00:00+00:00"
+                diagnostic_needed: false
+                diagnostic: []
+                gaps: [methods]
+                sequence:
+                  - {topic_id: loops, action: skip, reason: Mastered (0.86)., mastery: 0.86}
+                  - {topic_id: methods, action: reinforce, reason: Last score 4/10 is below the gap threshold., mastery: 0.41}
+                  - {topic_id: recursion, action: learn, reason: Your goal; its prerequisites come first., mastery: 0.3}
+                next: []
+        "400": {description: goal too long, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "403": {description: Another learner's data, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "404": {description: The goal matches no catalog topic, content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
+        "501": {description: The adaptive planner is not installed (reason not_implemented), content: {application/json: {schema: {$ref: "#/components/schemas/Error"}}}}
   /api/v1/students/{student_id}/assessments:
     post:
       summary: PS4 - record an assessment (mastery and recommendations update)
@@ -241,6 +340,7 @@ paths:
         "200": {description: The progress}
         "404": {description: No such course}
   /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/start:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
     post:
       summary: Link the generated AI lesson to a lesson the learner may open
       requestBody:
@@ -258,6 +358,7 @@ paths:
         "409": {description: "Not enrolled or the lesson is locked (reason: not_enrolled, locked)"}
         "422": {description: "No generated lesson content (reason: no_lesson_content)"}
   /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/open:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
     post:
       summary: The lesson to show - yours, a verified cached copy saved as yours, or the question to generate
       requestBody:
@@ -275,13 +376,31 @@ paths:
       responses:
         "200": {description: "{status: ready, source: yours|cache, interaction} or {status: generate, question}"}
         "409": {description: Not enrolled or locked}
+  /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/slides:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
+    post:
+      summary: Record that the learner viewed slide n of the lesson's deck
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [slide]
+              properties:
+                slide: {type: integer, minimum: 1}
+      responses:
+        "200": {description: "{progress}: the progress through the deck"}
+        "400": {description: slide is not a slide number}
   /api/v1/courses/{course_id}/lessons/{module_id}/{lesson_id}/complete:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {$ref: "#/components/parameters/ModuleId"}, {$ref: "#/components/parameters/LessonId"}]
     post:
       summary: Complete a lesson whose AI lesson was generated
       responses:
         "200": {description: "The course progress, with changed: false when it was already completed"}
         "409": {description: "Not studied, locked or not enrolled (reason)"}
   /api/v1/courses/{course_id}/assessments:
+    parameters: [{$ref: "#/components/parameters/CourseId"}]
     post:
       summary: Prepare a module or final assessment in the background (or reopen the unfinished one)
       requestBody:
@@ -298,12 +417,14 @@ paths:
         "202": {description: "{assessment: {assessment_id, status: preparing|ready|failed|submitted, progress, error}, rules, quiz, result}"}
         "409": {description: "Not open yet, already passed, no attempts left or waiting (error says which)"}
   /api/v1/courses/{course_id}/assessments/{assessment_id}:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {name: assessment_id, in: path, required: true, schema: {type: string}}]
     get:
       summary: The assessment's status, its questions without the key, or its result
       responses:
         "200": {description: "{assessment, rules, quiz, result}"}
         "404": {description: Not this learner's assessment}
   /api/v1/courses/{course_id}/assessments/{assessment_id}/submit:
+    parameters: [{$ref: "#/components/parameters/CourseId"}, {name: assessment_id, in: path, required: true, schema: {type: string}}]
     post:
       summary: Submit answers; graded on the server, the attempt recorded, mastery per lesson updated
       requestBody:
@@ -466,78 +587,257 @@ paths:
       summary: The current learner's enrolled courses, most recently active first
       responses:
         "200": {description: "{courses: [{course_id, title, progress, completed, current, next, milestones}]}"}
+  /api/v1/admin/status:
+    get:
+      summary: Whether this request is an administrator's (this machine, or X-Nexora-Admin)
+      responses:
+        "200": {description: "{admin: true}"}
+        "403": {description: Administrators only}
+  /api/v1/admin/course-prep:
+    get:
+      summary: Course preparation overview (administrators)
+      responses:
+        "200": {description: Every course's preparation state}
+        "403": {description: Administrators only}
+  /api/v1/admin/course-prep/{course_id}:
+    parameters: [{$ref: "#/components/parameters/CourseId"}]
+    get:
+      summary: One course's lessons and their preparation state (administrators)
+      responses:
+        "200": {description: "{course, state, lessons: [{module_id, lesson_id, title, state, attempts, error, checks, ...}]}"}
+        "403": {description: Administrators only}
+        "404": {description: No such course}
+    post:
+      summary: Queue the course's lessons not prepared for their current definition (administrators)
+      responses:
+        "202": {description: "{queued, state, ...}"}
+        "403": {description: Administrators only}
+        "404": {description: No such course}
+  /api/v1/admin/metrics:
+    get:
+      summary: Process and system metrics (administrators)
+      responses:
+        "200": {description: Memory, CPU and job counts}
+        "403": {description: Administrators only}
+  /api/v1/content-checks:
+    get:
+      summary: The current learner's stored content checks
+      responses:
+        "200": {description: "{checks: [...]}"}
+    post:
+      summary: Check text from any source (claims, verification, optional corrections) and store the result
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [text]
+              properties:
+                text: {type: string}
+                subject: {type: string, maxLength: 120}
+                corrections: {type: boolean, default: true}
+      responses:
+        "201": {description: The stored check}
+        "400": {description: Invalid text}
+  /api/v1/content-checks/{check_id}:
+    parameters: [{name: check_id, in: path, required: true, schema: {type: string}}]
+    get:
+      summary: One stored content check of the current learner
+      responses:
+        "200": {description: The check}
+        "404": {description: No such check}
+    delete:
+      summary: Delete one stored content check
+      responses:
+        "200": {description: "{deleted: check_id}"}
+        "404": {description: No such check}
 components:
   parameters:
     StudentId: {name: student_id, in: path, required: true, schema: {type: string}}
+    CourseId: {name: course_id, in: path, required: true, schema: {type: string}}
+    ModuleId: {name: module_id, in: path, required: true, schema: {type: string}}
+    LessonId: {name: lesson_id, in: path, required: true, schema: {type: string}}
   schemas:
     Error:
       type: object
-      properties: {error: {type: string}}
+      required: [error]
+      properties:
+        error: {type: string}
+        reason: {type: string, description: "a machine-readable cause, where there is one (e.g. contract_violation, not_implemented)"}
+        detail: {type: string}
+    Health:
+      type: object
+      required: [status, components]
+      properties:
+        status: {type: string, enum: [ok, degraded]}
+        service: {type: string, example: nexora}
+        version: {type: string}
+        time: {type: string, format: date-time}
+        components:
+          type: object
+          description: verifier, generator, knowledge_base, learner_store, courses
+          additionalProperties:
+            type: object
+            required: [status]
+            properties:
+              status: {type: string, enum: [ok, degraded, unavailable, error]}
+              detail: {type: string}
+    VerifyRequest:
+      type: object
+      required: [response_text]
+      properties:
+        response_text: {type: string, minLength: 1, maxLength: 20000, description: The AI-generated text to check}
+        source_context:
+          type: array
+          nullable: true
+          maxItems: 50
+          items: {type: string}
+          description: Passages the response should be grounded in (optional; absent or null means none; a single string is taken as one passage)
+        use_knowledge_base: {type: boolean, default: true, description: also search NEXORA's local knowledge base}
+        subject: {type: string, maxLength: 120, description: Optional subject hint for claim extraction}
+    Evidence:
+      type: object
+      properties:
+        text: {type: string}
+        source: {type: string, nullable: true}
+        source_type: {type: string, description: "request, curated, encyclopedia, upload"}
+        credibility: {type: number, minimum: 0, maximum: 1, description: a fixed prior per source type, not a learned value}
+        title: {type: string, nullable: true}
+        url: {type: string, nullable: true}
+        entailment: {type: number, nullable: true}
+        contradiction: {type: number, nullable: true}
     FlaggedSpan:
       type: object
       required: [text, reason]
       properties:
         text: {type: string}
         reason: {type: string}
-        type: {type: string, enum: [contradicted, self_contradiction, inconclusive, unverified]}
+        classification: {type: string, enum: [fact, assumption, opinion, inference, citation, unverifiable]}
+        verification_verdict: {type: string, enum: [SUPPORTED, CONTRADICTED, UNCERTAIN]}
+        type: {type: string, description: "contradicted, self_contradiction, inconclusive, unverified, or a citation problem"}
         severity: {type: string, enum: [high, medium, low]}
         start: {type: integer, nullable: true, description: character offset in response_text}
         end: {type: integer, nullable: true}
+        sentence: {type: string, nullable: true}
         evidence:
-          type: object
+          description: The evidence for this span (a list; older servers sent one object or null)
+          oneOf:
+            - {type: array, items: {$ref: "#/components/schemas/Evidence"}}
+            - {$ref: "#/components/schemas/Evidence"}
           nullable: true
-          properties:
-            text: {type: string}
-            source: {type: string}
-            entailment: {type: number}
-            contradiction: {type: number}
+        source_reference: {type: string, nullable: true, description: the best evidence's source title, url or reference}
+        explanation: {type: string, description: why it was flagged, in plain language}
+        confidence: {type: number, nullable: true, minimum: 0, maximum: 1}
         contradiction_probability: {type: number, nullable: true}
         support_probability: {type: number, nullable: true}
+    Citation:
+      type: object
+      properties:
+        text: {type: string}
+        kind: {type: string, enum: [url, doi, author_year, numeric, attribution]}
+        status: {type: string, enum: [verified, unverified, malformed, contradicted]}
+        reason: {type: string}
+        matched_source: {type: string, nullable: true}
+    Claim:
+      type: object
+      additionalProperties: true
+      properties:
+        id: {type: string}
+        text: {type: string}
+        status: {type: string, enum: [SUPPORTED, LIKELY_SUPPORTED, CONTRADICTED, UNCERTAIN, NOT_VERIFIED]}
+        classification: {type: string, enum: [fact, assumption, opinion, inference, citation, unverifiable]}
+        verification_verdict: {type: string, enum: [SUPPORTED, CONTRADICTED, UNCERTAIN]}
+        support_probability: {type: number, nullable: true}
+        contradiction_probability: {type: number, nullable: true}
+        reason: {type: string, nullable: true}
     ValidationReport:
       type: object
       required: [reliability_score, hallucination_probability, verdict, flagged_spans]
       properties:
-        reliability_score: {type: number, nullable: true, minimum: 0, maximum: 1, description: expected share of correct claims}
-        hallucination_probability: {type: number, nullable: true, minimum: 0, maximum: 1,
+        reliability_score: {type: number, minimum: 0, maximum: 1, description: "expected share of correct claims (see scores_available)"}
+        hallucination_probability: {type: number, minimum: 0, maximum: 1,
                                     description: "probability that at least one claim is false (contradicted claims and self-contradictions; unverified claims add nothing)"}
+        verdict: {type: string, enum: [trustworthy, partially_reliable, misleading, fabricated], description: the official verdict}
+        classification: {type: string, enum: [trustworthy, partially_reliable, misleading, fabricated, unverifiable], description: "the five-way assessment; unverifiable has verdict partially_reliable"}
+        decision: {type: string, enum: [accept, review, reject]}
         confidence_score: {type: number, nullable: true, description: how much of the response the evidence could decide}
         factual_consistency: {type: number, nullable: true, description: share of decided claims that are supported}
-        verdict: {type: string, enum: [trustworthy, partially_reliable, misleading, fabricated, unverifiable]}
-        decision: {type: string, enum: [accept, review, reject]}
         verdict_reason: {type: string}
+        recommended_action: {type: string}
+        limitations: {type: array, items: {type: string}}
         flagged_spans: {type: array, items: {$ref: "#/components/schemas/FlaggedSpan"}}
+        claims: {type: array, items: {$ref: "#/components/schemas/Claim"}}
+        citations: {type: array, items: {$ref: "#/components/schemas/Citation"}}
+        methodology:
+          type: object
+          properties:
+            calibrated: {type: boolean, description: false - the scores are heuristic, not calibrated probabilities}
+            note: {type: string}
+        scores_available:
+          type: boolean
+          description: >
+            false when nothing could be checked: the scores are then a stated stand-in
+            (no factual claims: 1.0 / 0.0; claims that could not be checked: 0.5 / 0.5),
+            explained in score_note
+        score_note: {type: string}
         claims_total: {type: integer}
         claims_decided: {type: integer}
         counts: {type: object}
-        claims: {type: array, items: {type: object}}
+        self_contradictions: {type: integer}
+        risk_level: {type: string, nullable: true}
+        skipped_sentences: {type: array, items: {type: string}}
+        sources_used: {type: object}
+        model: {type: object}
         timing_ms: {type: object}
+    RecommendRequest:
+      type: object
+      required: [student_id]
+      properties:
+        student_id: {type: string, maxLength: 200}
+        top_k: {type: integer, minimum: 1, maximum: 50, default: 5}
+        context:
+          type: object
+          nullable: true
+          properties:
+            current_topic: {type: string, nullable: true, maxLength: 200, description: Topic id or free text, matched to the catalog (optional)}
+            minutes_available: {type: integer}
+            preferred_format: {type: string, enum: [article, video, exercise, project]}
+    Recommendation:
+      type: object
+      required: [content_id, title, score, reason]
+      properties:
+        content_id: {type: string}
+        title: {type: string}
+        score: {type: number, format: float, minimum: 0, maximum: 1}
+        reason: {type: string, minLength: 1, description: why this resource, from the learner's own data}
+        kind: {type: string, enum: [next_lesson, practice, revision, supplementary, advanced]}
+        topic_id: {type: string}
+        difficulty: {type: number}
+        format: {type: string}
+        factors: {type: object, additionalProperties: {type: number}, description: each ranking signal's contribution to score}
+        rank: {type: integer}
+        action: {type: string, enum: [reinforce, prerequisite, learn_next, advance]}
+        topic: {type: string}
+        duration_min: {type: integer, nullable: true}
+        topic_mastery: {type: number}
+        features: {type: object, description: the ranking signals, each 0-1}
     Recommendations:
       type: object
       required: [student_id, generated_at, recommendations]
       properties:
         student_id: {type: string}
-        generated_at: {type: string, format: date-time}
+        generated_at: {type: string, format: date-time, description: ISO-8601 with a time zone (UTC)}
+        recommendations: {type: array, items: {$ref: "#/components/schemas/Recommendation"}}
+        ranking:
+          type: object
+          properties:
+            model: {type: string}
+            version: {type: string}
+        known_student: {type: boolean}
         cold_start: {type: boolean}
         current_topic: {type: object, nullable: true}
-        recommendations:
-          type: array
-          items:
-            type: object
-            required: [content_id, title, score, reason]
-            properties:
-              content_id: {type: string}
-              title: {type: string}
-              score: {type: number}
-              reason: {type: string}
-              rank: {type: integer}
-              action: {type: string, enum: [reinforce, prerequisite, learn_next, advance]}
-              topic_id: {type: string}
-              topic: {type: string}
-              format: {type: string}
-              difficulty: {type: number}
-              duration_min: {type: integer}
-              topic_mastery: {type: number}
-              features: {type: object, description: the ranking signals, each 0-1}
+        candidates: {type: integer}
         learning_path:
           type: array
           items:
@@ -549,3 +849,51 @@ components:
               state: {type: string}
               step: {type: string, enum: [done, next, later, unassessed]}
         latency_ms: {type: number}
+    MasteryTopic:
+      type: object
+      properties:
+        topic_id: {type: string}
+        name: {type: string}
+        subject: {type: string, nullable: true}
+        mastery: {type: number, minimum: 0, maximum: 1}
+        evidence: {type: integer, description: number of assessments}
+        last_score: {type: number, nullable: true}
+        scores: {type: array, items: {type: number}, description: the last five scores (0-1)}
+        state: {type: string, enum: [gap, developing, mastered, not_assessed]}
+        updated_at: {type: string, nullable: true}
+    Mastery:
+      type: object
+      required: [student_id, topics]
+      properties:
+        student_id: {type: string}
+        known_student: {type: boolean}
+        level: {type: string, nullable: true}
+        generated_at: {type: string, format: date-time}
+        method: {type: string}
+        thresholds:
+          type: object
+          properties:
+            gap_below: {type: number}
+            mastered_at: {type: number}
+        topics: {type: array, items: {$ref: "#/components/schemas/MasteryTopic"}}
+        gaps: {type: array, items: {type: string}, description: names of the gap topics, weakest first}
+        mastered: {type: array, items: {type: string}}
+    PlanStep:
+      type: object
+      required: [topic_id, action, reason]
+      properties:
+        topic_id: {type: string}
+        action: {type: string, enum: [learn, reinforce, skip, advance]}
+        reason: {type: string}
+        mastery: {type: number, nullable: true}
+    AdaptivePlan:
+      type: object
+      required: [student_id, generated_at, diagnostic_needed, diagnostic, gaps, sequence, next]
+      properties:
+        student_id: {type: string}
+        generated_at: {type: string, format: date-time}
+        diagnostic_needed: {type: boolean, description: true when too little is known to place the learner}
+        diagnostic: {type: array, items: {type: string}, description: topic ids to assess first}
+        gaps: {type: array, items: {}, description: the topics below the gap threshold}
+        sequence: {type: array, items: {$ref: "#/components/schemas/PlanStep"}}
+        next: {type: array, items: {$ref: "#/components/schemas/Recommendation"}}

@@ -6,6 +6,7 @@
 #   POST /api/v1/verify                        PS2: verify a response (trust.verify_text)
 #   POST /api/v1/recommend                     PS4: ranked next resources (recommender)
 #   GET  /api/v1/students/<id>/mastery         PS4: topic mastery and gaps
+#   GET  /api/v1/students/<id>/adaptive-plan?goal=   PS4: diagnostic, gaps, sequence (adaptive.py)
 #   PUT  /api/v1/students/<id>                 PS4: create / update a learner profile
 #   POST /api/v1/students/<id>/assessments     PS4: record a score (mastery is recomputed)
 #   POST /api/v1/students/<id>/engagement      PS4: record content accessed
@@ -33,9 +34,18 @@
 #   GET  /api/v1/certificates/<cid>            public verification: name, course, date
 #
 # Specified in docs/openapi.yaml. All processing is local.
+#
+# The official PS2/PS4 contracts are held here, at the edge, whatever the
+# modules underneath return: the verdict of /verify is one of the four
+# official values (the five-way value, with "unverifiable", is kept in
+# `classification`), its scores are numbers, and a recommendation without
+# a reason or with a score outside 0-1 is an error (500), never sent.
 
 import json
+import logging
+import math
 import time
+from datetime import datetime, timezone
 
 from flask import Blueprint, jsonify, request
 
@@ -60,9 +70,16 @@ from llm import get_backend
 from nli import get_nli
 
 api = Blueprint("api_v1", __name__, url_prefix="/api/v1")
+log = logging.getLogger("nexora.api_v1")
 
 MAX_RESPONSE_CHARS = 20000
 MAX_CONTEXT_ITEMS = 50
+MAX_STUDENT_ID_CHARS = 200
+MAX_TOPIC_CHARS = 200
+TOP_K_DEFAULT, TOP_K_MAX = 5, 50
+
+# PS2: the only values `verdict` may take (the official enum)
+OFFICIAL_VERDICTS = ("trustworthy", "partially_reliable", "misleading", "fabricated")
 
 
 def error(message, status=400):
@@ -100,6 +117,162 @@ def bad_request(exc):
 @api.errorhandler(Forbidden)
 def forbidden(exc):
     return error("That learner's data belongs to someone else.", 403)
+
+
+class ContractError(Exception):
+    """A module returned something the official contract does not allow."""
+
+
+@api.errorhandler(ContractError)
+def contract_broken(exc):
+    # never sent half-right: the problem is logged and named in the reply
+    log.error("API contract violation: %s", exc)
+    return jsonify({"error": "The server produced a response that breaks the API contract.",
+                    "reason": "contract_violation", "detail": str(exc)}), 500
+
+
+# ------------------------------------------------------------
+# THE OFFICIAL CONTRACTS (PS2 /verify, PS4 /recommend)
+# ------------------------------------------------------------
+
+def _iso_utc(value):
+    """generated_at as ISO-8601 with a time zone: kept when it is one, else now (UTC)."""
+    try:
+        parsed = datetime.fromisoformat(str(value))
+    except (TypeError, ValueError):
+        return store.now()
+    if parsed.tzinfo is None:             # a naive time from the store is UTC
+        parsed = parsed.replace(tzinfo=timezone.utc)
+    return parsed.isoformat(timespec="seconds")
+
+
+def _probability(value):
+    """A float 0-1, or None when it is missing or not a number."""
+    if isinstance(value, bool) or not isinstance(value, (int, float)) or math.isnan(value):
+        return None
+    return float(min(1.0, max(0.0, value)))
+
+
+def official_verify(result):
+    """
+    The PS2 contract on top of trust's report, extra fields kept:
+      verdict          one of OFFICIAL_VERDICTS; any other value (the old
+                       "unverifiable") becomes partially_reliable, with the
+                       original kept in classification
+      classification   the five-way value (trust's, else the verdict)
+      reliability_score, hallucination_probability   floats 0-1. When the
+                       report has none (nothing could be checked), an
+                       explicit stand-in: no claims at all -> 1.0 / 0.0
+                       (nothing was asserted that could be false); claims
+                       that could not be checked -> 0.5 / 0.5 (no
+                       information either way); scores_available says so
+      flagged_spans    a list, each span with text and reason strings
+    """
+
+    report = dict(result)
+    verdict = report.get("verdict")
+    if not report.get("classification"):
+        report["classification"] = verdict
+    if verdict not in OFFICIAL_VERDICTS:
+        report["verdict"] = "partially_reliable"
+
+    reliability = _probability(report.get("reliability_score"))
+    hallucination = _probability(report.get("hallucination_probability"))
+    report["scores_available"] = reliability is not None and hallucination is not None
+    if not report["scores_available"]:
+        nothing_claimed = not report.get("claims_total")
+        if reliability is None:
+            reliability = 1.0 if nothing_claimed else 0.5
+        if hallucination is None:
+            hallucination = 0.0 if nothing_claimed else 0.5
+        report["score_note"] = (
+            "No factual claim was found, so nothing could be false: the scores are 1.0 / 0.0 by definition."
+            if nothing_claimed else
+            "The claims could not be checked against evidence: 0.5 stands for no information either way, "
+            "not a measured probability.")
+    report["reliability_score"], report["hallucination_probability"] = reliability, hallucination
+
+    spans = report.get("flagged_spans")
+    report["flagged_spans"] = [{**span, "text": str(span.get("text") or ""), "reason": str(span.get("reason") or "")}
+                               for span in (spans if isinstance(spans, list) else []) if isinstance(span, dict)]
+    return report
+
+
+def official_recommendations(result, student_id):
+    """
+    The PS4 contract checked on recommender's result: every item has a
+    content_id, a title, a float score 0-1 and a non-empty reason. A broken
+    item is not dropped or patched: the whole reply is a ContractError.
+    """
+
+    result = dict(result)
+    result["student_id"] = student_id
+    result["generated_at"] = _iso_utc(result.get("generated_at"))
+    items = result.get("recommendations")
+    if not isinstance(items, list):
+        raise ContractError("recommendations is not a list")
+    checked = []
+    for position, item in enumerate(items):
+        where = f"recommendations[{position}] ({item.get('content_id') if isinstance(item, dict) else item!r})"
+        if not isinstance(item, dict):
+            raise ContractError(f"{where} is not an object")
+        if not isinstance(item.get("content_id"), str) or not item["content_id"]:
+            raise ContractError(f"{where} has no content_id")
+        if not isinstance(item.get("title"), str) or not item["title"].strip():
+            raise ContractError(f"{where} has no title")
+        if not isinstance(item.get("reason"), str) or not item["reason"].strip():
+            raise ContractError(f"{where} has no reason")
+        score = item.get("score")
+        if (isinstance(score, bool) or not isinstance(score, (int, float)) or math.isnan(score)
+                or not 0 <= score <= 1):
+            raise ContractError(f"{where} has score {score!r}, not a number from 0 to 1")
+        checked.append({**item, "score": float(score)})
+    result["recommendations"] = checked
+    return result
+
+
+def _student_id(value):
+    """The student_id of a request body: a non-empty string (a number is taken as its text)."""
+    if isinstance(value, bool) or not isinstance(value, (str, int)):
+        raise ValueError("student_id must be a non-empty string.")
+    value = str(value).strip()
+    if not value:
+        raise ValueError("student_id is required.")
+    if len(value) > MAX_STUDENT_ID_CHARS:
+        raise ValueError(f"student_id is limited to {MAX_STUDENT_ID_CHARS} characters.")
+    return value
+
+
+def _top_k(value):
+    """top_k: an integer 1-50 (absent or null: 5). "5" and 5.0 are accepted; 5.5, true, "a" are not."""
+    if value is None:
+        return TOP_K_DEFAULT
+    if isinstance(value, float) and value.is_integer():
+        value = int(value)
+    elif isinstance(value, str) and value.strip().isdigit():
+        value = int(value.strip())
+    if isinstance(value, bool) or not isinstance(value, int):
+        raise ValueError("top_k must be an integer.")
+    if not 1 <= value <= TOP_K_MAX:
+        raise ValueError(f"top_k must be between 1 and {TOP_K_MAX}.")
+    return value
+
+
+def _recommend_context(value):
+    """context: an object, absent or null; its current_topic a string, absent or null."""
+    if value is None:
+        return {}
+    if not isinstance(value, dict):
+        raise ValueError("context must be an object.")
+    topic = value.get("current_topic")
+    if topic is not None and not isinstance(topic, str):
+        raise ValueError("context.current_topic must be a string.")
+    if topic is not None and len(topic) > MAX_TOPIC_CHARS:
+        raise ValueError(f"context.current_topic is limited to {MAX_TOPIC_CHARS} characters.")
+    context = dict(value)
+    if topic is None or not topic.strip():
+        context.pop("current_topic", None)
+    return context
 
 
 @api.route("/health", methods=["GET"])
@@ -161,7 +334,9 @@ def verify():
         return error("response_text must be a non-empty string.")
     if len(text) > MAX_RESPONSE_CHARS:
         return error(f"response_text is limited to {MAX_RESPONSE_CHARS} characters.")
-    context = data.get("source_context", [])
+    context = data.get("source_context")
+    if context is None:                  # optional: absent or null
+        context = []
     if isinstance(context, str):
         context = [context]
     if not isinstance(context, list) or not all(isinstance(c, str) for c in context):
@@ -169,33 +344,26 @@ def verify():
     if len(context) > MAX_CONTEXT_ITEMS:
         return error(f"source_context is limited to {MAX_CONTEXT_ITEMS} passages.")
     use_kb = data.get("use_knowledge_base", True) is not False
+    subject = data.get("subject")
+    if subject is not None and not isinstance(subject, str):
+        return error("subject must be a string.")
     nli = get_nli()
     if nli is None or not nli.is_installed():
         return error("The verification model is not installed on this server.", 503)
     result = trust.verify_text(text, context, use_knowledge_base=use_kb, nli=nli,
-                               subject=str(data.get("subject") or ""))
-    return jsonify(result)
+                               subject=(subject or "")[:120])
+    return jsonify(official_verify(result))
 
 
 @api.route("/recommend", methods=["POST"])
 def recommend():
     data = body()
-    student_id = str(data.get("student_id") or "").strip()
-    if not student_id:
-        return error("student_id is required.")
+    student_id = _student_id(data.get("student_id"))
+    top_k = _top_k(data.get("top_k"))
+    context = _recommend_context(data.get("context"))
     guard_student(student_id)
-    try:
-        top_k = int(data.get("top_k", 5))
-    except (TypeError, ValueError):
-        return error("top_k must be an integer.")
-    if not 1 <= top_k <= 50:
-        return error("top_k must be between 1 and 50.")
-    context = data.get("context")
-    context = {} if context is None else context
-    if not isinstance(context, dict):
-        return error("context must be an object.")
     store.ensure_catalog()
-    result = recommender.recommend(student_id, top_k, context)
+    result = official_recommendations(recommender.recommend(student_id, top_k, context), student_id)
     result["known_student"] = store.get_student(student_id) is not None
     return jsonify(result)
 
@@ -218,6 +386,43 @@ def student_mastery(student_id):
     guard_student(student_id)
     store.ensure_catalog()
     return jsonify(recommender.student_mastery(student_id))
+
+
+@api.route("/students/<student_id>/adaptive-plan", methods=["GET"])
+def student_adaptive_plan(student_id):
+    """
+    The adaptive plan (adaptive.plan): diagnostic topics, gaps and the
+    sequence learn / reinforce / skip / advance towards ?goal= (a topic id,
+    or free text matched to the catalogue). adaptive.py is imported here,
+    not at the top: without it this route answers 501 and the rest of the
+    API is unaffected.
+    """
+
+    guard_student(student_id)
+    goal = (request.args.get("goal") or "").strip()
+    if len(goal) > MAX_TOPIC_CHARS:
+        return error(f"goal is limited to {MAX_TOPIC_CHARS} characters.")
+    try:
+        import adaptive
+    except ImportError as exc:
+        if getattr(exc, "name", None) != "adaptive":
+            raise                          # adaptive.py exists but is broken: a real error
+        return jsonify({"error": "The adaptive planner is not installed on this server.",
+                        "reason": "not_implemented"}), 501
+    store.ensure_catalog()
+    goal_topic = None
+    if goal:
+        if goal in store.topics():
+            goal_topic = goal
+        else:
+            import content_index
+            goal_topic, _ = content_index.match_topic(goal)
+            if not goal_topic:
+                return error("goal matches no topic of the catalogue.", 404)
+    plan = dict(adaptive.plan(student_id, goal_topic=goal_topic))
+    plan["student_id"] = student_id
+    plan["generated_at"] = _iso_utc(plan.get("generated_at"))
+    return jsonify(plan)
 
 
 @api.route("/students/<student_id>", methods=["PUT"])
