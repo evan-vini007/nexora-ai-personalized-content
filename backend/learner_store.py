@@ -164,10 +164,13 @@ def connect():
     path = config.LEARNERS_PATH
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     with _lock:
+        # checked before connecting: sqlite3.connect creates the file, so a
+        # database deleted while the process runs gets its tables again
+        fresh = not os.path.exists(path)
         connection = sqlite3.connect(path, timeout=10)
         connection.row_factory = sqlite3.Row
         try:
-            if path not in _schema_ready or not os.path.exists(path):
+            if path not in _schema_ready or fresh:
                 migrations.ensure(connection, path)
                 _schema_ready.add(path)
             yield connection

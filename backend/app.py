@@ -81,7 +81,13 @@ app = Flask(
     )
 )
 
-CORS(app)
+# Only the app's own addresses may call it from another origin (the same
+# list as fastapi_app.py, NEXORA_CORS_ORIGINS); "*" would let any web page
+# open in the learner's browser read the imported learners' data
+CORS(app, origins=[o.strip() for o in os.environ.get(
+    "NEXORA_CORS_ORIGINS",
+    "http://127.0.0.1:8000,http://localhost:8000,http://127.0.0.1:5000,http://localhost:5000").split(",") if o.strip()],
+    supports_credentials=True)
 
 # Public API v1 (PS2 /verify, PS4 /recommend, mastery, health)
 from api_v1 import api as api_v1  # noqa: E402
