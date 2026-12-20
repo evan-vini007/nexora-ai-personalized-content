@@ -1,0 +1,52 @@
+{
+ "date": "2026-12-20T20:39:08+00:00",
+ "system": {
+  "total_mb": 16013,
+  "available_mb": 4712,
+  "percent_used": 70.6
+ },
+ "duration_s": 30,
+ "server": {
+  "pid": 21184,
+  "name": "python.exe",
+  "sampled": {
+   "samples": 87,
+   "interval_s": 0.5,
+   "peak_rss_mb": 1694.7,
+   "mean_rss_mb": 1560.7,
+   "last_rss_mb": 1694.7,
+   "peak_private_mb": 4810.5,
+   "max_processes": 2
+  },
+  "during": {
+   "command": "D:\\AI-Personalized-Content\\.venv\\Scripts\\python.exe tools\\bench_api.py --base-url http://127.0.0.1:8010 -n 500",
+   "exit_code": 0,
+   "seconds": 44.9
+  },
+  "pids": [
+   2872,
+   21184
+  ],
+  "gpu_mb": null
+ },
+ "gpu": {
+  "available": true,
+  "gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+    "used_mb": 3857.0,
+    "total_mb": 4094.0
+   }
+  ],
+  "processes": [
+   {
+    "pid": 31836,
+    "used_mb": null
+   },
+   {
+    "pid": 2872,
+    "used_mb": null
+   }
+  ]
+ }
+}

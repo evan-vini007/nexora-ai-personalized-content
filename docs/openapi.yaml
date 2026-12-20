@@ -49,7 +49,7 @@ paths:
                 version: "1.0"
                 time: "2026-12-20T10:00:00+00:00"
                 components:
-                  verifier: {status: ok, model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli, loaded: true, device: cuda}
+                  verifier: {status: ok, model: MoritzLaurer/DeBERTa-v3-base-mnli-fever-anli, loaded: true, warm: true, device: cuda}
                   generator: {status: ok, state: ready, model: "qwen2.5:3b"}
                   knowledge_base: {status: ok, documents: 120, chunks: 2400}
                   learner_store: {status: ok, students: 300, topics: 40, content: 160}

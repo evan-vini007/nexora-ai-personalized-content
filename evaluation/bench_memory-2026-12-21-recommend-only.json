@@ -1,0 +1,70 @@
+{
+ "date": "2026-12-20T20:40:09+00:00",
+ "system": {
+  "total_mb": 16013,
+  "available_mb": 5397,
+  "percent_used": 66.3
+ },
+ "duration_s": 30,
+ "in_process": {
+  "data": "SYNTHETIC (300 learners, temporary)",
+  "sampled": {
+   "samples": 38,
+   "interval_s": 0.1,
+   "peak_rss_mb": 42.8,
+   "mean_rss_mb": 40.6,
+   "last_rss_mb": 42.6,
+   "peak_private_mb": 409.1,
+   "max_processes": 2
+  },
+  "child_report": {
+   "rss_before_import_mb": 20.4,
+   "rss_after_import_mb": 37.1,
+   "rss_after_serving_mb": 37.7,
+   "requests": 300,
+   "students": 304,
+   "catalog_items": 119,
+   "content_embedding": {
+    "method": "tfidf-lsa+metadata",
+    "dims": 75,
+    "text_dims": 64,
+    "items": 119,
+    "vocabulary": 812,
+    "explained_variance": 0.9389,
+    "built_in_ms": 35.6,
+    "bytes": 319648,
+    "array_bytes": 250068,
+    "vocabulary_bytes": 69580,
+    "weights": {
+     "text": 1.0,
+     "difficulty": 0.35,
+     "format": 0.3,
+     "duration": 0.15
+    },
+    "catalog_key": "ff38735b0541"
+   },
+   "latency_ms": {
+    "p50": 11.8,
+    "p95": 19.2,
+    "max": 23.6
+   }
+  },
+  "gpu_mb": null
+ },
+ "gpu": {
+  "available": true,
+  "gpus": [
+   {
+    "name": "NVIDIA GeForce RTX 3050 A Laptop GPU",
+    "used_mb": 1949.0,
+    "total_mb": 4094.0
+   }
+  ],
+  "processes": [
+   {
+    "pid": 31836,
+    "used_mb": null
+   }
+  ]
+ }
+}

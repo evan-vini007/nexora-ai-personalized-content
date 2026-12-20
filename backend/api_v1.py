@@ -282,7 +282,8 @@ def health():
         nli = get_nli()
         components["verifier"] = {"status": "ok" if nli and nli.is_installed() else "unavailable",
                                   "model": nli.model_name if nli else None,
-                                  "loaded": bool(nli and nli.loaded), "device": getattr(nli, "device", None)}
+                                  "loaded": bool(nli and nli.loaded), "warm": bool(getattr(nli, "warm", False)),
+                                  "device": getattr(nli, "device", None)}
     except Exception as exc:  # noqa: BLE001
         components["verifier"] = {"status": "error", "detail": str(exc)}
     try:

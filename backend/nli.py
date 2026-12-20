@@ -17,6 +17,12 @@ import time
 import cancellation
 import config
 
+# Batch size on a CPU. The CPU allocator keeps the peak activation memory
+# of the largest batch it has run (warm_up runs batch_size pairs at 384
+# tokens): batch 32 kept a CPU server at 3.9 GB RAM, batch 8 at 2.1 GB,
+# with warm-up 14 s instead of 50 s (measured 2026-12-21, i5-13420H).
+CPU_BATCH = int(os.environ.get("NEXORA_NLI_CPU_BATCH", "8"))
+
 
 PAD_MULTIPLE = 64
 
@@ -38,6 +44,9 @@ class NLIModel:
         self.model = None
         self.tokenizer = None
         self.device = None
+        # True once warm_up() has run every padded length: until then a
+        # request may wait behind it (about 50 s on a CPU, 1-2 s on a GPU)
+        self.warm = False
         self.labels = None
         self.load_ms = 0
         self._lock = threading.Lock()
@@ -112,6 +121,8 @@ class NLIModel:
             self.tokenizer = tokenizer
             self.model = model
             self.device = device
+            if device == "cpu":
+                self.batch_size = min(self.batch_size, CPU_BATCH)
             self.labels = id2label
             self._torch = torch
             self.load_ms = round((time.perf_counter() - started) * 1000)
@@ -126,6 +137,7 @@ class NLIModel:
         torch = self._torch
         self.model = self.model.to("cpu").float()
         self.device = "cpu"
+        self.batch_size = min(self.batch_size, CPU_BATCH)
         if torch.cuda.is_available():
             torch.cuda.empty_cache()
 
@@ -219,6 +231,7 @@ class NLIModel:
 
                 with torch.inference_mode():
                     self.model(**encoded)
+        self.warm = True
 
 
 _nli = None

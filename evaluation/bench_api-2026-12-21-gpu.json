@@ -1,0 +1,54 @@
+{
+ "date": "2026-12-20T20:39:09+00:00",
+ "base_url": "http://127.0.0.1:8010",
+ "started_here": false,
+ "verify_data": "tests\\data\\ps2_responses_v2.json",
+ "recommend": {
+  "requests": 500,
+  "warmup_excluded": 10,
+  "students": 253,
+  "with_current_topic": 338,
+  "statuses": {
+   "200": 500
+  },
+  "latency_ms": {
+   "n": 500,
+   "p50": 48.1,
+   "p95": 70.9,
+   "p99": 137.3,
+   "max": 1151.6,
+   "mean": 51.5
+  },
+  "p95_under_1s": true,
+  "contract_problems": {},
+  "errors": []
+ },
+ "verify": {
+  "responses": 53,
+  "first_call": {
+   "status": 200,
+   "ms": 608.3,
+   "cold": false,
+   "note": "the verifier was already loaded: this was a warm call"
+  },
+  "verifier": {
+   "device": "cuda",
+   "loaded": true,
+   "model": "nli-deberta-v3-base-mnli-fever-anli",
+   "status": "ok"
+  },
+  "statuses": {
+   "200": 52
+  },
+  "latency_ms": {
+   "n": 52,
+   "p50": 290.5,
+   "p95": 742.7,
+   "p99": 758.8,
+   "max": 758.8,
+   "mean": 325.4
+  },
+  "max_under_10s": true,
+  "errors": []
+ }
+}

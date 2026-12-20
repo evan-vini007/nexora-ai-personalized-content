@@ -167,7 +167,9 @@ def verify_payloads(path, limit=None):
 def bench_verify(base, payloads, headers, timeout):
     status, _, health = call(base, "GET", "/api/v1/health", headers=headers)
     verifier = ((health or {}).get("components") or {}).get("verifier") if status == 200 else None
-    loaded_before = bool(verifier and verifier.get("loaded"))
+    # warm = loaded AND warmed up (every input length run once); a call
+    # before that waits behind the warm-up and is reported as cold
+    loaded_before = bool(verifier and verifier.get("loaded") and verifier.get("warm", True))
 
     first_status, first_ms, _ = call(base, "POST", "/api/v1/verify", payloads[0], headers, timeout)
     latencies, statuses, errors = [], {}, []
@@ -182,7 +184,7 @@ def bench_verify(base, payloads, headers, timeout):
     return {"responses": len(payloads),
             "first_call": {"status": first_status, "ms": round(first_ms, 1),
                            "cold": not loaded_before,
-                           "note": "the verifier was not loaded before this call" if not loaded_before
+                           "note": "the verifier was not loaded and warmed up before this call" if not loaded_before
                            else "the verifier was already loaded: this was a warm call"},
             "verifier": verifier, "statuses": {str(k): v for k, v in sorted(statuses.items())},
             "latency_ms": stats, "max_under_10s": stats["max"] is not None and stats["max"] < 10000,
