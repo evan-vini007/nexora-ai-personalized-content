@@ -18,6 +18,7 @@
 import json
 import re
 
+from citations import strip_markers as strip_citation_markers
 from llm import LLMUnavailable
 
 
@@ -326,6 +327,12 @@ def skip_reason(sentence, section):
     # "Here's a simple comparison:" introduces a list or table.
     if sentence.rstrip().endswith(":"):
         return "introduces a list or table"
+
+    # "(Smith et al., 2019)." or "[3]" on its own cites a source and states
+    # nothing; the citation itself is checked by citations.py
+    if (re.search(r"\[\d|\(\D*\d{4}", sentence)
+            and not re.search(r"[A-Za-z]{3,}", strip_citation_markers(sentence))):
+        return "citation only"
 
     if len(words) < MIN_CLAIM_WORDS:
         return "too short"

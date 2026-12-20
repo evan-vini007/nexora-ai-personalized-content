@@ -218,6 +218,144 @@ correctly corrects "Java recursion is 100% guaranteed to be faster than
 loops" is scored on what it says (tested in `tests/test_phase39_fastapi.py`
 and with the real model in `tools/check_fastapi.py`).
 
+## 8. PS2 report: exact formulas and what they are not
+
+**The scores are heuristic. They are not statistically calibrated
+probabilities.** They are built from the NLI model's probabilities and the
+fixed rules and thresholds in this file; no calibration against labelled
+outcomes (reliability bins, ECE, Platt or isotonic scaling) has been
+applied. A hallucination probability of 0.8 does not mean that 80% of such
+responses contain a false statement. Every report says so in
+`methodology` (`calibrated: false`, plus the formulas below).
+
+Only **judged** claims enter the formulas: facts and inferences (section 9).
+For a judged claim *i*:
+
+| Quantity | Formula |
+|---|---|
+| p_i (claim correct) | supported / likely supported → entailment; contradicted → 1 − contradiction; uncertain / not verified → 0.5; for each self-contradicting pair, p(a) + p(b) ≤ 1 by lowering the claim with weaker evidence |
+| reliability_score | mean of p_i (0–1) |
+| confidence_score | mean of max(entailment, contradiction) per claim, 0 when no evidence |
+| factual_consistency | supported ÷ decided (decided = supported, likely supported, contradicted) |
+| hallucination_probability | 1 − ∏(1 − q_j) over: each contradicted fact (q = its contradiction probability), each contradicted inference (q = 0.5 × its contradiction probability), each self-contradicting pair (q = their contradiction probability), each malformed reference (q = 0.6) |
+
+Uncertain and unverified claims add nothing to the hallucination
+probability: unverified is not false. The product assumes the events are
+independent; a false claim that is both contradicted and part of a
+self-contradiction is counted twice, so the value is then overstated.
+`INFERENCE_WEIGHT` (0.5) and `MALFORMED_CITATION_P` (0.6) are fixed
+choices, not measured values.
+
+Audit note (2026-12-20): the formulas above are what `reliability.py` and
+`trust.py` compute (checked line by line). One real bug was found and
+fixed: the report read the evidence title from a field the verifier never
+set, so every evidence title was null (`tests/test_phase48_ps2_bugfix.py`
+fails on the earlier code). Known design choice, not changed: an
+*uncertain* claim still contributes its best probability to the
+verification confidence, so many near-miss uncertain claims can lift the
+confidence above 0.4.
+
+### Verdict and classification
+
+The API contract allows four verdicts: trustworthy, partially_reliable,
+misleading, fabricated. The report also carries a five-way
+`classification` that adds **unverifiable** (no claims, no verifier, or
+confidence below 0.4). For the contract field, unverifiable maps to
+**partially_reliable** with decision **review**: the response was not
+confirmed, so it is not trustworthy; nothing in it was contradicted and
+unverified is not false, so it is neither misleading nor fabricated.
+Callers that need the distinction read `classification`.
+
+| Classification | Rule | verdict | decision |
+|---|---|---|---|
+| fabricated | ≥ 50% of decided claims contradicted | fabricated | reject |
+| misleading | some claim contradicted, a self-contradiction, or a malformed reference | misleading | reject |
+| unverifiable | nothing checkable, or confidence < 0.4 | partially_reliable | review |
+| trustworthy | nothing contradicted, ≥ 80% supported, reliability ≥ 0.8 | trustworthy | accept |
+| partially_reliable | the rest | partially_reliable | review |
+
+## 9. Facts, inferences, assumptions, opinions, unverifiable statements
+
+`backend/claim_kinds.py` gives every statement a kind, from explicit
+wording markers only:
+
+| Kind | Markers (examples) | Judged? |
+|---|---|---|
+| fact | none of the below | yes |
+| inference | "therefore", "thus", "this means", "which suggests", ", so", "is likely", "must be" | yes, half weight when contradicted |
+| assumption | "assume", "suppose", "if we consider", "let's say" | no: reported |
+| opinion | the extractor's opinion and evaluative words, "elegant", "overrated" | no: reported |
+| unverifiable | predictions ("will probably", "by 2045"), private matters ("my team", "I ..."), stated uncertainty | no: reported |
+
+`POST /api/v1/verify` verifies only facts and inferences; the others are
+listed in `statements_set_aside` and counted in `statement_kinds`, and are
+never flagged. In the other pipelines (answers, content checks) the claims
+get the same kinds and a non-judged claim is never counted as false or
+flagged in the report.
+
+## 10. Citations and references
+
+`backend/citations.py` finds URLs, DOIs, (Author, Year) / (Author et al.,
+Year) / "Author and Author (Year)", numeric [n] markers with a reference
+list, and attributions ("according to X", "a study by X").
+
+| Status | When | Effect |
+|---|---|---|
+| verified | the source is in the source context or the local knowledge base and the attached statement is supported (or nothing is attached) | none |
+| unverified | not found | low-severity span; **no** effect on scores: offline, NEXORA cannot prove a source does not exist |
+| malformed | a DOI that breaks the syntax (prefix "10." + 4–9 digit registrant + "/" + suffix), an impossible host name, a year after the current year, a [n] marker missing from the response's own reference list | medium span; q = 0.6; classification at least misleading |
+| contradicted | the source was found and the evidence from that same source contradicts the attached statement | high span (the statement is already counted as contradicted) |
+
+To keep false positives down: a [n] marker in a text with no reference list
+at all is unverified (pasted encyclopedia text keeps its marks); "(June
+2031)", "(Windows 2000)", array values "[1, 2, 3]", decimals "10.5" and
+code are not citations; a well-formed but unknown DOI or URL is
+unverified. Citation markers are removed from a claim before the NLI model
+sees it.
+
+## 11. Entity, date and count mismatches
+
+The NLI model often stays neutral on "Python was created by James Gosling
+in 1975" against "Python was created by Guido van Rossum and first released
+in 1991". When NLI is inconclusive (support < 0.5 and no two-way
+contradiction ≥ 0.7), `verification.mismatch` compares the claim with each
+premise that names the claim's subject: same relation (created, released,
+founded, discovered, born, died) and a different agent ("by X") or year, or
+the same verb and unit with a different count. A year or agent belongs to
+the nearest relation verb before it, so a release year never contradicts a
+creation year; names sharing any word are the same agent; approximate
+counts ("about 64 bits") are ignored. A mismatch gives CONTRADICTED with a
+fixed contradiction score of 0.8 (heuristic) and
+`contradiction_method: "mismatch"`. It never overrides a supported or
+contradicted NLI verdict and never uses a passage about another subject.
+
+## 12. Source credibility
+
+Each evidence item carries `source_type` and `credibility`, a fixed prior
+per kind of source (not learned):
+
+| source_type | credibility | Why |
+|---|---|---|
+| request_context | 1.0 | the text the caller asked us to check against |
+| curated_notes | 0.9 | reviewed for this deployment |
+| encyclopedia (Simple English Wikipedia) | 0.75 | general reference, broad but unreviewed here |
+| user_upload | 0.6 | whatever a user added |
+| unknown | 0.5 | origin not known |
+
+It is reported with the evidence and is **not** used in the scores: down-
+weighting support by these fixed numbers would change verdicts on the
+labelled sets without any measurement behind the numbers.
+
+## 13. Flagged spans
+
+Every flagged span has `text`, `reason`, `classification` (fact, inference
+or citation), `verification_verdict` (SUPPORTED / CONTRADICTED /
+UNCERTAIN), `evidence` (a list of {text, source, source_type, credibility,
+...}), `source_reference`, a plain-language `explanation`, a
+`recommendation` and a `confidence` (the contradiction probability for a
+contradiction, 1.0 for a malformed reference, null when nothing was found).
+Every claim has `classification` and `verification_verdict`.
+
 ## Measured accuracy
 
 `python tools/eval_verification.py --set dev` and `--set holdout` run the

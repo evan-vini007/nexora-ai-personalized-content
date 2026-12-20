@@ -160,8 +160,21 @@ def _topic(passage):
 LEADING_LABEL = re.compile(r"^[^:()]{1,40}:\s+")
 
 # "At sea level, water freezes at 0 °C" -> the subject is water, not sea.
+# "According to the WHO, water ..." -> the subject is water, not "according"
+# (an attribution names a source, checked by citations.py, not the subject).
 LEADING_PHRASE = re.compile(
-    r"^(at|in|on|during|for|under|after|before|when|with|without|by|from)\b[^,]{1,40},\s+",
+    r"^(at|in|on|during|for|under|after|before|when|with|without|by|from|according to|"
+    r"as (?:reported|stated|noted|described|shown) by)\b[^,]{1,40},\s+",
+    re.IGNORECASE
+)
+
+
+# "Therefore, photosynthesis ..." -> the subject is photosynthesis: a
+# connective opening an inference (claim_kinds.py) is not what it is about.
+LEADING_CONNECTIVE = re.compile(
+    r"^(therefore|thus|hence|consequently|accordingly|so|as a result|in other words|"
+    r"this means that|it follows that|however|moreover|furthermore|also|in addition|in fact|"
+    r"for example|for instance)\b,?\s+",
     re.IGNORECASE
 )
 
@@ -190,7 +203,7 @@ def claim_subject(claim_text):
     label = LEADING_LABEL.match(text)
     if label and len(label.group(0).split()) <= 4:
         text = text[label.end():]
-    phrase = LEADING_PHRASE.match(text)
+    phrase = LEADING_PHRASE.match(text) or LEADING_CONNECTIVE.match(text)
     if phrase and len(text[phrase.end():].split()) >= 3:
         text = text[phrase.end():]
 
@@ -295,17 +308,150 @@ def select_premises(claim_text, passages, referent=None):
 def _source(passage):
     return {
         "heading": passage.get("heading") or passage.get("title"),
+        "title": passage.get("title") or passage.get("heading"),
         "source_label": passage.get("source_label"),
         "url": passage.get("url") or "",
         "license": passage.get("license") or "",
         "chunk_id": passage.get("chunk_id"),
+        # for the report's source type and credibility (trust.SOURCE_TIERS)
+        # and for matching a cited source (citations.py)
+        "origin": passage.get("origin"),
+        "doc_id": passage.get("doc_id"),
     }
 
 
-def decide(scored):
+# ------------------------------------------------------------
+# DETERMINISTIC MISMATCH (entity / year / number)
+# ------------------------------------------------------------
+# NLI models often stay neutral on a swapped name or date: "Python was
+# created by James Gosling in 1975" against "Python was created by Guido
+# van Rossum and first released in 1991" scored neither entailment nor a
+# two-way contradiction, so the claim stayed UNCERTAIN. A plain check
+# catches it: the same subject, the same relation (created / released /
+# born / founded ...), and a different agent, year or count.
+#
+# It only decides a claim the NLI model left inconclusive, and only with
+# a premise that names the claim's subject itself; it never overrides a
+# supported or contradicted verdict. To avoid false contradictions:
+#   - the premise sentence must name the subject (subject_names) and use a
+#     verb of the same relation family as the claim;
+#   - a year or "by <Name>" belongs to the nearest relation verb before it,
+#     so "created by X and first released in 1991" gives the creation no
+#     year and a claim "created in 1989" is not contradicted;
+#   - names are compared by their capitalised words: any shared word
+#     ("van Rossum" vs "Guido van Rossum") counts as the same agent;
+#   - a count is compared only for the same unit right after the number,
+#     with the same verb, and never after "first", "about", "over", "up to",
+#     "more than", "less than", "at least", "nearly", "around", "almost".
+
+RELATIONS = {
+    "creation": r"creat\w*|made|make[sn]?|invent\w*|develop\w*|design\w*|wr[io]te|written|author\w*|"
+                r"devis\w*|conceiv\w*",
+    "release": r"releas\w*|launch\w*|publish\w*|introduc\w*|first appeared|unveil\w*",
+    "founding": r"found(?:ed|s|ing)?|establish\w*|incorporat\w*",
+    "discovery": r"discover\w*|identif\w*|isolat\w*",
+    "birth": r"born",
+    "death": r"died|dies|death",
+}
+RELATION_WORD = re.compile(r"\b(" + "|".join(f"(?P<{k}>{v})" for k, v in RELATIONS.items()) + r")\b",
+                           re.IGNORECASE)
+YEAR = re.compile(r"(?<![\d.,])(1[0-9]{3}|20[0-9]{2})(?![\d.,]\d)")
+AGENT = re.compile(r"\bby\s+((?:[A-Z][\w.'’-]*|van|von|de|der|da|del|la|le)(?:\s+(?:[A-Z][\w.'’-]*|"
+                   r"van|von|de|der|da|del|la|le))*)")
+COUNT = re.compile(r"\b(has|have|had|is|are|was|were|contains?|consists? of)\s+(?:exactly\s+)?(\d+(?:[.,]\d+)?)"
+                   r"\s+([a-z]+)\b", re.IGNORECASE)
+APPROXIMATE = re.compile(r"\b(first|about|over|up to|more than|less than|at least|nearly|around|almost|"
+                         r"roughly|approximately|some|only)\s+$", re.IGNORECASE)
+AGENT_STOP = {"van", "von", "de", "der", "da", "del", "la", "le", "The", "A", "An"}
+
+MISMATCH_CONTRADICTION = 0.8      # the contradiction score given to a mismatch (heuristic, not from NLI)
+
+
+def _relation_facts(sentence):
+    """
+    {family: {"years": set, "agents": [(name words, name)]}} for the relation
+    verbs of one sentence; a year or agent belongs to the nearest verb
+    before it (or the first verb when none is before it).
+    """
+
+    verbs = [(m.start(), next(k for k in RELATIONS if m.group(k))) for m in RELATION_WORD.finditer(sentence)]
+    if not verbs:
+        return {}
+
+    def owner(position):
+        before = [family for start, family in verbs if start < position]
+        return before[-1] if before else verbs[0][1]
+
+    facts = {}
+    for _, family in verbs:
+        facts.setdefault(family, {"years": set(), "agents": []})
+    for match in YEAR.finditer(sentence):
+        facts[owner(match.start())]["years"].add(match.group(1))
+    for match in AGENT.finditer(sentence):
+        words = {w for w in re.findall(r"[A-Z][\w'’-]*", match.group(1)) if w not in AGENT_STOP}
+        if words:
+            facts[owner(match.start())]["agents"].append((words, match.group(1).strip()))
+    return facts
+
+
+def _counts(sentence):
+    found = {}
+    for match in COUNT.finditer(sentence):
+        if APPROXIMATE.search(sentence[:match.start(2)]):
+            continue
+        verb = re.sub(r"s$", "", match.group(1).lower())
+        verb = {"ha": "have", "had": "have", "is": "be", "are": "be", "was": "be", "were": "be"}.get(verb, verb)
+        found.setdefault((verb, simple_stem(match.group(3).lower())), set()).add(match.group(2))
+    return found
+
+
+def _names_subject(sentence, names):
+    return any(re.search(r"(?<!\w)" + re.escape(n) + r"(?!\w)", sentence, re.IGNORECASE) for n in names)
+
+
+def mismatch(claim_text, premise):
+    """
+    Why the premise contradicts the claim on a plain entity, year or
+    count (see above), or None. Both must be about the claim's subject.
+    """
+
+    names = subject_names(claim_text)
+    if not names:
+        return None
+    claim_facts = _relation_facts(claim_text)
+    claim_counts = _counts(claim_text)
+    if not claim_facts and not claim_counts:
+        return None
+
+    for sentence in split_sentences(premise) or [premise]:
+        if not _names_subject(sentence, names):
+            continue
+        facts = _relation_facts(sentence)
+        for family, said in claim_facts.items():
+            found = facts.get(family)
+            if not found:
+                continue
+            if said["years"] and found["years"] and not (said["years"] & found["years"]):
+                return (f"the evidence gives {', '.join(sorted(found['years']))} where the claim says "
+                        f"{', '.join(sorted(said['years']))} ({family}, \"{sentence.strip()}\")")
+            for agent, written in said["agents"]:
+                if found["agents"] and not any(agent & other for other, _ in found["agents"]):
+                    theirs = " / ".join(text for _, text in found["agents"])
+                    return (f"the evidence names {theirs} where the claim names {written} "
+                            f"({family}, \"{sentence.strip()}\")")
+        counts = _counts(sentence)
+        for key, values in claim_counts.items():
+            if key in counts and not (values & counts[key]):
+                return (f"the evidence gives {', '.join(sorted(counts[key]))} {key[1]} where the claim says "
+                        f"{', '.join(sorted(values))} (\"{sentence.strip()}\")")
+    return None
+
+
+def decide(scored, claim_text=None):
     """
     scored: [(premise, passage, overlap, probabilities)]
-    Returns the verdict fields for one claim.
+    Returns the verdict fields for one claim. claim_text (optional) enables
+    the deterministic mismatch check for claims NLI leaves inconclusive.
     """
 
     best_support = max(scored, key=lambda s: s[3]["entailment"])
@@ -423,6 +569,27 @@ def decide(scored):
             f"(entailment probability {support:.2f}), but not conclusively."
         )
 
+    # NLI was inconclusive: a premise that names the subject and states a
+    # different agent, year or count for the same relation decides it
+    # (see DETERMINISTIC MISMATCH). Only "direct" premises: one that is
+    # about the claim only by the swapped-subject rule is not enough.
+    if claim_text:
+        direct = sorted((s for s in scored if s[3].get("names_subject", True) == "direct"
+                         or s[3].get("names_subject") is True),
+                        key=lambda s: s[2], reverse=True)
+        for candidate in direct:
+            why = mismatch(claim_text, candidate[0])
+            if why:
+                contradiction = max(contradiction, MISMATCH_CONTRADICTION)
+                result = verdict(
+                    "CONTRADICTED", contradiction, candidate,
+                    f"\"{heading(candidate)}\" contradicts this claim: {why}. Decided by the entity/date "
+                    "check because the NLI model was inconclusive "
+                    f"(best support {support:.2f})."
+                )
+                result["contradiction_method"] = "mismatch"
+                return result
+
     # Shown as evidence: the most relevant premise, not whichever one an
     # unrelated sentence happened to "support" most.
     most_relevant = max(about_subject or scored, key=lambda s: (s[2], s[3]["entailment"]))
@@ -460,7 +627,7 @@ def subject_names(claim_text):
     label = LEADING_LABEL.match(text)
     if label and len(label.group(0).split()) <= 4:
         text = text[label.end():]
-    phrase = LEADING_PHRASE.match(text)
+    phrase = LEADING_PHRASE.match(text) or LEADING_CONNECTIVE.match(text)
     if phrase and len(text[phrase.end():].split()) >= 3:
         text = text[phrase.end():]
     words = re.findall(r"[A-Za-z][A-Za-z0-9+#.-]*", text)
@@ -605,7 +772,7 @@ def verify_claims(claim_data, question_evidence, nli, search=None, title_search=
                  {**probabilities[offset + i], "names_subject": names_subject})
                 for i, (premise, passage, overlap, names_subject) in enumerate(premises)
             ]
-            claim.update(decide(scored))
+            claim.update(decide(scored, claim["text"]))
             claim["premises_checked"] = len(scored)
 
         counts[claim["status"]] += 1
@@ -667,6 +834,9 @@ def confirm_compound_contradictions(claims, nli, counts):
 
     checks = []
     for claim in claims:
+        # a mismatch names the contradicted fact itself (a name, a year)
+        if claim.get("contradiction_method") == "mismatch":
+            continue
         if claim.get("status") == "CONTRADICTED" and (claim.get("evidence") or {}).get("text"):
             parts = clauses(claim["text"])
             if parts:
