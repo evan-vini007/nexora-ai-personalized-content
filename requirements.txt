@@ -27,6 +27,15 @@ reportlab==5.0.0
 # Deterministic maths checks
 sympy==1.14.0
 
-# Tests (httpx: FastAPI's test client)
+# Operations page metrics (RAM/CPU) and docs/openapi.yaml merged into /docs
+psutil==7.2.2
+PyYAML==6.0.3
+
+# Tests (httpx: FastAPI's test client; websockets: browser tests in tools/ui_test)
 pytest==9.1.1
 httpx==0.28.1
+websockets==16.1.1
+
+# Optional, only for some tools/ scripts (not installed by default):
+#   matplotlib==3.11.1         tools/render_architecture.py
+#   opencv-python==5.0.0.93    tools/check_certificate_pdf.py (QR decoding)
